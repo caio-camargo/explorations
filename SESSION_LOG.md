@@ -8856,3 +8856,31 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Seen once:** nine reference views captured in one page left the later ones on the pad; batches of four were fine.
 - Files: launchpad `app/gl.js`, `views.js`, `sim/core.js`, `tests/look.mjs`, `notes/look.md`, `NOTES.md`,
   `QUEUE.md`, `TESTING.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+
+## 2026-11-30 — look & sound, parts & pad (Fable 5.2, worktree launchpad-q394): v1.394 Q394, Q473, a city from the air
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio): "I want to work on the look of the city here. There are already some queued tasks for this". He
+  agreed to Q394 with Q473 as a rider, and to the mock-up's default layout (both, by region, era growth on): "yes ok
+  on both 1 and 2".
+- **Done** (`explorations/launchpad/notes/look.md` § v1.394). Buildings: two layouts by region, a tall centre with
+  towers that grow with the era (170 → 440 m in the largest cities), one instanced draw a city, with the air between
+  and lit windows at night. Ground: the city's own streets, blocks, roofs and gardens drawn by the sky shader from
+  the plan's rules, building shadows, street lamps. Q473: a small town's glow in the city-lights texture is no wider
+  than the town.
+- **Scope, said here:** the plan was three slices plus Q473, each landing on its own. The first slice's stills showed
+  buildings without their ground were not worth landing alone (farmland between them by day, black boxes on an
+  orange sheet at night), so all of it went in one version.
+- **Checked.** Test `aerofx-73`; smoke locally (vehicle-53's 1 ms timing check failed twice in the 4-process run
+  and passed alone both times, as on 2026-11-27); CI green on `7387ea62` (run 46521436452). Stills before and after in
+  `output/launchpad/beauty/Q394/`. Whole-frame times on the RTX and the iGPU, in the notes.
+- **Not checked.** Anything in motion: a city coming into range (45 to 75 ms once), buildings dropping out with
+  distance, the era stepping. Broken cloud over a city. Only three cities were looked at. `refset.mjs` gave no GPU
+  times today (null for every view), so the timings are whole frames timed in the page: a line for QA in QUEUE.
+- **Not done:** the mock-up's ring road, highways and river; Q448 (the land-use map), Q336 (support towns by era),
+  Q496 (the country roads' grid) stay in the queue.
+- **Files.** launchpad `app/gl.js`, `app/render.js`, `views.js` (300–311), `sim/core.js` (`GAME_V`),
+  `tests/look.mjs` (aerofx-73; one line of the cloud-shadow check), `tests/flow.mjs` (flow-11's scan),
+  `notes/look.md`, `NOTES.md`, `TESTING.md` (row 435; row 32), `QUEUE.md` (Q394, Q473 ✓; four lines under
+  *Proposed*), `PLAYTEST.md` (#91), `mockups/README.md` (the pick); root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio: TESTING 435. Then, if he wants more of the city: roads out of it and the land round it (Q448).
