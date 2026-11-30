@@ -8896,3 +8896,28 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Not checked:** in motion. TESTING 436 is open (434 marked ~).
 - Files: launchpad `app/gl.js`, `sim/core.js`, `tests/look.mjs`, `notes/look.md`, `NOTES.md`, `QUEUE.md`,
   `TESTING.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+
+## 2026-11-30 — look & sound, parts & pad (Fable 5.2, worktree launchpad-q649): v1.396 Q649, Q650, Q651, the city's outline, the town nearer the pad, fields on plains
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio, on v1.394): "the city is a bit far from the launchpad, it's hard to see. but i can see that it is
+  too round. also, the placement of the farms, i notice, doesnt make sense, as they should follow plains and not be
+  on hills". Filed as PLAYTEST #187 to #189, QUEUE Q650, Q649, Q651.
+- **Done** (`explorations/launchpad/notes/look.md` § v1.396). The city's reach changes with the bearing and it keeps
+  to its plain. Support towns stand 7 to 10 km from their pads (Kaos Beach 7, was 15), with their names and sizes;
+  the pad's road heads for the town. Fields take a slope over a fixed 300 m: under 4°, none past 8.5°.
+- **Decided here, for Caio to overrule:** how near the town is (7 km at the Cape; its edge is clear of the pad's
+  flattened ground); the fields' limits, looser than a real farm's because this world's median slope over 300 m is
+  6° (at 3° and 7° almost no fields were left). There are fewer fields than before.
+- **Checked.** Tests `aerofx-73`, `town-1`, `flow-33`; smoke locally; CI green on `f77c8923` (run 46530847684).
+  Stills in `output/launchpad/beauty/Q649/`.
+- **Not checked.** In motion. Frame cost of the fields' three extra height reads: the machine was loaded and the same
+  view varied by half between runs. A career saved before v1.396 with the towns moved under it. Any town but Kaos
+  Beach.
+- **A mistake:** the first stills ran over another session's GPU lock (2 minutes old) and removed it; put back as it
+  was. That session's stills from 19:14 to 19:17 may have been slow.
+- **Files.** launchpad `app/gl.js`, `sim/world.js`, `sim/core.js`, `views.js` (312), `tests/look.mjs`,
+  `tests/world.mjs`, `notes/look.md`, `NOTES.md`, `TESTING.md` (437; 435's distance), `QUEUE.md`, `PLAYTEST.md`;
+  root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio: TESTING 437. Two lines under QUEUE *Proposed*: the land between the fields (Q448), and the pad's
+  painted village beside the town.
