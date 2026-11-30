@@ -1234,15 +1234,17 @@ let VAPOR_FX=true;   // false hides the vapor cones (GPU A/B)
 function hullShoulders(pr,dir){const out=[],n=pr.length,st=dir<0?n-1:0,en=dir<0?-1:n;let lo=pr[st];
   for(let i=st+dir;i!==en-dir&&i+dir!==en;i+=dir){const r=pr[i],nx=pr[i+dir];if(r<=1e-3){lo=nx;continue}lo=Math.min(lo,r);
     const grew=(r-lo)/r,drop=(r-nx)/r;
-    if((grew>.15&&nx<=r+1e-3)||drop>.1){out.push([i,r,Math.min(1,Math.max(grew,drop)*1.6)]);lo=nx}}
+    if((grew>.15&&nx<=r+1e-3)||(drop>.1&&nx>1e-3)){out.push([i,r,Math.min(1,Math.max(grew,drop)*1.6)]);lo=nx}}
   return out.sort((a,b)=>b[2]-a[2]).slice(0,3)}
 // draws the vapor collars of the ship S when it is transonic in humid air (camera-relative frame like the meshes).
 // One volume per stack line (QUEUE Q64): the core with its surface parts, and each side booster on its own axis with
 // its own profile, so a booster's nose makes its own collar (the envelope alone only knew the outermost radius).
 const SHA=new Float32Array(12),VLPR=new Float32Array(32);
 // the radius profile of some parts about the axis (ax, az), 32 stations over [lo, hi] (vessel coordinates)
-function lineProfile(parts,lo,hi,ax,az){const dy=(hi-lo)/31;VLPR.fill(0);
-  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=p.d.prof;if(!pr)continue;
+// (Q647) hull: only what turns the flow like a body of revolution, for finding shoulders: no engines (a step down to the
+// bell at the base made a collar round the flame, under the fins) and nothing off the axis (radial fins, pods)
+function lineProfile(parts,lo,hi,ax,az,hull){const dy=(hi-lo)/31;VLPR.fill(0);
+  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=p.d.prof;if(!pr)continue;if(hull&&(p.d.kind==='engine'||off>.05))continue;
     for(let i=0;i<32;i++){const y=lo+i*dy-p.y0;if(y<-1e-6||y>p.h+1e-6)continue;let r=pr[pr.length-1][0];
       for(let k=1;k<pr.length;k++)if(y<=pr[k][1]){const a=pr[k-1],b=pr[k],t=b[1]>a[1]?(y-a[1])/(b[1]-a[1]):1;r=a[0]+(b[0]-a[0])*t;break}
       VLPR[i]=Math.max(VLPR[i],off+r)}}
@@ -1259,7 +1261,7 @@ function drawVapor(VP,camW){if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;const
   const va=sub(S.v,surfVel(S.body,S.r)),vl=len(va);if(vl<1)return;const fl=qrot(qconj(S.q),mul(va,1/vl)),ds=fl[1]>0?1:-1;   // downstream is −y when flying nose first
   const p=shipWorld(),O=sub(p,camW),cl=qrot(qconj(S.q),mul(O,-1)),u=PVAPOR.u,E=lightEnv(camW);let first=true;
   for(const ln of vaporLines(S)){if(!first&&!VAPOR_SIDE)break;first=false;
-    const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az),hl=(ln.hi-ln.lo)/2,dy=2*hl/31,sh=hullShoulders(pr,ds>0?-1:1).filter((x,i,a)=>x[2]>=.9*a[0][2]&&a.slice(0,i).every(y=>Math.abs(y[0]-x[0])>4));if(!sh.length)continue;   // (PLAYTEST #88) the strongest shoulder, and only others as strong and apart: weaker ones stacked into bands
+    const hl=(ln.hi-ln.lo)/2,dy=2*hl/31,sh=hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1).filter((x,i,a)=>x[2]>=.9*a[0][2]&&a.slice(0,i).every(y=>Math.abs(y[0]-x[0])>4));if(!sh.length)continue;const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);   // the whole profile for what hides the cloud   // (PLAYTEST #88) the strongest shoulder, and only others as strong and apart: weaker ones stacked into bands
     const rmax=Math.max(...pr),m=rmax*.5,R=rmax*2.6+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
       Mo=modelQ(S.q,O,[ox,top,oz]),clL=[cl[0]-ox,cl[1]-top,cl[2]-oz],
       inside=clL[1]<.01&&clL[1]>-L-.01&&Math.hypot(clL[0],clL[2])<R*1.01+.05;
@@ -1316,8 +1318,9 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
 // cools, and humid air condenses until the shock behind it recompresses it: a collar with a soft front at the shoulder
 // and a sharp rear edge at the shock, which slides aft as Mach rises. uSh[k] = (axial position, radius, strength, 0) of
 // up to three shoulders; uV = visibility (Mach window × humid low air); uDs = +1 if downstream is −y.
+const VAPOR_K=.75;   // (Q647) the vapor's optical depth per hull radius at full density
 const VAPOR_FS=`#version 300 es
-precision highp float;precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
+precision highp float;const float VAPK=${VAPOR_K.toFixed(2)};precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
 uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uMa,uDs,uHl,uPr[32];uniform sampler3D uN;
 void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;float t1;
  {float a=dot(rd.xz,rd.xz),b=dot(p0.xz,rd.xz),c=dot(p0.xz,p0.xz)-R*R,ts=a>1e-9?(-b+sqrt(max(0.,b*b-a*c)))/a:1e9;
@@ -1328,16 +1331,21 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
   float fi=clamp((ta+uHl)/(2.*uHl),0.,1.)*31.;int i0=min(int(fi),30);float rh=mix(uPr[i0],uPr[i0+1],fi-float(i0));
   if(abs(ta)<uHl&&rr<rh)break;   // the hull
   float dens=0.;
-  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.+6.*clamp(uMa-.86,0.,.35));
-   if(z<-.3*S.y||z>zs*1.3)continue;
-   float n1=texture(uN,vec3(p.x*1.3,ta*.6-uT*.4,p.z*1.3)/S.y*.25).r,n2=texture(uN,vec3(p.x,ta*3.,p.z)/S.y*.6+.3).r;
-   float ro=S.y*(1.06+.6*sqrt(max(z,0.)/zs))*(1.+.08*(n1-.5)+.05*(n2-.5)),front=smoothstep(-.15*S.y,.35*zs,z),rear=1.-smoothstep(zs*(.86+.1*n2),zs*(.97+.1*n2),z);
-   // (PLAYTEST #88; was Q320's stacked rings, which read as separate bands) one collar, streaked round its circumference
-   // along the flow, the whole of it flickering as the shock wanders
-   float st=texture(uN,vec3(atan(p.z,p.x)*1.6,z/zs*.4,k)).r,fl=.8+.4*texture(uN,vec3(uT*5.,float(k)*.31,.5)).r;
-   dens+=S.z*front*rear*smoothstep(ro,ro*.8,rr)*(.7+.3*n1)*(.75+.5*st)*fl;}   // (PLAYTEST #88) a thin sheet, smooth-edged, hugging the hull (was up to 2.1 hull radii with a lumpy rim)
+  // (Q647, Caio: "kind of like just a white skirt") the collar was a smooth sheet filled from the hull out to a cone, opaque
+  // at its rim: cloth. It is a cloud now: thickest at the hull and thinning outward to about 2.4 hull radii, building up
+  // aft to the shock's sharp rear edge, torn into wisps that drift aft (more holes toward the outside), and thin enough
+  // that the hull shows through it
+  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.2+5.*clamp(uMa-.86,0.,.35)),zn=z/zs;
+   if(zn<-.35||zn>1.15)continue;
+   float ro=S.y*(1.25+1.2*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);if(x>1.35)continue;
+   float n1=texture(uN,vec3(p.x,ta*.45-uT*1.5*uDs,p.z)/S.y*.12).r,n2=texture(uN,vec3(p.x,ta*.5-uT*3.*uDs,p.z)/S.y*.4+.3).r,wisp=n1*.65+n2*.35;
+   float fl=.75+.5*texture(uN,vec3(uT*4.,float(k)*.31,.5)).r;   // the whole of it flickering as the shock wanders
+   float front=smoothstep(-.3,.4,zn+.3*(wisp-.5)),rear=1.-smoothstep(.95,1.,zn+.07*(n2-.5));
+   float rad=smoothstep(1.,.2,x+.55*(wisp-.5))*(.5+.5*exp(-2.*max(x,0.)));
+   float holes=smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
+   dens+=S.z*front*rear*rad*holes*(.2+.8*smoothstep(0.,.9,zn))*fl;}
   if(dens<=0.)continue;
-  float sg=dens*uV*1./max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
+  float sg=dens*uV*VAPK/max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
   vec3 nr=vec3(p.x,0.,p.z)/max(rr,1e-3);float l=.5+.5*max(dot(nr,uSunL),0.)+.6*pow(max(dot(rd,uSunL),0.),6.);
   ls+=Tr*a*l;acc+=Tr*a;Tr*=1.-a;if(Tr<.02)break;}
  if(acc<1e-4)discard;
@@ -2632,7 +2640,7 @@ function finTipTick(){if(!FINTIP_FX||mode!=='flight'||!S||!S.alive||S.body!==TEL
   const h=len(S.r)-TELLUS.R,M=S.mach||0,va=sub(S.v,surfVel(TELLUS,S.r)),sp=len(va);
   for(const[k,t]of FTR){while(t.pts.length&&simT-t.pts[0].t>1.4)t.pts.shift();if(!t.pts.length)FTR.delete(k)}
   if(sp<30)return;const vb=qrot(qconj(S.q),mul(va,1/sp)),cr=[vb[0],0,vb[2]],cl=len(cr),aoa=Math.asin(Math.min(1,cl));
-  const env=(1-sstep(5000,11000,h))*(1-sstep(1.3,1.8,M))*sstep(.25,.5,M),base=env*sstep(.02,.12,aoa)*sstep(3e3,15e3,S.qdyn||0);
+  const env=(1-sstep(5000,11000,h))*(1-sstep(1.3,1.8,M))*sstep(.25,.5,M),base=env*sstep(.06,.2,aoa)*sstep(3e3,15e3,S.qdyn||0);   // (Q647) from 3.5° off the flow (was 1°: two white wires beside the flame on any climb)
   for(const f of finTips(S)){const key=f.key.i*8+f.i,load=cl>1e-6?Math.abs(dot(f.nrm,cr))/cl:0,I=base*load;
     let t=FTR.get(key);const pw=add(S.r,qrot(S.q,sub(f.pos,S.cm)));
     if(!t){if(I<.02)continue;t={pts:[]};FTR.set(key,t)}const last=t.pts[t.pts.length-1];
@@ -2643,7 +2651,7 @@ function drawFinTips(VP,camW,R,U){if(!FTR.size)return;const th=bodyTheta(TELLUS,
     const W=P.map(q=>{const x=q.pf[0],y=q.pf[1],z=q.pf[2];return[c*x+sn*z-camW[0],y-camW[1],-sn*x+c*z-camW[2]]});
     for(let i=0;i<P.length-1;i++){const a=W[i],b=W[i+1],d=sub(b,a);const ln=len(d);if(ln<1e-4)continue;
       const mid=mul(add(a,b),.5),side=norm(cross(d,mid)),age0=simT-P[i].t,age1=simT-P[i+1].t;
-      const w0=.2+1.1*Math.sqrt(age0),w1=.2+1.1*Math.sqrt(age1),al0=Math.min(.85,P[i].I*1.4)*Math.exp(-age0/.6),al1=Math.min(.85,P[i+1].I*1.4)*Math.exp(-age1/.6);
+      const w0=.15+1.1*Math.sqrt(age0),w1=.15+1.1*Math.sqrt(age1),al0=Math.min(.4,P[i].I*.7)*Math.exp(-age0/.4),al1=Math.min(.4,P[i+1].I*.7)*Math.exp(-age1/.4);   // (Q647) half as opaque, gone sooner
       const A0=madd(a,side,-w0),A1=madd(a,side,w0),B0=madd(b,side,-w1),B1=madd(b,side,w1);
       v.push(...A0,-1,al0,...A1,1,al0,...B1,1,al1,...A0,-1,al0,...B1,1,al1,...B0,-1,al1)}}
   const n=v.length/5;if(!n)return;
