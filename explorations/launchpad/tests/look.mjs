@@ -162,7 +162,7 @@
   // edge), with its A/B uniforms uploaded; the deck's variety is behind its own toggle
   // (Q379: the march toward the sun is baked, SHD_FS; cloudShadowV reads it)
   check('cloud volume shadows: the ground shading uses cloudShadowV, from cloudDens marched toward the sun (baked, Q379); toggles wired',
-    pg.includes('col=alb*(ndb*st*5.*cloudShadowV(p)+') && /float cloudShadowV\(vec3 p\)\{float sh=cloudShadow\(p\);/.test(pg) && /od\+=cloudDens\(P\+uSun\*/.test(pg) && /texture\(uShd,uq\)/.test(pg)
+    pg.includes('col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+') && /float cloudShadowV\(vec3 p\)\{float sh=cloudShadow\(p\);/.test(pg) && /od\+=cloudDens\(P\+uSun\*/.test(pg) && /texture\(uShd,uq\)/.test(pg)
       && pg.includes('gl.uniform1f(u.uVs,CLOUD_SHADOW_V?1:0);') && pg.includes('gl.uniform1f(u.uVv,CLOUD_VARY?1:0);') && /uniform float uCvX,uVk,uVD,uVs,uVv;/.test(pg));
   // QUEUE Q66: per-engine voices. Smaller nozzles sing higher; voices go by kind of engine (two Kestrels are one voice), the
   // biggest thrust shares first, at most four; nothing when nothing burns; equal shares sum to the airborne level in power
@@ -1801,4 +1801,65 @@
   check('the plume\'s end tapers into tongues in air; nothing that needs air glows past 34 km and the contrail fades out; in vacuum no fuel-rich flash at the start and a wisp at cutoff (Q645); a mid band beside the rumble (Q646)',
     Object.values(all).every(Boolean),
     `taper ${taper}; burn at 20, 30, 36 km: ${[.063, .0167, .0063].map(p => burn(p).toFixed(4)).join(', ')}; cutoff puff in vacuum ${pm ? pm[1] : '?'} of its opacity; mid gain ${G.mid} · ${Object.entries(all).map(([k, v]) => k + ' ' + v).join(' ')}`);
+}
+
+// aerofx-72. A city from the air (parts & pad, QUEUE Q394, PLAYTEST #91; Q473): the plan of a city's buildings (cityPlan,
+// app/gl.js, run here on the real largest city and its real ground). Both layouts stand taller at the centre than at
+// the edge, with towers of many heights there; towers grow with the era and a town of 20,000 has none; nothing stands
+// in water; the list is tallest first (the far view draws its head) and within the budget; the same city twice is the
+// same plan. The ground shader finds the streets again by the plan's own rules: followed here in JS, every building
+// stands in a block the table calls city, off the street. And the renderer draws the buildings as instances, in their
+// own program, through the air between, on the city's own ground.
+{
+  const H = html.replace(/\r\n/g, '\n'), blk = H.slice(H.indexOf('// ==== CITY PLAN BEGIN'), H.indexOf('// ==== CITY PLAN END'));
+  const K = new Function('rng', blk + ';return {cityPlan,CITY_MAX,CITY_P,CITY_SP,CITY_WA,CITY_WF,CITY_RA,CITY_RL,cityWarp,cityNs,cityCut,cityOff,CITY_SPOKE,CITY_BLVD}')(api.rng), { cityPlan, CITY_MAX } = K;
+  const { CITIES, terrainH, norm, add, mul, cross } = api, c = CITIES.filter(x => !x.town).sort((a, b) => b.pop - a.pop)[0];
+  const ex = norm(cross(Math.abs(c.u[1]) < .9 ? [0, 1, 0] : [1, 0, 0], c.u)), ez = cross(ex, c.u), R0 = mul(c.u, TELLUS.R);
+  let wet = 0; const gh = (x, z) => { const h = terrainH(norm(add(R0, add(mul(ex, x), mul(ez, z))))); if (h < 1) { wet++; return null } return h };
+  const t0 = performance.now(), P = {}; for (const lay of ['grid', 'radial']) for (const era of [0, 1, 2]) P[lay + era] = cityPlan(c, { lay, era, gh });
+  const ms = (performance.now() - t0) / 6;
+  const base = p => p.B.filter(b => b.top === b.h), ring = (p, a, b) => base(p).filter(q => { const r = Math.hypot(q.x, q.z) / p.Ru; return r >= a && r < b }),
+    mean = L => L.reduce((s, q) => s + q.h, 0) / Math.max(1, L.length), sd = L => { const m = mean(L); return Math.sqrt(L.reduce((s, q) => s + (q.h - m) ** 2, 0) / Math.max(1, L.length)) };
+  const tall = (p, h) => p.B.filter(b => b.top >= h).length, all = Object.values(P);
+  const g2 = P.grid2, r2 = P.radial2, core = ring(g2, 0, .15), edge = ring(g2, .4, 1.3);
+  // the old core's towers stand in a district off the centre: the tallest 3 % of its boxes, against the rest
+  const rb = base(r2).slice().sort((a, b) => b.h - a.h), nT = rb.length * .03 | 0, rTop = rb.slice(0, nT), rRest = rb.slice(nT);
+  const town = cityPlan({ seed: 4242, pop: 2e4, rad: 2500 + 5200 * Math.sqrt(.02) }, { lay: 'grid', era: 0 }), again = cityPlan(c, { lay: 'grid', era: 2, gh });
+  // the shader's way back from a point to its block (cityG), in JS: [class, metres inside the block (negative: in a street)]
+  const cls = (p, x, z) => {
+    const C = p.cells;
+    if (p.lay === 'grid') { const [ga, M] = p.par, cs = Math.cos(ga), sn = Math.sin(ga), gx = cs * x + sn * z, gz = -sn * x + cs * z, i = Math.floor(gx / K.CITY_P), j = Math.floor(gz / K.CITY_P), lx = gx - i * K.CITY_P, lz = gz - j * K.CITY_P;
+      const sx = ((i % 6) + 6) % 6 === 0 ? 18 : 7, sz = ((j % 6) + 6) % 6 === 0 ? 18 : 7; if (i + M < 0 || j + M < 0 || i + M >= 2 * M || j + M >= 2 * M) return [0, 0];
+      return [C.d[((j + M) * C.w + i + M) * 2], Math.min(lx - sx, K.CITY_P - 7 - lx, lz - sz, K.CITY_P - 7 - lz)] }
+    const [a0, KK, ph] = p.par, w = K.cityWarp(x, z, p.ox), px = x + w[0], pz = z + w[1], r = Math.hypot(px, pz), th = Math.atan2(pz, px), rho = r + K.CITY_RA * Math.sin(r / K.CITY_RL + ph), k = Math.floor(rho / K.CITY_SP);
+    if (k === 0) return [6, K.CITY_SP - 6 - rho]; if (k >= KK) return [0, 0];
+    const ns = K.cityNs(k, p.Ru), u = ((th - K.cityOff(k)) % 6.2832 + 6.2832) % 6.2832 / 6.2832 * ns, q0 = Math.floor(u), cu = q => K.cityCut(k, q, ns) / 6.2832 * ns, c0 = cu(q0), c1 = cu(q0 + 1);
+    const [sec, lo, hi] = u < c0 ? [q0 - 1, cu(q0 - 1), c0] : u > c1 ? [q0 + 1, c1, cu(q0 + 2)] : [q0, c0, c1], arc = 6.2832 / ns * r;
+    return [C.d[(k * C.w + (sec + ns) % ns) * 2], Math.min((u - lo) * arc - 3.5, (hi - u) * arc - 3.5, rho - k * K.CITY_SP - 6, (k + 1) * K.CITY_SP - 6 - rho)] };
+  const onBlock = p => { const L = base(p).filter(b => b.w > 6); let ok = 0; for (const b of L) { const [k, d] = cls(p, b.x, b.z); if (k > 0 && d > 0) ok++ } return ok / L.length };
+  const gl0 = /const float CITY_P=([\d.]+),CITY_SP=([\d.]+),CITY_WA=([\d.]+),CITY_WF=1\.\/([\d.]+),CITY_RA=([\d.]+),CITY_RL=([\d.]+);/.exec(H);
+  const res = {
+    budget: all.every(p => p.B.length > 300 && p.B.length <= CITY_MAX), sorted: all.every(p => p.B.every((b, i) => !i || b.top <= p.B[i - 1].top)),
+    dry: all.every(p => p.B.every(b => b.y != null && isFinite(b.y) && b.h > 2 && b.w > 1 && b.d > 1)),
+    coreTall: mean(core) > 1.8 * mean(edge), variety: sd(core) > .6 * mean(core), skyline: g2.B[0].top > .8 * g2.cap && g2.B[0].top > 300,
+    oldCore: mean(rTop) > 3 * mean(rRest) && r2.B[0].top > 200,
+    era: tall(P.grid0, 100) < tall(P.grid1, 100) && tall(P.grid1, 100) < tall(P.grid2, 100) && P.grid0.B[0].top < P.grid2.B[0].top && tall(P.radial0, 100) < tall(P.radial2, 100) && P.grid0.Ru < P.grid2.Ru,
+    early: P.grid0.B[0].top > 100 && tall(P.grid0, 60) > 50,   // skyscrapers from the first year in the largest city
+    town: town.B.length > 100 && tall(town, 60) === 0,
+    same: again.B.length === g2.B.length && again.B.every((b, i) => b.x === g2.B[i].x && b.h === g2.B[i].h),
+    blocks: onBlock(g2) > .995 && onBlock(r2) > .97 && onBlock(P.grid0) > .995 && onBlock(P.radial0) > .97,
+    table: all.every(p => p.cells.w <= 1024 && p.cells.h <= 1024 && p.E > 2.5 * p.Ru && p.U.length > 300),
+    twins: !!gl0 && +gl0[1] === K.CITY_P && +gl0[2] === K.CITY_SP && +gl0[3] === K.CITY_WA && Math.abs(1 / +gl0[4] - K.CITY_WF) < 1e-12 && +gl0[5] === K.CITY_RA && +gl0[6] === K.CITY_RL
+      && H.includes('uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13u))*1274126177u;return h^(h>>16u);') && H.includes('Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^h>>>13,1274126177)')
+      && H.includes('const vec2 CITY_SPOKE[7]=vec2[7](' + K.CITY_SPOKE.map(([a, r]) => `vec2(${String(a).replace(/^0/, '')},${String(r).replace(/^0/, '')}${Number.isInteger(r) ? '.' : ''})`).join(',') + ');'),
+    draw: H.includes('gl.drawArraysInstanced(gl.TRIANGLES,0,30,k)') && H.includes('I.count(cityLod(Math.max(0,dc-c.rad)))') && H.includes('gl.vertexAttribDivisor(2+k,1)'),
+    air: H.includes('vec3 ins=SUNI*sT*uLit*(BR*pR*odR+BM*pM*odM)*(1.-tr)/max(tau,vec3(1e-7));') && H.includes('o=vec4(max(col*tr+ins,vec3(0.)),1.);'),
+    night: H.includes('*uNight;}') && H.includes('gl.uniform1f(u.uNight,night)') && H.includes('ct.g*mix(1.,.08+1.6*street,fade)*ciM+ciL+'),
+    ground: H.includes('alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,') && H.includes('col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));'),
+    keep: H.includes('cityTrim(cityFr)') && /CITY_KEEP=[1-4],/.test(H),
+    q473: H.includes('amp=Math.min(1,(c.rad/(1.2*tx))**2)') && H.includes('v=amp*Math.exp(-r2*2.6)')
+  };
+  check('a city has a tall centre falling to low sprawl, towers of many heights that grow with the era, none in a small town or in water; its buildings stand in the blocks the ground shader draws; drawn as instances, tallest first, through the air (Q394); a small town\'s glow no wider than the town (Q473)',
+    Object.values(res).every(Boolean),
+    `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }

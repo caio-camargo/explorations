@@ -200,7 +200,7 @@
   const only = /const deskScene=\(\)=>DESK_FX&&mode==='editor'&&[^\n]*screenNow\(\)==='assembly'/.test(page);
   const r = cut(page, 'function render(){', '\nfunction nuToT');
   const skips = /if\(!desk\)\{const selD=[^;]*;SELD_RT\.on=false;for\(const prog of PDEPTH/.test(r) && /if\(!DF\)\{const th=bodyTheta\(TELLUS,simT\);for\(const t of SITES\)/.test(r) && /if\(!DF\)\{gl\.uniform1f\(m\.uPadM,1\);drawPadRig/.test(r)
-    && /if\(!DF&&len\(camW\)<TELLUS\.R\+80000\)/.test(r) && /if\(!DF\)drawPadGlow/.test(r);
+    && /if\(!DF&&len\(camW\)<TELLUS\.R\+CITY_ALT\)/.test(r) && /if\(!DF\)drawPadGlow/.test(r);
   const lamp = /const lit=DF\?\(\)=>1:/.test(r) && /if\(DF\)deskLight\(m,DF\)/.test(r) && /deskShadowM\(DF,camW,Mship\)/.test(r) && /if\(DF\)deskDraw\(drawMesh,m,DF\)/.test(r);
   check('flow-11: the Assembly is a scale model on a desk (a kit scale under 45 cm; no sky, pads or cities there; lamp light and its shadow); only the Assembly',
     fit && tight && only && skips && lamp, `scales ${picks.map(([h, n]) => `${h} m→1:${n}`).join(', ')} · fit ${fit} · tight ${tight} · assembly only ${only} · skips ${skips} · lamp ${lamp}`);

@@ -103,6 +103,9 @@ function render(){spoolFrame();
   // (Q488) the Recovery layer's zones are baked from the atlas too
   if(view==='map'&&mode==='flight'&&(atlasMode||mapShow('recovery')))atlasTick();
   // ---- sky / planets: one full-screen ray-cast (not in the desk room)
+  // (Q394) the city whose ground the sky pass draws: the nearest within CITY_FAR, its plan and texture built before the pass
+  let CIT=null;const cityFr=(render.cityFr=(render.cityFr||0)+1);if(!desk&&CITY_FX&&len(camW)<TELLUS.R+CITY_ALT){let bd=CITY_FAR;for(const c of CITIES){const d=len(sub(fromPF(TELLUS,mul(c.u,TELLUS.R),simT),camW))-c.rad;if(d<bd){bd=d;CIT=c}}
+    if(CIT)try{CIT=cityInst(CIT);CIT.used=cityFr}catch(e){CITY_FX=false;CIT=null;console.error('city: '+e.message)}}
   if(!desk){selNear(camW);selCacheTick(camW)}   // (G3.5) Selene's near-field cache, baked before the passes that read it
   if(!desk){const selD=!!(PSELD&&selTex());SELD_RT.on=false;for(const prog of PDEPTH?[PDEPTH,...(VK>0?[PSLAB]:[]),...(selD?[PSELD]:[]),PSKY]:[PSKY]){gl.useProgram(prog.p);const u=prog.u;
   gl.uniform3fv(u.uR,R);gl.uniform3fv(u.uU,U);gl.uniform3fv(u.uF,Fw);gl.uniform3fv(u.uSun,SUN);gl.uniform2f(u.uTan,tanX,tanY);gl.uniform1f(u.uFc,FC);
@@ -127,7 +130,10 @@ function render(){spoolFrame();
    if(u.uGalC){gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_CUBE_MAP,GALC.tex);gl.uniform1i(u.uGalC,12);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(u.uGalE,GALC.enc);   // (Q321) the baked sky on unit 12
     gl.uniform1f(u.uStT,(fxNow()/1000)%1000);gl.uniform1f(u.uStK,Math.max(1,1.2/EXPO.E))}   // the twinkle's clock; the stars' floor under a low exposure
    {const mp=view==='map'&&mode==='flight',rz=mp&&mapShow('recovery')&&!!ATLAS_GL.rtex&&!!ATLAS_GL.rkey,on=rz||mp&&atlasMode&&ATLAS_GL.mode===atlasMode;gl.uniform1f(u.uAtl,on?1:0);   // (Q488) the recovery zones over C's atlas
-    if(on){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rz?ATLAS_GL.rtex:ATLAS_GL.tex);gl.uniform1i(u.uAtlas,3);gl.activeTexture(gl.TEXTURE0)}}
+    if(on){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,rz?ATLAS_GL.rtex:ATLAS_GL.tex);gl.uniform1i(u.uAtlas,3);gl.activeTexture(gl.TEXTURE0)}
+    if(u.uCiP){if(CIT&&!on){const c=CIT.c;gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,CIT.tex);gl.uniform1i(u.uAtlas,3);gl.activeTexture(gl.TEXTURE0);   // (Q394) the atlas's unit is free outside the map: the city's texture
+      gl.uniform3fv(u.uCiL,mul(c.u,TELLUS.R).map((x,i)=>x-Math.round(cpf[i]/1000)*1000));gl.uniform3fv(u.uCiX,CIT.ex);gl.uniform3fv(u.uCiZ,CIT.ez);gl.uniform3fv(u.uCiU,c.u);
+      gl.uniform4f(u.uCiP,CIT.Ru,CIT.lay==='grid'?1:2,CIT.par[0],CIT.par[1]);gl.uniform4f(u.uCiQ,CIT.E,CIT.N,CIT.ox,CIT.par[2]);gl.uniform1f(u.uCiK,c.rad*1.05+2.3*Math.PI*TELLUS.R/1024);gl.uniform1f(u.uCiF,1-sstep(.7*CITY_ALT,CITY_ALT,len(camW)-TELLUS.R))}else gl.uniform4f(u.uCiP,0,0,0,0)}}   // uCiK: how far the city-lights texture's glow reaches (its radius there, .7 + 1.6 texels more)
    gl.uniform1f(u.uVk,VK);gl.uniform1f(u.uVs,CLOUD_SHADOW_V?1:0);gl.uniform1f(u.uIv,ICE_VARY?1:0);gl.uniform1f(u.uVv,CLOUD_VARY?1:0);gl.uniform1f(u.uVD,COV.vd);if(VK>0){gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,COV.tex);gl.uniform1i(u.uCov,6);if(u.uShd){gl.activeTexture(gl.TEXTURE14);gl.bindTexture(gl.TEXTURE_2D,SHD.tex);gl.uniform1i(u.uShd,14)}gl.activeTexture(gl.TEXTURE0);
     gl.uniform3fv(u.uCv0,COV.c0);gl.uniform3fv(u.uCvE,COV.e);gl.uniform3fv(u.uCvN,COV.n);gl.uniform1f(u.uCvX,COV.ext)}}}
   gl.bindVertexArray(quadVAO);
@@ -161,9 +167,19 @@ function render(){spoolFrame();
   profMark('rig');if(!DF){gl.uniform1f(m.uPadM,1);drawPadRig(drawMesh,camW);gl.uniform1f(m.uPadM,0);drawPadCrew(drawMesh,camW);}   // (Q242) not on the desk: the crew wait at the arm in the Rollout   // the pad's moving parts, at the current site (visuals session)
   profMark('cities');const nightCities=[];
   // cities within 60 km of the camera get their buildings (the tangent frame at the city, turned with the planet)
-  if(!DF&&len(camW)<TELLUS.R+80000){const th=bodyTheta(TELLUS,simT);for(const c of CITIES){const cp=fromPF(TELLUS,mul(c.u,TELLUS.R),simT);if(len(sub(cp,camW))>6e4)continue;
-    const up=rotY(c.u,th),ref=Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],ex=norm(cross(ref,up)),ez=cross(ex,up),M=mat4(ex,up,ez,sub(cp,camW));drawMesh(cityMesh(c),M,cp);
-    const night=1-Math.min(1,Math.max(0,(dot(up,SUN)+.12)/.17));if(night>0)nightCities.push([cityMesh(c),M,night])}}
+  // (Q394) each city's buildings are one instanced draw in their own program (cityInst, app/gl.js), out to CITY_FAR, the
+  // low ones dropped with distance (cityLod); lit by the sun and sky at the city, not at the camera. CITY_FX false: the old boxes
+  if(!DF&&len(camW)<TELLUS.R+CITY_ALT){const th=bodyTheta(TELLUS,simT),near=[];for(const c of CITIES){const cp=fromPF(TELLUS,mul(c.u,TELLUS.R),simT),dc=len(sub(cp,camW));if(dc>(CITY_FX?CITY_FAR:6e4))continue;
+    const up=rotY(c.u,th),ref=Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],ex=norm(cross(ref,up)),ez=cross(ex,up),M=mat4(ex,up,ez,sub(cp,camW)),night=1-Math.min(1,Math.max(0,(dot(up,SUN)+.12)/.17));
+    if(CITY_FX){near.push([c,M,cp,dc,night]);continue}
+    drawMesh(cityMesh(c),M,cp);if(night>0)nightCities.push([cityMesh(c),M,night])}
+   if(near.length){let P=null;try{P=cityProg()}catch(e){CITY_FX=false;console.error('city shader: '+e.message)}
+    if(P){const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uCam,camW);gl.uniform1f(u.uPR,TELLUS.R);gl.uniform1f(u.uAR,TELLUS.R+TELLUS.atm);gl.uniform1i(u.uTrL,13);   // (the air's transmittance table stays on unit 13)
+     for(const[c,M,cp,dc,night]of near){const I=cityInst(c),k=I.count(cityLod(Math.max(0,dc-c.rad)));I.used=cityFr;if(!k)continue;const E=lightEnv(madd(cp,norm(cp),30));
+      gl.uniformMatrix4fv(u.uM,false,M);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform1f(u.uLit,lit(cp));gl.uniform1f(u.uNight,night);
+      if(CIT===I){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,I.tex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uCiT,3);gl.uniform3f(u.uSh,I.E,1,I.E/I.N)}else gl.uniform3f(u.uSh,1,0,1);
+      gl.bindVertexArray(I.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,30,k)}
+     gl.useProgram(PMESH.p);cityTrim(cityFr)}}}
   {const k=bayKey(S)+'|'+depKey(S);if(k!==S._bayK){S._bayK=k;if(S._bayK0!==undefined)HOOK.rebuild();S._bayK0=k}}   // bay doors moving: rebuild the ship's mesh
   {const k=mode==='editor'&&!atRoll&&S.parts.some(p=>p.on&&p.profF&&!p.fj)&&(typeof BLD!=='undefined'&&BLD.fairHidden()?'hid':'cut');   // hidden while building inside (Q512)
   if(k!==S._cutK){const was=S._cutK;S._cutK=k;if(was!==undefined)HOOK.rebuild()}}   // a payload fairing: cut away at the design table, whole on the pad (vehicle, Q337)

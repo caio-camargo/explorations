@@ -7,6 +7,7 @@ window.refView = async (n) => {
   if (n >= 200 && typeof BODY_CAT !== 'undefined' && n < 200 + 3 * BODY_CAT.length) { const b = BODY_CAT[(n - 200) / 3 | 0]; bodyViewOpen(b.name, (n - 200) % 3); render(); return b.name + ' ' + BV_DNAME[(n - 200) % 3] }
   if (window.simulate0) window.simulate = window.simulate0; else window.simulate0 = window.simulate;   // undo an ignition view's freeze
   if (typeof CLOUD_DT !== 'undefined') CLOUD_DT = 0;
+  if (typeof CITY_ERA !== 'undefined') CITY_ERA = null;   // (Q394) cities at the program's date again; 300–311 pin an era
   // (Q313) the drawn weather is pinned to one moment (program time REF_WX) at capture: the sky pass is most of the frame
   // and its cost follows the cloud cover, which otherwise moved with each view's sim time and each run's day (the same
   // view measured 6 and 17 ms). 80–83 pick their own moment (wx below) and keep it. (Q421) The pin is a program time,
@@ -579,6 +580,32 @@ window.refView = async (n) => {
     for (let k = 1; k < 6000; k++) { const T = tNow() + k * 300; if (cloudAt(tgtPF, T) < 0.05 && cloudAt(mid, T) < 0.05) { CLOUD_DT = k * 300; wxAt = T; break } }
     render(); await settle(); bare();
     return `${name} from ${(alt / 1e3).toFixed(0)} km up, ${(off / 1e3).toFixed(0)} km out`;
+  }
+  // 300–311 (parts & pad, QUEUE Q394, PLAYTEST #91): a city from the air. The largest city in green country, from 2 km up 7 km out
+  // (300), 12 km up 17 km out (301) and 40 km up 22 km out (302) at the 1960 era, the sun ~50° up; 303–305 the same at
+  // the 2010 era; 306 and 307 are 303 and 304 at night; 308 the largest city of the other layout as 303; 309 the home
+  // pad's support town from 1.5 km up 5 km out (1985); 310 the largest city from 30 km up 110 km out (the far cut);
+  // 311 as 303 at a low sun (~8° up). The camera stands 1.5–4 km behind the craft, so the craft is under a pixel
+  if (n >= 300 && n <= 311) {
+    stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
+    window.simulate = () => {}; S.throttle = 0; S.w = [0, 0, 0];
+    const mild = c => { const B = biomeAt(c.u); return B.h > 30 && B.h < 800 && B.T > 9 && B.T < 22 && B.wet > .38 && B.wet < .65 };   // green country, as 175: the largest city of all stands in a desert
+    const all = CITIES.filter(c => !c.town).sort((a, b) => b.pop - a.pop), big = [...all.filter(mild), ...all.filter(c => !mild(c))], lay0 = cityLay(big[0]);
+    const c = n === 308 ? big.find(x => cityLay(x) !== lay0) || big[1] : n === 309 ? CITIES.find(x => x.town === SITES[0].id) || big[0] : big[0], tgtPF = c.u;
+    const V = { 300: [2e3, 7e3], 301: [12e3, 17e3], 302: [40e3, 22e3], 309: [1.5e3, 5e3], 310: [30e3, 110e3] }[n > 302 && n < 306 ? n - 3 : n] || [2e3, 7e3];
+    const alt = n === 307 ? 12e3 : V[0], off = n === 307 ? 17e3 : V[1];
+    CITY_ERA = n < 303 ? 0 : n === 309 ? 1 : 2;
+    const sunCos = n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
+    let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
+    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = norm(cross(tw, [0, 1, 0])), u = norm(add(tw, mul(side, off / TELLUS.R)));
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (alt < 5e3 ? 60 : 0)), P), L = norm(aim);
+    const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
+    cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
+    CLOUD_DT = 0; wxAt = tNow(); const mid = norm(add(tgtPF, rotY(u, -th2)));
+    for (let k = 1; k < 6000; k++) { const T = tNow() + k * 300; if (cloudAt(tgtPF, T) < 0.05 && cloudAt(mid, T) < 0.05) { CLOUD_DT = k * 300; wxAt = T; break } }
+    render(); await settle(); bare();
+    const I = CITY_FX ? cityInst(c) : null;
+    return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }
   if (n === 171) {
     toBuilder(); stackDef = JSON.parse(JSON.stringify(PRESETS.Orbiter)); editorChanged(); document.getElementById('launch').click(); markT = null;
