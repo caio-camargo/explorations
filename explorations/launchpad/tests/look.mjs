@@ -533,7 +533,7 @@
   const vfs = page.slice(page.indexOf('const VAPOR_FS=`'), page.indexOf('`;', page.indexOf('const VAPOR_FS=`')));
   // (PLAYTEST #88) the rings read as separate bands: now one streaked sheet hugging the hull, flickering as a whole, a thin
   // mist, from the strongest shoulder only
-  const rings = !/fract\(rn\)/.test(vfs) && /\(\.75\+\.5\*st\)\*fl;\}/.test(vfs) && /dens\*uV\*1\.\/max/.test(vfs) && /x\[2\]>=\.9\*a\[0\]\[2\]/.test(page);
+  const rings = !/fract\(rn\)/.test(vfs) && /holes\*\(\.2\+\.8\*smoothstep\(0\.,\.9,zn\)\)\*fl;\}/.test(vfs) && /dens\*uV\*VAPK\/max/.test(vfs) && /x\[2\]>=\.9\*a\[0\]\[2\]/.test(page);
   const cs = page.match(/const SHK=\{[^\n]*\nfunction camShake\(\)\{[\s\S]*?\n  return\[[^\n]*\]\}/), env = { SHAKE_FX: true, SHAKE_LV: 1, mode: 'flight', view: 'ship', simT: 12.3,
     sstep: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), plasmaHeat: () => 0 };
   const shake = cs && (S => new Function(...Object.keys(env), 'S', cs[0] + ';return camShake()')(...Object.values(env), S));
@@ -1803,7 +1803,33 @@
     `taper ${taper}; burn at 20, 30, 36 km: ${[.063, .0167, .0063].map(p => burn(p).toFixed(4)).join(', ')}; cutoff puff in vacuum ${pm ? pm[1] : '?'} of its opacity; mid gain ${G.mid} · ${Object.entries(all).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
 
-// aerofx-72. A city from the air (parts & pad, QUEUE Q394, PLAYTEST #91; Q473): the plan of a city's buildings (cityPlan,
+// aerofx-72. The transonic vapor is a cloud, not a skirt (look & sound effects, QUEUE Q647). Shoulders are found on the
+// hull alone: an engine's bell under the tank is not a step that makes a collar (it put a white skirt round the flame,
+// under the fins), nor is anything off the axis, nor the hull's own end. The cloud thins outward, is torn into wisps and
+// is thin; fin-tip trails need a real angle to the flow.
+{
+  const H = html.replace(/\r\n/g, '\n'), pg = H.slice(H.indexOf('// ==== SIM END'));
+  const fn = n => { const i = pg.indexOf('function ' + n + '('); let j = i, d = 0; for (; j < pg.length; j++) { if (pg[j] === '{') d++; else if (pg[j] === '}' && --d === 0) break } return pg.slice(i, j + 1) };
+  const V = new Function('VLPR', fn('hullShoulders') + fn('lineProfile') + ';return {hullShoulders,lineProfile}')(new Float32Array(32));
+  // a small finned rocket: a nose cone, a tank, a radial fin off the axis at the bottom, an engine's narrower bell below
+  const cyl = r => [[r, 0], [r, 1]], parts = [
+    { pos: [0, 0, 0], y0: 3, h: 1, d: { kind: 'nose', prof: [[.6, 0], [.05, 1]] } }, { pos: [0, 0, 0], y0: 1, h: 2, d: { kind: 'tank', prof: [[.6, 0], [.6, 2]] } },
+    { pos: [.9, 0, 0], y0: 1, h: .6, d: { kind: 'rfin', prof: cyl(.3) } }, { pos: [0, 0, 0], y0: 0, h: 1, d: { kind: 'engine', prof: cyl(.35) } }];
+  const all = V.hullShoulders(Array.from(V.lineProfile(parts, 0, 4, 0, 0)), -1), hull = V.hullShoulders(Array.from(V.lineProfile(parts, 0, 4, 0, 0, true)), -1);
+  const top = s => s[0] * 4 / 31;   // a station's height, m
+  const sh = { before: all.some(s => top(s) < 1.7), nose: hull.length === 1 && top(hull[0]) > 2.7 && top(hull[0]) < 3.3, used: pg.includes('hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1)') && pg.includes('const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);') };
+  const vfs = pg.slice(pg.indexOf('const VAPOR_FS=`'), pg.indexOf('`;', pg.indexOf('const VAPOR_FS=`'))), K = +/const VAPOR_K=([.\d]+);/.exec(pg)[1];
+  const cloud = { thin: K > .3 && K <= 1 && vfs.includes('float sg=dens*uV*VAPK/max(uSh[0].y,.3)'), reach: vfs.includes('float ro=S.y*(1.25+1.2*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);'),
+    wisps: vfs.includes('float holes=smoothstep(') && vfs.includes('dens+=S.z*front*rear*rad*holes*'), rear: vfs.includes('rear=1.-smoothstep(.95,1.,zn+') };
+  const am = /base=env\*sstep\(([.\d]+),([.\d]+),aoa\)/.exec(pg), lm = /al0=Math\.min\(([.\d]+),P\[i\]\.I/.exec(pg);
+  const fins = { angle: !!am && +am[1] >= .05, faint: !!lm && +lm[1] <= .5 };
+  const ok = { ...sh, ...cloud, ...fins };
+  check('the transonic vapor is a cloud, not a skirt (Q647): shoulders from the hull alone (no collar at the engine under the fins, none at the hull\'s end); the cloud thins outward in wisps; fin-tip trails only at a real angle',
+    Object.values(ok).every(Boolean),
+    `with every part the shoulders sit at ${all.map(s => top(s).toFixed(1)).join(', ')} m; from the hull alone at ${hull.map(s => top(s).toFixed(1)).join(', ')} m (the nose ends at 3 m); optical depth ${K}; trails from ${am ? (+am[1] * 57.3).toFixed(1) : '?'}° · ${Object.entries(ok).map(([k, v]) => k + ' ' + v).join(' ')}`);
+}
+
+// aerofx-73. A city from the air (parts & pad, QUEUE Q394, PLAYTEST #91; Q473): the plan of a city's buildings (cityPlan,
 // app/gl.js, run here on the real largest city and its real ground). Both layouts stand taller at the centre than at
 // the edge, with towers of many heights there; towers grow with the era and a town of 20,000 has none; nothing stands
 // in water; the list is tallest first (the far view draws its head) and within the budget; the same city twice is the

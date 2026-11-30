@@ -3295,3 +3295,33 @@ band round the roar's cutoff (320 Hz on the pad, falling with the air), under th
 - **Not checked.** Any of it in motion or by ear. The times of the start and cutoff frames are approximate (the game
   ran on between captures). Other propellants. The Moon and other airless bodies take the same vacuum path but were
   not shot. The plume's light on the craft at ignition still flashes as before.
+
+## v1.393 — the transonic vapor: a cloud, not a skirt; none at the fins (2026-11-30, look & sound, QUEUE Q647)
+
+Caio: "i'd like to take another look at air resistance in atmosphere, it doesn't look great--kind of like just a white
+skirt. it looks especially bad on the fins."
+
+Stills of the Orbiter at Mach 0.97 to 1.2, the Lunar, the Heavy and the finned Sounding rocket showed three things.
+- **The skirt.** v1.168 (PLAYTEST #88) had made the collar "a thin sheet hugging the hull": filled from the hull out to
+  a smooth cone, lit evenly, near opaque at its rim. It read as cloth.
+- **At the fins.** Shoulders were found on the whole profile, engines included. Under a finned tank the step down to
+  the engine's bell counted as a shoulder, so a collar hung round the flame just below the fins (the Sounding rocket:
+  its only visible collar). The Orbiter got a second collar at its interstage for the same reason.
+- **Two white wires.** Fin-tip trails started at 1° off the flow, so a normal gravity turn drew a hard white line from
+  each loaded tip beside the flame.
+
+**Now** (`app/gl.js`).
+- **Shoulders from the hull alone**: `lineProfile(…, true)` leaves out engines and anything off the axis; the hull's
+  own end (a drop to nothing) is not a shoulder. The whole profile is still what hides the cloud.
+- **A cloud**: thickest at the hull and thinning outward to about 2.4 hull radii (was a filled cone to 1.7); it
+  builds up aft to the shock's rear edge, which stays sharp; torn into wisps that drift aft, with more holes toward
+  the outside; optical depth `VAPOR_K` = 0.75 per hull radius, so the hull shows through.
+- **Fin-tip trails** from 3.5° off the flow (full at 11°), at most 0.4 opaque (was 0.85), gone in 0.4 s (0.6).
+- **Lost**: the Sounding rocket now shows almost no vapor (its nose shoulder is 0.3 m and its tank's top is
+  weaker than 90 % of it, the #88 rule against stacked bands).
+- **Stills** (local, `output/launchpad/beauty/Q647/`): `before_sheet`, `after_sheet` (views 50, 51, 59, 53, 52, 57,
+  58, 54), each frame also as `before_<view>`, `after_<view>`; `before_101`, `after_101` (fin trails at 8°).
+  New views 57–59 (`views.js`): the Sounding rocket side and close, the Orbiter at Mach 1.2.
+- **Check:** test `aerofx-72`; the older collar check follows. TESTING 434.
+- **Not checked.** In motion (the wisps' drift and the flicker are only code). Radial fins on a booster. A capture of
+  nine views in one page left the later ones on the pad once (not reproduced in batches of four).

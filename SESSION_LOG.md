@@ -8841,3 +8841,18 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   point further back (it is born at 70 % of the flame and covers the tip).
 - Files: launchpad `app/gl.js`, `app/render.js`, `app/state.js`, `app/sound.js`, `sim/core.js`, `tests/look.mjs`,
   `notes/look.md`, `NOTES.md`, `QUEUE.md`, `TESTING.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+
+## 2026-11-30 — look & sound (Fable 5.2, worktree launchpad-q647): v1.393 Q647, the transonic vapor a cloud, not a skirt
+
+- **Asked** (Caio): the plume work of v1.392 "yes, much better" (TESTING 433 ✓). Then: the air's effects on the climb
+  look "kind of like just a white skirt… especially bad on the fins".
+- **Found and done** (notes/look.md § v1.393): the collar was a filled, evenly lit cone (v1.168's "thin sheet"); a
+  collar hung round the engine under a finned tank because shoulders were found with engines in the profile; fin-tip
+  trails drew white lines on any climb. Now a wispy cloud thinning outward with a sharp rear edge, shoulders from the
+  hull alone, trails from 3.5° off the flow.
+- **Checked:** test `aerofx-72`; smoke suite locally; CI green on the branch head. Stills in
+  `output/launchpad/beauty/Q647/`.
+- **Not checked:** in motion. The Sounding rocket now shows almost no vapor. TESTING 434 is open.
+- **Seen once:** nine reference views captured in one page left the later ones on the pad; batches of four were fine.
+- Files: launchpad `app/gl.js`, `views.js`, `sim/core.js`, `tests/look.mjs`, `notes/look.md`, `NOTES.md`,
+  `QUEUE.md`, `TESTING.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
