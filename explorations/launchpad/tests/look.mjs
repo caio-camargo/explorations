@@ -1819,8 +1819,9 @@
   const top = s => s[0] * 4 / 31;   // a station's height, m
   const sh = { before: all.some(s => top(s) < 1.7), nose: hull.length === 1 && top(hull[0]) > 2.7 && top(hull[0]) < 3.3, used: pg.includes('hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1)') && pg.includes('const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);') };
   const vfs = pg.slice(pg.indexOf('const VAPOR_FS=`'), pg.indexOf('`;', pg.indexOf('const VAPOR_FS=`'))), K = +/const VAPOR_K=([.\d]+);/.exec(pg)[1];
-  const cloud = { thin: K > .3 && K <= 1 && vfs.includes('float sg=dens*uV*VAPK/max(uSh[0].y,.3)'), reach: vfs.includes('float ro=S.y*(1.25+1.2*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);'),
-    wisps: vfs.includes('float holes=smoothstep(') && vfs.includes('dens+=S.z*front*rear*rad*holes*'), rear: vfs.includes('rear=1.-smoothstep(.95,1.,zn+') };
+  const cloud = { thin: K > .3 && K <= 1 && vfs.includes('float sg=dens*uV*VAPK/max(uSh[0].y,.3)'), reach: vfs.includes('float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);'),
+    wisps: vfs.includes('float holes=.55+.45*smoothstep(') && vfs.includes('dens+=S.z*front*rear*rad*holes*'), rear: vfs.includes('rear=1.-smoothstep(.7,1.,zn+'),   // (Q648) eased, it was a cut
+    still: !vfs.includes('-uT*1.5*uDs') && !vfs.includes('-uT*3.*uDs') && vfs.includes('+uT*.25*uDs') };   // (Q648) nothing drifts upstream; the streaks creep aft
   const am = /base=env\*sstep\(([.\d]+),([.\d]+),aoa\)/.exec(pg), lm = /al0=Math\.min\(([.\d]+),P\[i\]\.I/.exec(pg);
   const fins = { angle: !!am && +am[1] >= .05, faint: !!lm && +lm[1] <= .5 };
   const ok = { ...sh, ...cloud, ...fins };

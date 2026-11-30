@@ -3412,3 +3412,21 @@ view on its own, also 300 (1960), 307 (night from 12 km), 308 (old core), 311 (l
   shadows fall on the ground but not on the buildings. Any city but Kamar, Quelka Heights and Kaos Beach. `refset.mjs`
   printed no GPU times on this machine today (null for every view, also view 2), so the timings above are whole
   frames timed in the page.
+
+## v1.395 — the transonic vapor, second pass: sleek and still (2026-11-30, look & sound, QUEUE Q648)
+
+Caio, having seen v1.393: "the cutoff for the cloud still seems to cut off a bit sharply at the bottom. also it seems
+to flow upwards. maybe this should be sleeker, rather than more cloud-like. what does it look like in reality?"
+
+- **In reality** (from footage of launches and of jets; not looked up again for this): a smooth, thin, see-through
+  veil shaped like a cone or a lens, attached at a shoulder, like a lens cloud on a mountain: the air goes through it
+  and the cloud itself stands still on the vehicle. It flickers on and off over a few seconds. Its front is gradual;
+  its rear, at the shock, is the more abrupt edge, but on a rocket it wavers. It is not puffy and does not flow.
+- **It flowed upward** because the wisp texture scrolled with the wrong sign (toward the nose). The texture is now
+  fixed to the hull and only shimmers; fine streaks along the flow creep aft.
+- **Sleeker:** the holes are shallow (at least 55 % of the density everywhere, was 0), the outline's noise halved, the
+  cone slimmer (to 2 hull radii, was 2.45) and longer (1.8 hull radii at Mach 0.86, was 1.2).
+- **The rear edge** fades over the last 30 % of the length (was 5 %).
+- **Stills** (local, `output/launchpad/beauty/Q648/`): `before_sheet`, `after_sheet` (views 50, 51, 59, 53, 52, 54).
+- **Check:** test `aerofx-72` (its reach, rear and no-upstream-drift lines). TESTING 436.
+- **Not checked.** In motion.

@@ -8884,3 +8884,15 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   `notes/look.md`, `NOTES.md`, `TESTING.md` (row 435; row 32), `QUEUE.md` (Q394, Q473 ✓; four lines under
   *Proposed*), `PLAYTEST.md` (#91), `mockups/README.md` (the pick); root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next.** Caio: TESTING 435. Then, if he wants more of the city: roads out of it and the land round it (Q448).
+
+## 2026-11-30 — look & sound (Fable 5.2, worktree launchpad-q648): v1.395 Q648, the transonic vapor sleek and still
+
+- **Asked** (Caio, having seen v1.393): the cloud "still seems to cut off a bit sharply at the bottom. also it seems
+  to flow upwards. maybe this should be sleeker, rather than more cloud-like. what does it look like in reality?"
+- **Done** (notes/look.md § v1.395): the upward flow was a sign error in the wisp texture's scroll; the texture is
+  now fixed to the hull. Shallow holes, a slimmer and longer cone, the rear edge over 30 % of the length.
+- **Checked:** test `aerofx-72`; smoke suite locally; CI green on the branch head. Stills in
+  `output/launchpad/beauty/Q648/`.
+- **Not checked:** in motion. TESTING 436 is open (434 marked ~).
+- Files: launchpad `app/gl.js`, `sim/core.js`, `tests/look.mjs`, `notes/look.md`, `NOTES.md`, `QUEUE.md`,
+  `TESTING.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
