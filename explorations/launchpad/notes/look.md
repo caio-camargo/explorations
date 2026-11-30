@@ -3325,3 +3325,90 @@ Stills of the Orbiter at Mach 0.97 to 1.2, the Lunar, the Heavy and the finned S
 - **Check:** test `aerofx-72`; the older collar check follows. TESTING 434.
 - **Not checked.** In motion (the wisps' drift and the flicker are only code). Radial fins on a booster. A capture of
   nine views in one page left the later ones on the pad once (not reproduced in batches of four).
+
+## v1.394 — a city from the air: a tall centre, streets and blocks under it, shadows, lamps at night (2026-11-30, look & sound parts & pad, QUEUE Q394, Q473; PLAYTEST #91)
+
+Caio, 2026-10-13: "a loose agglomeration of buildings that look bad from far away and just sit on grass... a city-like
+distribution, more dense towards the center, with taller buildings". Again 2026-11-25: "just boxes on top of whatever
+terrain happens to be there. they are also squat, feels like we could have some skyscrapers, more height variety". Built
+from `mockups/city/`, both layouts by region with era growth (the mock-up's default; Caio confirmed it 2026-11-30).
+
+**Before.** Up to 900 boxes scattered evenly over a disc, 6 to 18 m at the edge and up to 180 m at the centre, on
+whatever ground was there (farmland ran under them), drawn within 60 km. At night the ground under and round a city
+was one orange sheet with a 90 m grid on it.
+
+**The plan** (`cityPlan`, `app/gl.js`; pure, between `CITY PLAN BEGIN` and `END`).
+- **Two layouts.** *Grid*: 125 m blocks turned by a random angle, every sixth street an avenue; a downtown of towers,
+  mid-rise round it, brick inner blocks, sheds and chimneys along a line through the city, low blocks thinning into
+  sprawl. *Old core*: a low old town round a cathedral, courtyard blocks on bent rings and boulevards, a tower
+  district off the centre, slab estates. Which one: the country's school (Cape, Coastal, Mountain build grids;
+  Steppe, Arsenal, Isle old cores), one city in six the other way (`cityLay`).
+- **Height.** Towers to 170 m in 1960, 280 m in 1985, 440 m in 2010 in the largest cities (the mock-up had 110, 240,
+  420: raised at the start, since most play is in the first years and the ask was skyscrapers); a town of 20,000
+  keeps a tenth. Tall towers step back twice and may carry a mast. Glass from the 1980s, for up to 62 % of towers.
+- **Era** (`cityEra`): the program's date, 12.5 years an era, in quarter steps, so a city is rebuilt every three
+  years at most. `CITY_ERA` pins it (the reference views do).
+- **Numbers** (the largest city, Fenor Falls, 1.59 M, on its real ground; test `aerofx-73`): grid 7,472 / 11,758 /
+  15,412 boxes by era, tallest 147 / 300 / 482 m, 37 / 322 / 794 over 100 m; old core 3,265 / 5,068 / 6,502 boxes,
+  tallest 100 / 218 / 403 m. Mean height in the 2010 grid: 48 m at the centre (sd 63), 12 m at the edge. A town of
+  20,000: 1,193 boxes, tallest 35 m. Budget `CITY_MAX` = 16,000 boxes (the mock-up's line said about 10,000).
+
+**The buildings** (`cityInst`, program `PCITY`: `CITY_VS`, `CITY_FS`). One box of 30 vertices drawn once per
+building: the game's first instanced draw, one a city. Walls have floors of 3.4 m and bays of 3.2 m with a window in
+each, wider on glass; under a pixel they become their mean. Glass reflects sky or ground and glints. Roofs have a rim
+and plant boxes. At night a share of the windows is lit, in bands of floors from mid range.
+- **The air between.** The mesh shader has no haze (it was written for things near the camera), so a city 40 km off
+  stood out of its own haze. `CITY_FS` applies the sky shader's scattering in closed form, and takes the sun through
+  the same transmittance table as the ground (`trL`), so a low sun reddens both alike. With `lightEnv`'s ten-step
+  sun the buildings were brighter than the ground at a low sun (seen in view 311).
+- **How far.** Out to 160 km (`CITY_FAR`), below 80 km of altitude (`CITY_ALT`). Every building within 20 km; past
+  60 km only those of 60 m and more (`cityLod`; the list is tallest first).
+
+**The ground** (`cityG` in `SKY_FS`). The streets are not stored: the shader finds them from the plan's own rules
+(the constants, the hash, the old core's bend and its sectors' cuts each have a twin in GLSL, marked `(=GLSL)`). What
+each block is comes from a table in a texture built with the city (`cityTex`), which also carries the buildings'
+heights and where the city is.
+- **Drawn:** asphalt, pavements, then per class: downtown paving, inner yards, the old town's stone, parks with tree
+  clumps and a path, industrial yards, and on the sprawl a roof and a garden on each lot. The last blocks out keep
+  the land's own colour, on dirt roads. From afar the blocks give way to the city's mean.
+- **Shadows:** ten samples toward the sun over the height map for the ground, six for the walls. A shadow keeps a
+  fifth of the light (the ground's own ambient term is about 1 %, which made them black).
+- **Night:** lamps every 31 m along the streets, brighter downtown and on boulevards; a few lit houses.
+- **The sampler.** `SKY_FS` already declares 16 samplers, the limit on this GPU's driver, so the city's texture goes
+  on the map atlas's unit (`uAtlas`, unit 3), which is free outside the map view. One city at a time gets its
+  ground: the nearest.
+- **Where a building stands.** The ground point under a tangent-plane position is further out by its height over
+  the planet's radius (3.5 m at 9 km for ground 500 m up), so each box is moved out by that.
+
+**The old glow** (Q473, `CITY_TEX`). A small town lit the land 14 km round it (its radius in texels × 1.8 + 2, a
+texel being 3.9 km): at the home pad the ground was lit with a street grid. Now × 1.05 + 0.7, and a town smaller than
+a texel is dimmer, not wider. Round the city with drawn ground the glow is cut up close and a third is kept from afar.
+
+**Measured** (whole frames, 1258 × 702, the same page with `CITY_FX` off and on; RTX 5050):
+| view | old | new |
+|---|---|---|
+| 303, 2 km up, 1.2 M city | 8.95 ms | 9.7 to 10.0 ms |
+| 304, 12 km up | 10.9 ms | 11.8 ms |
+| 306, night | 11.45 ms | 12.2 to 12.4 ms |
+| 309, a town of 34,000 | 10.3 ms | 10.4 to 10.6 ms |
+
+Intel iGPU, High, 875 × 493: 39.5 → 41.4 ms (view 303). At the scale its scaler picks (438 × 247): 13.1 → 13.7 ms
+on High, 12.1 to 12.8 → 13.0 to 14.1 ms on Low (the scale moved between runs, so these are rough).
+- **Building a city:** 45 to 75 ms for a large one (plan, texture of 2048², 16 MB; 1024² on Low and for towns: 9 to
+  15 ms), once, when the camera first comes within 160 km. An orbit passes dozens, so only the three last drawn are
+  kept (`cityTrim`).
+
+**Stills** (local, `output/launchpad/beauty/Q394/`): `before_after_sheet.png` (views 303, 304, 306, 309), and each
+view on its own, also 300 (1960), 307 (night from 12 km), 308 (old core), 311 (low sun). Views 300 to 311 are new.
+- **Checks:** test `aerofx-73` (the plan's shape, era, budget, water; every building stands in a block the ground
+  calls city, off the street: grid 100 %, old core 99.9 %; the GLSL twins of the constants). TESTING 435.
+- **Seen in stills, not fixed:** a grid city's edge is steps of whole blocks; streets at about a pixel wide draw a
+  fine moiré from 12 km; the old core's radial streets have few lamps (they sit on a lattice along the rings).
+- **Not done:** the mock-up's ring road and highways out of the city, and the river with its bridges (the game's
+  own water decides: no block stands in it). Support towns do not grow or look like a space town (Q336). The ground
+  round a city is still `farmland()`'s (Q448). The pad's own town (`townG`, 4 to 7 km out) is untouched.
+- **Not checked.** In motion: a city coming into range (the one-off 45 to 75 ms), buildings dropping out with
+  distance, the era stepping. Under broken cloud (under an overcast deck from above, nothing showed through). Cloud
+  shadows fall on the ground but not on the buildings. Any city but Kamar, Quelka Heights and Kaos Beach. `refset.mjs`
+  printed no GPU times on this machine today (null for every view, also view 2), so the timings above are whole
+  frames timed in the page.

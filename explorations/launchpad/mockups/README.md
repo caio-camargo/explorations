@@ -148,8 +148,7 @@ URL: `?lay=grid|radial|now`, `&size=big|town`, `&era=1960|1985|2010`, `&view=low
 
 **Caio, 2026-10-13:** "city looks much better... big improvement, right direction"; roads "too smooth-even, the ring road apparently a perfect circle", dusk "very foggy", the old core "too even, looks like a wheel with spokes". **Round 2** (same page): a ring road that follows the land, wandering highways, country roads to villages; the old core warped (rings and sectors uneven, boulevards that stop at the old walls); dusk's haze halved. Farmland → PLAYTEST #95.
 
-**Pick:** _(Caio; if silent: **both, by region**: each city takes A or B from the country it's in (the school's region),
-so the world isn't one kind of city; era growth on)_
+**Pick:** **both, by region**, era growth on (Caio, 2026-11-30: "yes ok" to this default). Built in v1.394 (Q394): each city takes A or B from the country it's in (the school's region), one in six the other way; notes/look.md § v1.394. The ring road, the highways and the river are not built.
 
 ## satellites/ — satellites that don't look alike (PROBES § 6; Caio 2026-10-13)
 
