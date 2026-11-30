@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.277 · **Author**: Caio Camargo + Claude (orchestrator session) · **Created**: 2026-10-08 · **Updated**: 2026-11-25 · **Status**: live
+**Version**: 0.1.278 · **Author**: Caio Camargo + Claude (orchestrator session) · **Created**: 2026-10-08 · **Updated**: 2026-11-30 · **Status**: live
 **Purpose**: So that every launchpad session always has a next thing to do, without Caio having to decide it each time.
 Kept by the **orchestrator session**, which refreshes it about every 30 minutes (pull, read claims and the log, strike
 done items, add follow-ups, push). Sources: NOTES "Next"/"Not yet" lines, [`PLAYTEST.md`](PLAYTEST.md), [`TESTING.md`](TESTING.md),
@@ -590,3 +590,6 @@ Every answered question and default is one line in [`DECISIONS.md`](DECISIONS.md
 - flow — the navball's normal and anti-normal marks flash under Prograde hold (on the rim, flipping front/back): hysteresis or clamp to the rim — PLAYTEST #182
 - flow + space — the rendezvous labels on the map are long; a compact mark with the numbers on hover or in the Target card, mock-up first — PLAYTEST #183
 - look & sound (sky & bodies, world) — Caio again 2026-11-25: cities are squat boxes on raw terrain (wants towers and height variety), and land looks poor from the air beside the water — PLAYTEST #91, #95 (Q448, the land-use map)
+- flow — the flight camera's closest distance is a fixed 4 m (screens.js:257), so it goes inside wide stages: a minimum from the craft's size, the camera kept out of the hull — PLAYTEST #184
+- design desk + vehicle — Caio's question: should a docking port be covered on the climb (a fairing or nose cap on the Docking preset; or heat and drag on a bare port as the player's choice)? — PLAYTEST #185
+- look & sound (sky & bodies) — the cloud deck's base reads as a flat sheet from just under it on the climb: a ragged base, the underside lit per cloud — PLAYTEST #186
