@@ -195,7 +195,7 @@ function extendSites(){const D=Math.PI/180,R=TELLUS.R,cands=[],gap=Math.cos(SITE
 // heading and its polar ones (60° if nothing fits). Low, gentle land, nearest 25 km and up-range first. Appended to
 // CITIES after the random cities (their indices don't move), so the city texture, night lights, dropVerdict and the
 // map's city layer all have it. A sea platform has none.
-// (Q650, PLAYTEST #187: "the city is a bit far from the launchpad, it's hard to see") Since v1.395 the town stands 7 to
+// (Q650, PLAYTEST #187: "the city is a bit far from the launchpad, it's hard to see") Since v1.396 the town stands 7 to
 // 30 km off, nearest 8 km first: at 15 to 60 it was a few pixels from the pad. The pad's flattened ground and cleared
 // range end 4.5 km out and a town of 35,000 is 3.5 km in radius, so its edge is clear of them; one side of it may be
 // the sea (three of its four 3 km probes on land). Each town keeps the people and the name v1.144 gave it: that search

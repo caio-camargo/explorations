@@ -3430,3 +3430,52 @@ to flow upwards. maybe this should be sleeker, rather than more cloud-like. what
 - **Stills** (local, `output/launchpad/beauty/Q648/`): `before_sheet`, `after_sheet` (views 50, 51, 59, 53, 52, 54).
 - **Check:** test `aerofx-72` (its reach, rear and no-upstream-drift lines). TESTING 436.
 - **Not checked.** In motion.
+
+## v1.396 — the city is not a disc; the support town 7 to 10 km from its pad; fields keep to plains (2026-11-30, look & sound parts & pad, QUEUE Q649, Q650, Q651; PLAYTEST #187–#189)
+
+Caio on v1.394: "the city is a bit far from the launchpad, it's hard to see. but i can see that it is too round. also,
+the placement of the farms, i notice, doesnt make sense, as they should follow plains and not be on hills".
+
+**The city's outline** (Q649, `cityPlan`). How far out a block lay was r/Ru plus ±22 % of noise, so the centre, the
+inner city and the sprawl were near-circles.
+- **Now** the reach changes with the bearing (three waves round the compass, each turned at random: up to 1.4 times
+  the radius one way, 0.6 another), the noise is wider (±30 %, 3.2 km), and the ground counts: land above the
+  centre's is further out (300 m up is half a radius), so a city keeps to its plain. The plan's square is 3.7 radii
+  (was 2.8) and its tables grew with it.
+- **Measured:** in each of 24 wedges the furthest building; the longest reach is over 1.5 times the shortest in the
+  grid and the old core (test `aerofx-73`, `outline`). Kamar in 2010 has 7,684 boxes (13,141 in v1.394): its
+  hills take land the disc had.
+
+**The support town** (Q650, `supportTowns`, `sim/world.js`; a world-lane change). 15 to 60 km off, nearest 25 km
+first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
+- **Now** 7 to 30 km, nearest 8 km first, still 90° off every corridor (60° if nothing fits). One side of a town may
+  be the sea (three of four probes on land, were four): at the home cape that opens the low shore 7 km north-northwest.
+- **Result:** Kaos Beach at 7 km (was 15); the other fourteen at 7 to 10 km (were 25 to 35).
+- **Names and people kept.** The old search still runs for each town's dice, on the old towns' places, so all
+  fifteen keep their names and sizes (test `town-1` pins Kaos Beach). A name ending in Beach would lose it inland;
+  none did.
+- **The pad's road** (`siteRoad`) now looks for its village within 60° of the town's bearing (was 120° round
+  up-range), so the road heads for the town and the village is on the way.
+- **Range safety** is unchanged: a site's own town counts only when the impact is over it (Q444, `flow-33` passes).
+  A stage dropped within 15 km of another site's town still reads as near it, and those towns are now nearer their
+  pads.
+
+**Fields** (Q651, `tellus()`). Farmland's fit took the slope from the pixel's own normal: full up to 14°, some to
+23°, and it changed as the normal smoothed with distance.
+- **Now** also a slope over a fixed 300 m of the five coarse octaves (three more height reads where the climate
+  suits farming): all the fields under 4°, none past 8.5°.
+- **This world is steep.** Round Kamar the median slope over 300 m is 6° and only 18 % of the land is under 3°. With
+  limits of 3° and 7° almost no fields were left, so they are looser than a real farm's.
+- **Seen:** fields sit in the flats and stop at the ridges (views 175, 176). There are fewer of them than in
+  v1.394: the land between is plain green, which Q448 (the land-use map) is for.
+
+**Stills** (local, `output/launchpad/beauty/Q649/`): 312 (new: the town from 600 m over the pad), 309, 303, 304, 308,
+175, 176. **Checks:** `aerofx-73` (`outline`, `plains`), `town-1`, `flow-33`; TESTING 437.
+- **Timing:** not settled. Whole frames at 1258 × 702 on views 175, 176 and 18, this build against v1.394, twice
+  each in turn: 18.2 and 12.5 ms against 19.5 and 18.9 on 175; the same view varied by half between runs (another
+  session was on the GPU), so no cost shows but none is ruled out.
+- **Not checked.** In motion. Any town but Kaos Beach; any pad's road but the Cape's. A career saved before this
+  version: the towns move under it (ground stations and image contracts point at cities by number, which does not
+  change; nothing stands in a town). Whether a town 7 km off sits oddly beside the pad's painted village.
+- **A mistake of this session:** its first stills ran while another session held the GPU lock (2 minutes old), and
+  removed that lock; it was put back as it was. That session's stills from 19:14 to 19:17 may have been slow.
