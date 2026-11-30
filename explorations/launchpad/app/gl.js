@@ -1409,14 +1409,18 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
   // at its rim: cloth. It is a cloud now: thickest at the hull and thinning outward to about 2.4 hull radii, building up
   // aft to the shock's sharp rear edge, torn into wisps that drift aft (more holes toward the outside), and thin enough
   // that the hull shows through it
-  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.2+5.*clamp(uMa-.86,0.,.35)),zn=z/zs;
+  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.8+5.5*clamp(uMa-.86,0.,.35)),zn=z/zs;
    if(zn<-.35||zn>1.15)continue;
-   float ro=S.y*(1.25+1.2*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);if(x>1.35)continue;
-   float n1=texture(uN,vec3(p.x,ta*.45-uT*1.5*uDs,p.z)/S.y*.12).r,n2=texture(uN,vec3(p.x,ta*.5-uT*3.*uDs,p.z)/S.y*.4+.3).r,wisp=n1*.65+n2*.35;
+   // (Q648, Caio: "it seems to flow upwards. maybe this should be sleeker, rather than more cloud-like") a real one stands
+   // still on the vehicle like a lens cloud on a mountain: the air goes through it, the cloud does not move. So the texture
+   // is fixed to the hull and only shimmers (it drifted, and upstream: the sign was wrong); smooth, with faint streaks
+   // along the flow, few holes; slimmer and longer; and the rear edge eased (it was a cut)
+   float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);if(x>1.35)continue;
+   float n1=texture(uN,vec3(p.x,ta*.2,p.z)/S.y*.1+uT*.05).r,n2=texture(uN,vec3(p.x*2.2,ta*.12+uT*.25*uDs,p.z*2.2)/S.y*.4+.3).r,wisp=.5+.45*(n1-.5)+.2*(n2-.5);   // n2: fine streaks along the flow, creeping aft
    float fl=.75+.5*texture(uN,vec3(uT*4.,float(k)*.31,.5)).r;   // the whole of it flickering as the shock wanders
-   float front=smoothstep(-.3,.4,zn+.3*(wisp-.5)),rear=1.-smoothstep(.95,1.,zn+.07*(n2-.5));
-   float rad=smoothstep(1.,.2,x+.55*(wisp-.5))*(.5+.5*exp(-2.*max(x,0.)));
-   float holes=smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
+   float front=smoothstep(-.25,.45,zn+.15*(wisp-.5)),rear=1.-smoothstep(.7,1.,zn+.06*(n1-.5));
+   float rad=smoothstep(1.,.3,x+.25*(wisp-.5))*(.45+.55*exp(-2.*max(x,0.)));
+   float holes=.55+.45*smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
    dens+=S.z*front*rear*rad*holes*(.2+.8*smoothstep(0.,.9,zn))*fl;}
   if(dens<=0.)continue;
   float sg=dens*uV*VAPK/max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
