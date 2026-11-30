@@ -505,6 +505,12 @@ vec3 tellus(vec3 pf,vec3 npf,float h,vec2 gx,float det,float fade,float fw,float
  col=mix(col,rock*(.8+.4*mid),max(sst(.06,.2,slope),sst(1.,-3.,T)*.55));                    // cliffs, and bare ground above the trees
  // (Q401) farmland where it's green, mild, flat and settled (it replaced v1.x's faint close-up tint of 260 m squares)
  if(${FARM_FX?1:0}==1){float suit=sst(.22,.35,W)*mix(1.,.55,sst(.9,1.3,W))*sst(.08,.03,slope)*sst(4.,9.,T)*sst(31.,26.,T)*(1.-sf)*sst(2200.,1200.,h)*sst(.7,.45,m)*sst(5.,25.,h);
+  // (Q651, PLAYTEST #189) fields keep to plains: the slope above is the pixel's own (it let fields up 14° and changed as
+  // the normal smoothed with distance); this one is over a fixed 300 m of the five coarse octaves: all the fields under
+  // 4°, none past 8.5°. This world is steep (round Kamar the median over 300 m is 6°, a fifth of the land under 3°), so
+  // gentler limits left almost no fields
+  if(suit>.01){vec3 f1=normalize(cross(vec3(0,1,0),pf)+vec3(1e-6,0,0)),f2=cross(pf,f1);float fh=terr(pf,5.);
+   suit*=sst(.15,.07,length(vec2(terr(normalize(pf+f1*(300./uPR)),5.)-fh,terr(normalize(pf+f2*(300./uPR)),5.)-fh))/300.);}
   if(suit>.01){float frac=suit*farmSettle(pf),k=clamp(fw/4000.,0.,.3),fm=sst(1.-frac-.06-k,1.-frac+.06+k,vn(pf*220.)*.65+vn(pf*700.)*.35);
    float dS=1e9;for(int i=0;i<4;i++){if(i>=uNS)break;dS=min(dS,length(uSites[i].xyz-pf)*uPR);}
    fm*=sst(2500.,4000.,dS);   // a cleared range round each pad, no fields
@@ -3300,8 +3306,9 @@ const SITE_PLAN=[{d:[[-20,-36],[-230,-194]],rf:360,tr:600},{d:[[-20,-36],[-230,-
 const ROADS=new Map();
 function siteRoad(t){if(!t||t.kind!=='pad')return null;const k=padSchoolOf(t),c=ROADS.get(t);if(c&&c.k===k)return c;
   const P=SITE_PLAN[k]||SITE_PLAN[0],f=siteFrame(t.u),R=TELLUS.R,H=(x,z)=>terrainH(norm([0,1,2].map(i=>t.u[i]+(f.e[i]*x+f.s[i]*z)/R)));
-  const J=P.d[P.d.length-1];let T=null;
-  for(const r of[5500,4200,7000])for(let a=-120;a<=120;a+=15){const th=Math.PI+a*Math.PI/180,x=r*Math.cos(th),z=r*Math.sin(th);let lo=1e9,hi=-1e9,dry=true;
+  // (Q650) toward the site's support town, now 7 km and more off: the road's village is on the way to it, not a second place
+  const J=P.d[P.d.length-1],st=typeof CITIES!=='undefined'&&CITIES.find(c=>c.town===t.id),a0=st?Math.atan2(dot(st.u,f.s),dot(st.u,f.e)):Math.PI,aw=st?60:120;let T=null;
+  for(const r of[5500,4200,7000])for(let a=-aw;a<=aw;a+=15){const th=a0+a*Math.PI/180,x=r*Math.cos(th),z=r*Math.sin(th);let lo=1e9,hi=-1e9,dry=true;
     for(let i=0;i<9;i++){const u=i/8*2*Math.PI,q=i?P.tr*.8:0,h=H(x+q*Math.cos(u),z+q*Math.sin(u));if(h<3){dry=false;break}lo=Math.min(lo,h);hi=Math.max(hi,h)}
     if(!dry)continue;const sc=(hi-lo)/P.tr*12+Math.abs(a)/50+Math.max(0,lo-600)/300+Math.abs(r-5500)/2500;if(!T||sc<T.sc)T={x,z,sc}}
   let path=null;
@@ -3584,7 +3591,7 @@ const CITY_SPOKE=[[.2,9],[1.05,9],[1.7,.55],[2.75,9],[3.5,.7],[4.45,9],[5.35,.5]
 function cityPlan(c,o){
   const R=rng(c.seed),B=[],U=[],lay=o.lay,e=Math.min(2,Math.max(0,o.era||0)),gh=o.gh||(()=>0),L3=a=>e<1?a[0]+(a[1]-a[0])*e:a[1]+(a[2]-a[1])*(e-1);
   const popK=Math.min(1,Math.max(0,Math.log(c.pop/2e4)/Math.log(60))),cap=L3([170,280,440])*(.12+.88*popK),towerK=L3([.4,1,1.6])*(.2+.8*popK),Ru=c.rad*L3([.72,.88,1]);
-  const lo=Math.min(60,cap*.5),midK=.4+.6*popK,ox=(c.seed%100)*3.7,E=Math.ceil(2.8*Ru/100)*100;
+  const lo=Math.min(60,cap*.5),midK=.4+.6*popK,ox=(c.seed%100)*3.7,E=Math.ceil(3.7*Ru/100)*100;
   const fb=(x,y)=>.5*cityN(x+ox,y)+.3*cityN(x*2.1+5.3+ox,y*2.1)+.2*cityN(x*4.3+ox,y*4.3+9.1);
   const pick=a=>a[R()*a.length|0],cl=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2),CL=a=>a.map(cl);
   const STONE=CL(['#b9b4a8','#a8a296','#c4bfb3','#b5afa3','#a39d92']),GLA=CL(['#5d7286','#6f7d74','#8a8f96','#4f5f70','#5a4a3c','#3a4046']),GLB=CL(['#5d7286','#4c6378','#7d93a6','#6f8a96','#9aa4ac','#4f6b62','#2e353c','#6b5a48','#b9c2c8','#8a7a66','#3c4a44','#c8c4bc']);
@@ -3599,8 +3606,13 @@ function cityPlan(c,o){
     else add(x,z,w,d,h,a,col,g)};
   // land use at a point (both layouts): the centre, parks, industry along a line through the city, inner blocks, sprawl
   const ia=R()*6.2832,inx=Math.cos(ia),inz=Math.sin(ia),ioff=(R()-.5)*.5*Ru,iw=Math.min(1600,.22*Ru);
-  const lu=(x,z,cbd)=>{const r=Math.hypot(x,z),t=r/Ru+(fb(x/2500,z/2500)-.5)*.45;
-    if(t>1||gh(x,z)==null)return['out',t];if(t<cbd)return['cbd',t];
+  // (Q649) not a disc: the city reaches further along some bearings than others (arms and bays: three waves round the
+  // compass, each turned at random), a wide noise frays it, and it keeps to its plain: ground above the centre's counts
+  // as further out (300 m up is half a radius), ground below it a little nearer
+  const lob=[2,3,5].map(n=>[n,R()*6.2832]),shp=a=>(1+.2*Math.cos(lob[0][0]*(a-lob[0][1]))+.13*Math.cos(lob[1][0]*(a-lob[1][1]))+.08*Math.cos(lob[2][0]*(a-lob[2][1])))/1.02,h0=gh(0,0)||0;
+  const lu=(x,z,cbd)=>{const r=Math.hypot(x,z);if(r>1.85*Ru)return['out',2];const y=gh(x,z);if(y==null)return['out',2];
+    const t=r/(Ru*shp(Math.atan2(z,x)))+(fb(x/3200,z/3200)-.5)*.6+Math.min(1,r/(.25*Ru))*Math.max(-.08,Math.min(.6,(y-h0)/600));
+    if(t>1)return['out',t];if(t<cbd)return['cbd',t];
     if(fb(x/700+11,z/700)>.7)return['park',t];
     if(t>.35&&t<.97&&Math.abs(x*inx+z*inz-ioff)<iw&&fb(x/1800+3,z/1800)>.52)return['ind',t];
     if(t<.4)return['inner',t];
@@ -3608,7 +3620,7 @@ function cityPlan(c,o){
     return['sub',t]};
   let cells,par;const cell=(i,j,k,t,rad,x,z)=>{const n=(j*cells.w+i)*2;cells.d[n]=CITY_CLS[k];cells.d[n+1]=Math.max(1,Math.min(255,Math.round(t*200)));U.push(x,z,rad)};
   if(lay==='grid'){
-    const ga=R()*1.5708,cs=Math.cos(ga),sn=Math.sin(ga),P=CITY_P,M=Math.ceil(Ru*1.35/P),toW=(gx,gz)=>[gx*cs-gz*sn,gx*sn+gz*cs];
+    const ga=R()*1.5708,cs=Math.cos(ga),sn=Math.sin(ga),P=CITY_P,M=Math.ceil(Ru*1.85/P),toW=(gx,gz)=>[gx*cs-gz*sn,gx*sn+gz*cs];
     cells={w:2*M,h:2*M,d:new Uint8Array(8*M*M)};par=[ga,M,0];
     for(let i=-M;i<M;i++)for(let j=-M;j<M;j++){
       const sx0=i%6===0?18:7,sz0=j%6===0?18:7,bx0=i*P+sx0,bz0=j*P+sz0,bw=P-sx0-7,bd=P-sz0-7,[wx,wz]=toW(bx0+bw/2,bz0+bd/2);   // (=GLSL) the block inside its streets
@@ -3627,7 +3639,7 @@ function cityPlan(c,o){
     // back to the world through the bend's inverse (un: the bend is a contraction, so stepping converges)
     const un=(px,pz)=>{let x=px,z=pz;for(let i=0;i<9;i++){const w=cityWarp(x,z,ox);x=px-w[0];z=pz-w[1]}return[x,z]};
     const ph=R()*6.2832,rOf=rho=>{let r=rho;for(let i=0;i<10;i++)r=rho-CITY_RA*Math.sin(r/CITY_RL+ph);return r};
-    const SP=CITY_SP,K=Math.ceil(Ru*1.3/SP),a0=R()*6.2832;cells={w:cityNs(K,Ru)+2,h:K+1,d:null};cells.d=new Uint8Array(cells.w*cells.h*2);par=[a0,K,ph];
+    const SP=CITY_SP,K=Math.ceil(Ru*1.85/SP),a0=R()*6.2832;cells={w:cityNs(K,Ru)+2,h:K+1,d:null};cells.d=new Uint8Array(cells.w*cells.h*2);par=[a0,K,ph];
     const spokes=CITY_SPOKE.map(([a,r1])=>({a:(a+a0)%6.2832,r1:r1*Ru})),bds=CITY_BLVD.map(([r,w])=>({r:r*Ru,w}));
     const bizA=a0+.9,bizR=.33*Ru,bx=bizR*Math.cos(bizA),bz=bizR*Math.sin(bizA),bizRad=.075*Ru*(1.3-.3*popK)*(.55+.45*Math.min(1,e));   // the tower district (plan space): a few blocks in 1960, grown by 1985
     const onRoad=(x,z,m)=>{const r=Math.hypot(x,z),a=Math.atan2(z,x);for(const p of spokes){if(r>p.r1)continue;const da=Math.abs(((a-p.a)%6.2832+9.4248)%6.2832-3.1416);if(da*r<18+m&&r>60)return true}

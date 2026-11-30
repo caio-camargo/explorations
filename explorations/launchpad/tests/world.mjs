@@ -481,9 +481,9 @@
   const off = (t, c) => { const cor = [t.downrange.az, ...(t.polar || '').split('').map(k => k === 'S' ? 180 : 0)], b = bear(t, c.u); return Math.min(...cor.map(a => Math.abs(((b - a) % 360 + 540) % 360 - 180))); };
   const rows = pads.map(t => { const c = towns.find(x => x.town === t.id); return { t, c, km: c && gc(t.u, c.u) / 1e3, off: c && off(t, c) }; });
   const hit = G.dropVerdict(T, mul(towns[0].u, T.R));
-  check('town-1: every pad has a support town 15–60 km away, on land, its own power, ≥ 60° off every corridor; the random cities keep their order; a stage on a town is a city hit',
-    rows.every(r => r.c && r.km > 14 && r.km < 61 && G.isLand(r.c.u) && r.c.power && r.c.power.i === r.t.power && r.off >= 60) &&
-      first.every((c, i) => G.CITIES[i].name === c.name) && G.SITES.filter(s => s.kind === 'sea').every(s => !towns.some(c => c.town === s.id)) && hit.kind === 'city' && hit.city === towns[0],
+  check('town-1: every pad has a support town 7–30 km away (Q650; 15–60 before), named as before, on land, its own power, ≥ 60° off every corridor; the random cities keep their order; a stage on a town is a city hit',
+    rows.every(r => r.c && r.km > 6.5 && r.km < 31 && G.isLand(r.c.u) && r.c.power && r.c.power.i === r.t.power && r.off >= 60) &&
+      first.every((c, i) => G.CITIES[i].name === c.name) && G.SITES.filter(s => s.kind === 'sea').every(s => !towns.some(c => c.town === s.id)) && hit.kind === 'city' && hit.city === towns[0] && towns[0].name === 'Kaos Beach' && rows[0].km < 10,
     rows.map(r => r.c ? `${r.t.name}: ${r.c.name} ${r.km.toFixed(0)} km, ${r.off.toFixed(0)}° off` : `${r.t.name}: none`).join('; '));
 }
 // site-1. The pad site's own ground per school (world session, QUEUE Q105; NOTES § v1.193): Arsenal's hill behind the

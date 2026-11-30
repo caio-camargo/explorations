@@ -195,23 +195,32 @@ function extendSites(){const D=Math.PI/180,R=TELLUS.R,cands=[],gap=Math.cos(SITE
 // heading and its polar ones (60° if nothing fits). Low, gentle land, nearest 25 km and up-range first. Appended to
 // CITIES after the random cities (their indices don't move), so the city texture, night lights, dropVerdict and the
 // map's city layer all have it. A sea platform has none.
-const TOWN_KM=[15,60],TOWN_POP=[12e3,35e3];
+// (Q650, PLAYTEST #187: "the city is a bit far from the launchpad, it's hard to see") Since v1.395 the town stands 7 to
+// 30 km off, nearest 8 km first: at 15 to 60 it was a few pixels from the pad. The pad's flattened ground and cleared
+// range end 4.5 km out and a town of 35,000 is 3.5 km in radius, so its edge is clear of them; one side of it may be
+// the sea (three of its four 3 km probes on land). Each town keeps the people and the name v1.144 gave it: that search
+// (TOWN_KM0, 15 to 60 km) still runs for its dice, on the old towns' places (TOWN_OLD), and stands in if the nearer
+// search finds nothing. A name that ends in Beach loses it if the town is no longer by the sea.
+const TOWN_KM=[7,30],TOWN_KM0=[15,60],TOWN_POP=[12e3,35e3],TOWN_OLD=[];
 function supportTowns(){const D=Math.PI/180,R=TELLUS.R;
-  for(const t of SITES){if(t.kind!=='pad'||CITIES.some(c=>c.town===t.id))continue;const Rn=rng(4099+SITES.indexOf(t)*131),cor=[t.downrange?t.downrange.az:90];
+  for(const t of SITES){if(t.kind!=='pad'||CITIES.some(c=>c.town===t.id))continue;const idx=SITES.indexOf(t),Rn=rng(4099+idx*131),cor=[t.downrange?t.downrange.az:90];
     if(t.polar&&t.polar.includes('S'))cor.push(180);if(t.polar&&t.polar.includes('N'))cor.push(0);
-    const off=az=>Math.min(...cor.map(c=>{const d=Math.abs(((az-c)%360+540)%360-180);return d}));let best=null;
-    for(const minOff of[90,60]){
-      for(let az=0;az<360;az+=10){const o=off(az);if(o<minOff)continue;
-        for(let km=TOWN_KM[0];km<=TOWN_KM[1];km+=5){const u=alongAz(t.u,az*D,km*1e3/R),h=terrainH(u);if(landValue(u)<0.545||h>1200)continue;
-          if([0,90,180,270].some(a=>!isLand(alongAz(u,a*D,3e3/R))))continue;   // the town's own ground is land
-          if(CITIES.some(c=>Math.acos(clamp(dot(u,c.u),-1,1))*R<c.rad+15e3))continue;
-          if(SITES.some(x=>x!==t&&x.kind==='pad'&&Math.acos(clamp(dot(u,x.u),-1,1))*R<15e3))continue;
-          const sc=-Math.abs(km-25)/20-h/400-terrainSlope(TELLUS,u)*4+(o-90)/180+0.05*Rn();if(!best||sc>best.sc)best={sc,u,km,az}}}
-      if(best)break}
-    if(!best)continue;
-    const pop=Math.round((TOWN_POP[0]+(TOWN_POP[1]-TOWN_POP[0])*Rn())/1000)*1000,coast=[0,90,180,270].some(a=>!isLand(alongAz(best.u,a*D,8e3/R)));
-    const nm=SYL[Rn()*SYL.length|0]+SYL[Rn()*SYL.length|0]+(coast?' Beach':['ville','sk',' Springs',''][Rn()*4|0]);
-    CITIES.push({name:nm[0].toUpperCase()+nm.slice(1),u:best.u,pop,rad:2500+5200*Math.sqrt(pop/1e6),seed:Rn()*1e9|0,town:t.id,km:best.km,az:best.az,power:powerAt(best.u)})}}
+    const off=az=>Math.min(...cor.map(c=>{const d=Math.abs(((az-c)%360+540)%360-180);return d}));
+    const find=(Rd,KM,dk,peak,wd,others,dry)=>{let best=null;
+      for(const minOff of[90,60]){
+        for(let az=0;az<360;az+=10){const o=off(az);if(o<minOff)continue;
+          for(let km=KM[0];km<=KM[1];km+=dk){const u=alongAz(t.u,az*D,km*1e3/R),h=terrainH(u);if(landValue(u)<0.545||h>1200)continue;
+            if([0,90,180,270].filter(a=>isLand(alongAz(u,a*D,3e3/R))).length<dry)continue;   // the town's own ground is land
+            if(others.some(c=>Math.acos(clamp(dot(u,c.u),-1,1))*R<c.rad+15e3))continue;
+            if(SITES.some(x=>x!==t&&x.kind==='pad'&&Math.acos(clamp(dot(u,x.u),-1,1))*R<15e3))continue;
+            const sc=-Math.abs(km-peak)/wd-h/400-terrainSlope(TELLUS,u)*4+(o-90)/180+0.05*Rd();if(!best||sc>best.sc)best={sc,u,km,az}}}
+        if(best)break}
+      return best};
+    const b0=find(Rn,TOWN_KM0,5,25,20,[...CITIES.filter(c=>!c.town),...TOWN_OLD],4);if(!b0)continue;
+    const sea=u=>[0,90,180,270].some(a=>!isLand(alongAz(u,a*D,8e3/R))),pop=Math.round((TOWN_POP[0]+(TOWN_POP[1]-TOWN_POP[0])*Rn())/1000)*1000,rad=2500+5200*Math.sqrt(pop/1e6);
+    let nm=SYL[Rn()*SYL.length|0]+SYL[Rn()*SYL.length|0]+(sea(b0.u)?' Beach':['ville','sk',' Springs',''][Rn()*4|0]);TOWN_OLD.push({u:b0.u,rad});
+    const best=find(rng(977+idx*131),TOWN_KM,1,8,8,CITIES,3)||b0;if(nm.endsWith(' Beach')&&!sea(best.u))nm=nm.slice(0,-6)+['ville','sk',' Springs',''][idx%4];
+    CITIES.push({name:nm[0].toUpperCase()+nm.slice(1),u:best.u,pop,rad,seed:Rn()*1e9|0,town:t.id,km:best.km,az:best.az,power:powerAt(best.u)})}}
 // ---- the pad site's own ground, per school (QUEUE Q105; POWERS.md § "School briefs"; the complexes: notes/look.md § "The
 // four schools' pads"). Inside the levelled zone, in the pad's own frame (x east, z south, metres, as the pad meshes), an
 // offset from the pad's height: Arsenal's terrace is cut into a hill rising to the north; Mountain's terraces climb a
@@ -391,7 +400,7 @@ function nearestCity(pf){const u=norm(pf);let best=null,bd=Infinity;for(const c 
 // where a falling thing comes down: in a city, near one, at sea or in open country
 function dropVerdict(b,pf){if(b!==TELLUS)return{kind:'away',where:b.name};const{city,dist}=nearestCity(pf);
   if(dist<city.rad)return{kind:'city',city,dist,power:city.power};if(dist<city.rad+15e3)return{kind:'near',city,dist,power:city.power};const pw=powerAt(pf);return{kind:pw?'land':'sea',city,dist,power:pw}}
-// range safety's verdict on a launch from site: the site's own support town is 15–60 km off, so its 15 km margin can
+// range safety's verdict on a launch from site: the site's own support town is 7–30 km off (Q650), so its 15 km margin can
 // reach the pad, and a climb's impact point (the pad itself at first) would read as near it. Only over that town counts
 // (flow, Q444, PLAYTEST #116: every Cape launch alarmed over Kaos Beach)
 function rangeVerdict(site,b,pf){const v=dropVerdict(b,pf);return v.kind==='near'&&site&&v.city.town===site.id?{...v,kind:powerAt(pf)?'land':'sea',own:true}:v}

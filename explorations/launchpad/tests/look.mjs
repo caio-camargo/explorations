@@ -1883,9 +1883,13 @@
     night: H.includes('*uNight;}') && H.includes('gl.uniform1f(u.uNight,night)') && H.includes('ct.g*mix(1.,.08+1.6*street,fade)*ciM+ciL+'),
     ground: H.includes('alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,') && H.includes('col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));'),
     keep: H.includes('cityTrim(cityFr)') && /CITY_KEEP=[1-4],/.test(H),
+    // (Q649) not a disc: how far the city reaches along 24 bearings (the furthest building's distance in each 15° wedge)
+    outline: [g2, r2, P.grid0].every(p => { const far = new Array(24).fill(0); for (const b of p.B) { const k = Math.floor((Math.atan2(b.z, b.x) + Math.PI) / (2 * Math.PI) * 24) % 24; far[k] = Math.max(far[k], Math.hypot(b.x, b.z)) } return Math.max(...far) > 1.5 * Math.min(...far) }),
+    // (Q651) fields keep to plains: farmland's fit takes a slope over a fixed 300 m of the coarse octaves
+    plains: H.includes('suit*=sst(.15,.07,length(vec2(terr(normalize(pf+f1*(300./uPR)),5.)-fh,terr(normalize(pf+f2*(300./uPR)),5.)-fh))/300.);'),
     q473: H.includes('amp=Math.min(1,(c.rad/(1.2*tx))**2)') && H.includes('v=amp*Math.exp(-r2*2.6)')
   };
-  check('a city has a tall centre falling to low sprawl, towers of many heights that grow with the era, none in a small town or in water; its buildings stand in the blocks the ground shader draws; drawn as instances, tallest first, through the air (Q394); a small town\'s glow no wider than the town (Q473)',
+  check('a city has a tall centre falling to low sprawl, towers of many heights that grow with the era, none in a small town or in water; its buildings stand in the blocks the ground shader draws; drawn as instances, tallest first, through the air (Q394); a small town\'s glow no wider than the town (Q473); a city is not a disc (Q649); fields keep to plains (Q651)',
     Object.values(res).every(Boolean),
     `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
