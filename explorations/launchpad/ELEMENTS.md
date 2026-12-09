@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.17 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.18 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -460,8 +460,37 @@ fleet is one-line records that open; World next.
   the surface, rovers, routines; Industry and Company (Industry is the longest tab in the game: know-how, the test
   stand, facilities, compute, development with 24 buttons, what we know); a day-1 program; the eras; hover texts.
 
-**Open:** the next tab (the desk's pick: Industry); whether a record with a caution should open by itself; what
-else would make the documents real.
+**Round 5 (2026-12-09; Caio on round 4's three questions: "defaults ok").** So: **a record with a caution opens by
+itself** (the tab says something is wrong, the open record says what); Industry is drawn; `mockups/README.md` now
+describes `office.html` as it is.
+
+- **Industry** (`?tab=industry`; stills `program-industry.png`, `-grey`, `-squint`, `-even`): *Works and know-how*
+  (form PD-11), three bands on one sheet with 20 px to spare.
+- **Parts: one line per part.** Today the tab has two lists of the same parts: *Know-how* (a bar and where it is
+  made) and *Development* (a name, then three buttons each with the same price). Here a part is one ruled line:
+  name, know-how as **eight boxes filled in**, what an order costs **once** (72 M, 50 d), then three tick boxes under
+  *Cheaper*, *More reliable*, *More durable*. Eight parts take 21 tick boxes where the game has 24 buttons with 24
+  prices.
+- **A cell that does not apply is hatched,** as on a printed form, and says why on hover ("reliability only matters
+  for engines (for now)"). A part that cannot be ordered yet has its reason typed across the three cells ("needs
+  know-how 50%") beside its figure (34%). So nothing on the sheet is a greyed button.
+- **Works: the test stand is a row with the four facilities,** since each is a thing to build with a cost and a
+  time. A row is the name, what there is now, what the next level gives, cost, days and a *Build* box.
+- **Computing and what we know** are one band of boxes: our machines, the world's, the price index, how far our
+  power runs behind, designs studied, how close predictions are, the atmosphere as ten boxes (5 filled), parts
+  with flight data. Flights and the clean-range streak are in the band's heading.
+- **Left out:** *Coming up*, which the game puts in this tab, is the diary on the desk. *Production* (own and
+  licensed lines) is not in this save. Where a part is made is one phrase in the band ("all made at home"); a save
+  with imports or the grey market needs a column for it, and that is not drawn.
+- **Read in the squint still:** the know-how boxes are the darkest thing on the sheet and the tick boxes nearly
+  vanish. That suits a sheet read far more often than it is ordered from; it would not suit a first order.
+- **Not checked:** the bureau busy (today one line replaces every button: "Design bureau: cheaper Kestrel booster,
+  43 days left"); a test stand built (qualify and to-destruction per part, sixteen more boxes); more than eight
+  parts (the game also cuts at eight; 27 others have know-how); a works at level 1 or higher; too little money for
+  an order; Company; a day-1 program; hover texts.
+
+**Open:** whether one line per part should go to the game's Industry tab whatever the dress; Company, the last tab;
+what else would make the documents real.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
