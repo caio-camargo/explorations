@@ -3488,7 +3488,7 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - **Fix: `drawnProf(d)`** (app/gl.js, next to `raoBell`): a part's outline as drawn, the bell swapped for the curve,
   cached per part definition; `BELL_FX = false` gives `prof` back. `hitPart` (builder.js, now on `BLD` for the test)
   reads it, guarded by `typeof` since the review's app harness loads builder.js without gl.js. The vapor's full profile
-  (`lineProfile`) reads it too; its shoulders already left engines out (Q647), so the collars don't move.
+  (`lineProfile`) reads it too (also `typeof`-guarded: look's aerofx tests lift that function out of the page alone); its shoulders already left engines out (Q647), so the collars don't move.
 - **The sim's `prof` stays straight** (the other half of "give `prof` the curve, or leave it"): the aero and its tape
   fingerprint are physics, and a few cm on the bell's flank, mostly in the base's wake, isn't worth every flight moving.
 - Test `app-7` (both of the Orbiter's engines: a ray grazing the bulge hits it, and missed with the straight outline).

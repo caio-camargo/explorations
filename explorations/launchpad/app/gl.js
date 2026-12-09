@@ -1324,7 +1324,7 @@ const SHA=new Float32Array(12),VLPR=new Float32Array(32);
 // (Q647) hull: only what turns the flow like a body of revolution, for finding shoulders: no engines (a step down to the
 // bell at the base made a collar round the flame, under the fins) and nothing off the axis (radial fins, pods)
 function lineProfile(parts,lo,hi,ax,az,hull){const dy=(hi-lo)/31;VLPR.fill(0);
-  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=drawnProf(p.d);if(!pr)continue;if(hull&&(p.d.kind==='engine'||off>.05))continue;
+  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=typeof drawnProf==='function'?drawnProf(p.d):p.d.prof;if(!pr)continue;if(hull&&(p.d.kind==='engine'||off>.05))continue;
     for(let i=0;i<32;i++){const y=lo+i*dy-p.y0;if(y<-1e-6||y>p.h+1e-6)continue;let r=pr[pr.length-1][0];
       for(let k=1;k<pr.length;k++)if(y<=pr[k][1]){const a=pr[k-1],b=pr[k],t=b[1]>a[1]?(y-a[1])/(b[1]-a[1]):1;r=a[0]+(b[0]-a[0])*t;break}
       VLPR[i]=Math.max(VLPR[i],off+r)}}
