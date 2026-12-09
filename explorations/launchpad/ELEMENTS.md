@@ -249,7 +249,7 @@ carry more information than a single word or phrase". Round 2 is what the file s
 **Decided (D55, Caio 2026-11-25: "let's go with the recommendations"):** amber phosphor; pointer gauges; legend
 keys; the gauge joins the roles of § 3. ~~Open: the phosphor (amber, white); bar or pointer gauges; legend or plate keys; the gauge as a role.~~
 
-**Built (v1.398, flow, Q477):** the panel and the Rollout in the game, notes/flow.md § v1.398. Departures from the mock-up: a sixth tile, PATH (the flat-turn and range-safety cautions); the waiting stages' TWR in vacuum; the site picker as it was, restyled.
+**Built (v1.399, flow, Q477):** the panel and the Rollout in the game, notes/flow.md § v1.399. Departures from the mock-up: a sixth tile, PATH (the flat-turn and range-safety cautions); the waiting stages' TWR in vacuum; the site picker as it was, restyled.
 
 **Not checked.** A landing, the map, the Rollout and the rover yard; the eras; a window narrower than about 1215 px, where
 the three bottom bezels (284 + 628 + 262 px) would meet; a rocket of five or more stages (the stack of boxes grows

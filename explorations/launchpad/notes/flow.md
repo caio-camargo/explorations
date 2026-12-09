@@ -2416,7 +2416,7 @@ Before Q477: the panel's engraved labels are B612.
   at 13 px measures 140.2 px in Plex and 150.5 in B612, as § 7.1's 140 and 151; a still of a line in each face with
   the drawn glyphs looked right.
 
-## v1.398 — the flight HUD as the instrument panel (2026-12-09, flow (Opus 5.5), QUEUE Q477 = Q53 slice 1; ELEMENTS.md § 6.1; D51, D53, D55)
+## v1.399 — the flight HUD as the instrument panel (2026-12-09, flow (Opus 5.5), QUEUE Q477 = Q53 slice 1; ELEMENTS.md § 6.1; D51, D53, D55)
 
 Built to `mockups/kit/flight.html` round 2 with Caio's picks of 2026-11-25 (D55): amber phosphor, pointer gauges, legend
 keys. Engraved B612 for the system's words (labels, headings, key legends: the face Q652 bundled),

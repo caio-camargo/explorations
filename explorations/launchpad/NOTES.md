@@ -426,7 +426,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.341 — the glossary, the why-cards, Rollout and the sim's warnings, cut to the rule; flow-63 checks the budgets (Q603 slices 4 to 7)
 - v1.343 — the flight cards' last how-to lines into tooltips: spin, wheels, righting, the stationary transfer (Q603 slice 2's remainder)
 
-- v1.398 — the flight HUD as the instrument panel: a low bezel with the navball rising above it, VT323 figures on glass, each stage its own box, the cautions as lamps (with PATH), a phase card where each lit lamp has its row, pointer gauges, legend keys; Readout + for the rest; the Rollout's poll as GO / HOLD / NO-GO lamps (flow, Q477, D51/D53/D55)
+- v1.399 — the flight HUD as the instrument panel: a low bezel with the navball rising above it, VT323 figures on glass, each stage its own box, the cautions as lamps (with PATH), a phase card where each lit lamp has its row, pointer gauges, legend keys; Readout + for the rest; the Rollout's poll as GO / HOLD / NO-GO lamps (flow, Q477, D51/D53/D55)
 ## Look & sound: [`notes/look.md`](notes/look.md)
 
 - Part visuals — early-era hardware look (2026-10-07, visuals session, branch `visuals`)

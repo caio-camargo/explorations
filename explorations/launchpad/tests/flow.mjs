@@ -1434,7 +1434,7 @@
   const s3 = fly('Hopper', true), noSci = !job(s3, 'contract:7');
   const s4 = fly('Sounding', true); D.cardJobs(s4); for (const p of s4.parts) if (p.d.kind === 'sci') p.on = false; const kept = !!job(s4, 'contract:7');
   const CP = page.slice(page.indexOf('const CP_CARDS='), page.indexOf(';', page.indexOf('const CP_CARDS=')));
-  const wired = page.includes("{id:'mission',title:'Mission',rows:missionRows}") && CP.includes("'mission'") && page.includes('hlGauges();dryHint();missionWatch();')
+  const wired = page.includes("{id:'mission',title:'Mission',rows:missionRows}") && CP.includes("'mission'") && page.includes('dryHint();missionWatch();')
     && page.includes("(!S.alive||S.landed&&simT>5||(mcLeft()||{}).k==='done')");
   check('flow-54: the Mission card: a sounding flight\'s apex contract open → ✓ (said once) → bring it home with the landing verdict → done (contract and weather paid, End flight); past 55 km ✗ once and stays; needs from the pad; in the dark cockpit (Q600)',
     open && met && quiet && fin && first && lost && noSci && kept && wired,
@@ -1573,7 +1573,7 @@
     + 'tgtRows=env.none,dockRows=env.none,approachOn=()=>false,approachRows=env.none,tipRows=env.none,bayRows=env.none,armRows=env.none,spinRows=env.none,wheelRows=env.none,rcsRows=env.none,aoaRow=()=>[],aeroRow=()=>[],heatRow=()=>[],structRow=()=>[],impactRow=()=>[],landRow=env.none;'
     + CPc + cards + 'return {on:()=>hudCardsOn().map(x=>x.c.id).join(",")};')({ ph: () => env.phase, some, none });
   env.phase = 'burn'; const burn = K.on(); env.phase = null; const quiet = K.on();
-  const inBurn = burn === 'mission,dv' && quiet === 'mission,dv,payload,fleet';
+  const inBurn = burn === 'mission' && quiet === 'mission,payload,fleet';   // (Q477) the Δv card is the stage boxes and the phase card now
   check('flow-58: the Mission card stays up in flight: kept in a burn (with Δv; the rest fold), short in a critical phase (one line per job, its open condition and reading); a job done turns green in its place with its pay (Q600, D42)',
     shortOK && kept && order && inBurn,
     `short ${shortOK} (${short.length} rows vs ${full.length} full: ${jobRows.map(plain).join(' | ')}) · done in place ${kept} (${after.map(plain).join(' | ')}) · order ${order} (${o1}, ${o2}) · cards in a burn "${burn}", quiet "${quiet}"`);
