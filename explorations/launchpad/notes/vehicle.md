@@ -3222,7 +3222,9 @@ buttons in the existing card, and the overlay's models are flat; the look is you
 - **Fix (`satLife`, sim/vessel.js).** The spare is at most the top stage's own Δv (1,825 for this preset: what it keeps
   if the transfer stage does the circularising too). The rate is `slotMean`: the mean of 8 starts spread over longitude
   and a Selene month (0.233; 24 other starts: 0.233). A new altitude costs ~70 ms once at the stationary height (8 × ~6
-  ms), up to ~250 ms at 1,000 km where an orbit is short; cached per altitude as before.
+  ms), ~250 ms at 1,000 km where an orbit is short; cached per altitude as before. Below that the first start finds no
+  rate and under half of `TILT_MIN` (110 to 1,000 km: 0.3 to 0.78 of it at every start), so the other seven are skipped:
+  every preset at 8 altitudes, from cold, 0.8 s (was 0.3).
 - **After:** TV Satellite at 5,668 km: 1,825 m/s spare, hold 7,826 days, TV 4,957 days (was 1,850, 18,208, 6,932).
 - **Left as it is:** (1) the preset's own procedure still drops 761 m/s with the transfer stage; flown that way it holds
   1,184 m/s, a third short of the forecast, which assumes the lower stage is used up first. Whether the builder should

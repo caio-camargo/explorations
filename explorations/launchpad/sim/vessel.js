@@ -724,10 +724,13 @@ function designSave(name,st){const L=designLib(),nm=String(name||'').trim().slic
 // rate is slotRate's 20-day sample, which swings with where the moons are when it starts (at the stationary height 0.02 to
 // 0.42 m/s a day over 48 starts, mean 0.22; the one at epoch 0 and longitude 0 read under 0.1): the builder takes the mean of
 // SLOT_N starts spread over longitude and a Selene month, what a satellite meets on average (each one flown gets its own).
+// Where the first start finds no rate and under half the tilt that counts (110 to 1,000 km: none, 0.3 to 0.78 of
+// TILT_MIN at every start), the tide doesn't matter and the other seven aren't run (a low orbit's sample is the dear one).
 const SAT_LIFE=new Map(),SLOT_ALT=new Map(),SLOT_N=8;
-function slotMean(r){const vc=Math.sqrt(TELLUS.mu/r),M=2*Math.PI*Math.sqrt(SELENE.orb.a**3/TELLUS.mu);let k=0,w=0;
-  for(let i=0;i<SLOT_N;i++){const lon=i*2.39996,q={r:[r*Math.cos(lon),0,r*Math.sin(lon)],v:[vc*Math.sin(lon),0,-vc*Math.cos(lon)],epoch:(i*.618034%1)*M};k+=slotRate(q);w+=q.skTilt}
-  return{skRate:k/SLOT_N,skTilt:w/SLOT_N}}
+function slotMean(r){const vc=Math.sqrt(TELLUS.mu/r),M=2*Math.PI*Math.sqrt(SELENE.orb.a**3/TELLUS.mu);let k=0,w=0,n=0;
+  for(let i=0;i<SLOT_N;i++){const lon=i*2.39996,q={r:[r*Math.cos(lon),0,r*Math.sin(lon)],v:[vc*Math.sin(lon),0,-vc*Math.cos(lon)],epoch:(i*.618034%1)*M};k+=slotRate(q);w+=q.skTilt;n++;
+    if(!i&&!(k>0)&&w<.5*TILT_MIN)break}
+  return{skRate:k/n,skTilt:w/n}}
 function satLife(stack,alt){const key=JSON.stringify(stack)+'@'+alt+'@'+(PROG.log&&PROG.log.orbit?PROG.log.orbit.v:0);if(SAT_LIFE.has(key))return SAT_LIFE.get(key);
   const s=newShip(stack),root=s.parts.find(p=>!p.parent)||s.parts[0],up=s.parts.filter(p=>p.seg===root.seg),r=TELLUS.R+alt*1000;
   const q={r:[r,0,0],v:[0,0,-Math.sqrt(TELLUS.mu/r)],epoch:0,mass:up.reduce((a,p)=>a+partMass(p),0)*1000,shape:shapeOf(up,false)};
