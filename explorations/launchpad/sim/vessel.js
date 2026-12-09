@@ -653,15 +653,15 @@ const PILOT_DV=150,PILOT_DV_WEAK=350;
 function pilotMargin(st,need){if(!lvl().pilot)return 0;let c=0;for(const x of st){c+=x.dvV;if(c>=need)return x.twr<0.3?PILOT_DV_WEAK:PILOT_DV}return PILOT_DV}
 // what the flight it's aimed at needs to orbit (the most demanding aim; aimed nowhere, low orbit), flown well and by hand,
 // against the stages' Δv (vac; air: the first stage at sea level); launchWarnings and the Assembly's budget line read it
-function orbitNeed(stack,aims=flightAims()){const st=stageStats(stack).stages,vac=st.reduce((a,x)=>a+x.dvV,0),
+function orbitNeed(stack,aims=flightAims(stack)){const st=stageStats(stack).stages,vac=st.reduce((a,x)=>a+x.dvV,0),
     air=st.length?st[0].dvA+st.slice(1).reduce((a,x)=>a+x.dvV,0):0,L=PROG.log&&PROG.log.orbit,base=L?L.v:DV_ORBIT_EST,
     goal=aims.map(a=>({...a,need:base+dvToAlt(TELLUS,a.alt||0)})).sort((a,b)=>b.need-a.need)[0]||null,need=goal?goal.need:base,margin=pilotMargin(st,need);
   return{vac,air,goal,need,margin,hand:need+margin,best:L?L.v:0}}
 function dvToAlt(b,alt){const r0=b.R+(b.atm||0)+10000,r1=Math.max(r0,b.R+alt*1000),mu=b.mu;if(r1<=r0)return 0;
   return Math.sqrt(mu/r0)*(Math.sqrt(2*r1/(r0+r1))-1)+Math.sqrt(mu/r1)*(1-Math.sqrt(2*r0/(r0+r1)))}
-// what the next flight is aimed at: accepted orbit contracts, and the suggested mission if it's an orbit one
-function flightAims(){const A=[];for(const c of PROG.active||[]){if(c.type==='sat')A.push({name:cTitle(c),alt:c.p.alt});else if(c.type==='image')A.push({name:cTitle(c),alt:0})}
-  const n=typeof nextStep==='function'?nextStep():null;if(n&&n.kind==='mission'&&ORBIT_MISSIONS.includes(n.id))A.push({name:n.title,alt:0});return A}
+// what the next flight is aimed at (Q549): the orbits of the jobs ticked in the Assembly ("This flight is for", aimOf and
+// aimGoals in sim/next.js; with nothing saved, the jobs whose needs the design carries). Kept for its readers (additive first)
+function flightAims(stack){return aimGoals(aimOf(stack!==undefined?stack:typeof stackDef!=='undefined'?stackDef:null))}
 // Trim (vehicle, Q337; PROBES § 4): for each stage as it lights (full tanks, what is still attached), how far the thrust
 // line misses the centre of mass, and the share of the steering it has (the gimbals' sideways push at full deflection about
 // the CoM, plus the reaction wheels) spent just holding course against that. Worst stage first: {k, f, miss (m), F (N)};
@@ -680,11 +680,13 @@ function jointFix(w,own){if(!w||!w.p)return'';const dec=[w.p.d,w.p.parent.d].fin
 // what helps a stage that can't hold its course in the air (Q342): said the same in the builder and the Rollout
 function airWhy(a){const k=x=>(x/1000).toFixed(x<9500?1:0);return a.why==='store'?`holding 5° off the airflow takes ${k(a.tau)} kN·m, more than its gimbal${a.fin>0?' and fins':''} can carry for long: its reaction wheels fill before the air thins`:`holding 5° off the airflow takes ${k(a.tau)} kN·m and it has ${k(a.auth)}`}
 function airFix(a){return a.why==='store'?`Separate pointing prograde and keep it there, or add a reaction wheel, steerable or bigger fins, or a bigger first stage.`:`Separate pointing prograde, or add steering: a reaction wheel, steerable or bigger fins, or a bigger first stage.`}
-function launchWarnings(stack,aims=flightAims()){const out=[],{vac,air,goal,hand,best}=orbitNeed(stack,aims),
+function launchWarnings(stack,aims){const aim=aims?null:aimOf(stack);if(!aims)aims=aimGoals(aim);   // (Q549) given goals (tests), no job checks
+  const out=[],{vac,air,goal,hand,best}=orbitNeed(stack,aims),
     src=best?`your best flight to orbit took ${Math.round(best).toLocaleString('en-US')} m/s`:'a good ascent takes about 4,500 m/s; nobody has reached orbit yet',f=x=>`${Math.round(x).toLocaleString('en-US')} m/s`;
   if(goal){if(vac<goal.need)out.push(['warn',`Short of orbit for ${goal.name}: ${f(vac)} of Δv against ${f(goal.need)} needed (${src})`]);
     else if(air<hand)out.push(['warn',`Tight for ${goal.name}: ${f(vac)} of Δv in vacuum, ${f(air)} in the air, against ${f(goal.need)} flown well and ${f(hand)} by hand (${src})`]);
     else out.push(['ok',`Δv for ${goal.name}: ${f(air)} against ${f(goal.need)} flown well, ${f(hand)} by hand (${src})`])}
+  if(aim)out.push(...aimWarnings(aim));   // what is ticked and not carried, or needs another orbit (Q549)
   const s=newShip(stack),who=s.parts.some(p=>p.d.crew)?'the crew':s.parts.some(p=>p.d.kind==='bio')?'the passenger':null;
   if(who&&!s.parts.some(p=>p.d.kind==='chute'))out.push(['warn',`No parachute: ${who} can't come home`]);
   const pk=isV2(stack)&&stack.park?stack.park.length:0;   // parts parked in the air in the builder (Q246) don't fly
@@ -705,7 +707,7 @@ function launchWarnings(stack,aims=flightAims()){const out=[],{vac,air,goal,hand
 // parts (Q246) are not part of a design that flies, so they're kept in a saved design but not in a launched one.
 const DESIGN_LAUNCHED=24;
 const designLib=()=>{const L=PROG.designs||(PROG.designs={});L.saved=L.saved||[];L.launched=L.launched||[];return L};
-const designKey=st=>{const d=JSON.parse(JSON.stringify(toV2(st)));if(d)delete d.park;const strip=n=>{if(!n)return;delete n.id;(n.c||[]).forEach(strip)};strip(d&&d.root);return JSON.stringify(d)};
+const designKey=st=>{const d=JSON.parse(JSON.stringify(toV2(st)));if(d){delete d.park;delete d.aim}const strip=n=>{if(!n)return;delete n.id;(n.c||[]).forEach(strip)};strip(d&&d.root);return JSON.stringify(d)};
 function designLabel(st,s){const k=designKey(st);for(const n in PRESETS)if(designKey(PRESETS[n])===k)return n;
   s=s||newShip(st);const top=s.parts.filter(p=>['pod','core','bio','sci'].includes(p.d.kind)).sort((a,b)=>b.y0-a.y0)[0]||s.parts[0];
   return `${top?top.d.name:'Design'} · ${s.parts.length} parts · ${(s.mass/1000).toFixed(1)} t`}

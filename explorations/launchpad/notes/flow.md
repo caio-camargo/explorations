@@ -2479,3 +2479,52 @@ ok/warn/bad colours inside them were not reworked: not in the mock-up).
 - **Not checked:** in play at speed (the phase card redraws its HTML each frame; a hover term in it may flicker); the
   master's acknowledgement by a real click; a landing and a re-entry; the rover yard (next, as the row says); the eras
   (the paper map era only checked on the map); the other screens' look; a 4K screen; the iGPU (TESTING 438).
+
+## v1.402 — "This flight is for" (2026-12-09, flow session 2 (Opus 5.5), QUEUE Q549; § "Plan: the aim and the mission card", slice 3; closes Q513)
+
+The Assembly now says what the flight is for, instead of `flightAims()` picking it silently.
+- **The block** atop the Assembly's right column (`#aimWrap`, `aimHTML`, app/editor.js): one row per accepted contract,
+  then the next open mission in NEXT's order. Each row has a tick, the title, contract or mission, and the pay. Under it:
+  what the design must carry, each ✓ or ✗ (Q547's `needs`); the first two things the flight must do (its `conds`); and
+  *judged at home* for the jobs judged between flights. Then a line for offers still on the Program's board. Hidden on
+  the payload bench and for an empty design.
+- **Ticks** go to `stack.aim = {jobs: ['c:'+contract id | 'm:'+mission id]}`, in the order ticked (`aimToggle`).
+  With nothing saved, every listed job whose needs the design carries is ticked (Caio's default, plan question 1:
+  today's pick, shown). **One change from the plan's default:** the next mission is ticked only when the design carries
+  its needs too, like the contracts. `flightAims` always added the orbit missions, but their orbit is the lowest
+  (alt 0), so no Δv number moves. Otherwise a sounding design would be told on the Rollout that it lacks what an orbit
+  mission wants.
+- **Readers** (`sim/next.js`): `aimJobs()` lists the jobs, `aimOf(stack, ship)` ticks them and checks needs and
+  clashes, and `aimGoals(aim)` gives the orbits that `orbitNeed` reads. `flightAims(stack)` is now
+  `aimGoals(aimOf(stack))` (additive first). It is read by the Assembly's Δv line, power line and lifetime line, and by
+  `launchWarnings`, so the Rollout too.
+- **Checks:** `aimWarnings` adds two kinds of warning to `launchWarnings` when it computes the aim itself (not when a
+  test passes goals):
+  - a ticked job the design can't do: *Satellite to 400 km, 45° needs an instrument package: none aboard*;
+  - two ticked orbits that can't both be flown (more than 25 km or 3° apart; plan question 5): the second says
+    *needs a different orbit from …: another flight*, in its row and on the Rollout, and sets no goal.
+  An unticked job still pays if the flight meets it (question 2).
+- **Keys don't move.** A design is known by `procKey` (already, Q547), `designKey`, `designName` and the tape's key,
+  and all of them now skip `aim`, so ticking orphans no procedure or tape and doesn't rename a preset. A preset (an
+  array) holds its ticks in memory only, and they carry over when the first edit makes it a design (`design()`).
+  Undo keeps the current ticks.
+- **Test** `flow-67`, with three accepted contracts (400 km and 900 km satellites, a sounding):
+  - On the Satellite preset: both satellites ticked, the second flagged as a clash (one warning), and the 400 km orbit
+    is the goal.
+  - Unticking the 400 km one moves the goal to 900 km (4,807 → 5,177 m/s).
+  - The Hopper: nothing ticked; ticked by hand, the missing package is one check.
+  - Nothing ticked reads low orbit; a contract done since it was ticked drops off and is counted.
+  - The keys are unchanged; the aim survives a JSON round trip; goals passed in explicitly add no job checks.
+  - The page's wiring.
+  It was renumbered from flow-66, which v1.400 took (Q477). The version was v1.401 until a merge: quick wins took
+  it for Q654.
+- **Seen** in headless Chrome on the GPU (`output/launchpad/flow/Q549/`):
+  - `aim_0`: the block on the Satellite.
+  - `aim_1`: the Δv, power and lifetime lines after unticking, now at 900 km.
+  - `aim_2`: the Rollout's checks for the Hopper with a satellite ticked.
+- **Not done (later slices):** the Mission card still lists jobs by Q548's rule, not the ticks (plan: `S.rec.aim`
+  copied at launch, "also done" for unticked ones); the guess and its verdict (slice 4); the Checks tab (Q237, D22/D60:
+  this block becomes its first line, `aimHTML` is the one renderer); procedures, Dispatch and retiring `flightAims`
+  (slice 7). `ORBIT_MISSIONS` is no longer read.
+- **Not checked:** a long list (five or more contracts) in the column's height at 1258 × 700; a real program with a
+  contract done mid-session (only the headless drop-off).

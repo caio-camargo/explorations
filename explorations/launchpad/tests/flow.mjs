@@ -1740,3 +1740,46 @@
   check('flow-66: the phase card: the climb (q, the structure against its tick), a lamp\'s row with its fix, a burn to a node (Δv to go, ignition, burn time), a quiet lamp\'s row alone, none when dark; the bottom bezels kept apart',
     cOK && hOK && bOK && lOK && dark === null && lay, `climb ${txt(climb)} · hot ${txt(hot)} · burn ${txt(burn)} · link ${txt(link)} · dark ${txt(dark)} · layout ${lay}`);
 }
+
+// flow-67. "This flight is for" (flow, QUEUE Q549; notes/flow.md § "Plan: the aim and the mission card", slice 3): the
+// Assembly lists each accepted contract and the next mission (aimOf); with nothing saved, what the design carries the
+// needs of is ticked. Ticks go to stack.aim.jobs; the Δv goal (orbitNeed, launchWarnings, so the Rollout) reads what is
+// ticked; a ticked job the design can't do is a check; two ticked orbits that can't both be flown: the second says so and
+// sets no goal. The aim survives save and load and changes no key the design is known by (procKey, designKey, designName).
+{
+  const D = new Function(src + 'return {PROG,HOOK,PRESETS,MISSIONS,newShip,toV2,aimOf,aimGoals,aimToggle,aimWarnings,launchWarnings,orbitNeed,flightAims,procKey,designKey,designName,resetHome:()=>{HOME=0;RIVALS=raceSchedule()},chooseStart};')();
+  const P = D.PROG; D.HOOK.news = () => {}; D.HOOK.save = () => {};
+  D.resetHome(); Object.assign(P, { homeArch: 'openSuper', day: 0, rel: {}, op: {}, sanc: {}, done: {}, own: null, decisions: [], site: null }); D.chooseStart('agency');
+  const sat = (id, alt, inc) => ({ id, type: 'sat', src: 'com', client: 0, p: { alt, tol: 25, inc, itol: 3, pay: 40, dur: 90 }, deadline: 999 });
+  P.active = [sat(1, 400, 45), sat(2, 900, 45), { id: 3, type: 'apex', src: 'sci', client: 0, p: { lo: 40, hi: 55, pay: 14, dur: 90 }, deadline: 999 }];
+  const cl = x => JSON.parse(JSON.stringify(x)), names = a => a.jobs.join(','), W = (st, re) => D.launchWarnings(st).filter(([, x]) => re.test(x)).map(([, x]) => x);
+  // the Satellite carries an instrument package: both satellites ticked, the second's orbit clashes; no chute: the apex job isn't
+  const satD = cl(D.PRESETS.Satellite), a0 = D.aimOf(satD), row = (a, k) => a.rows.find(r => r.key === k) || {};
+  const next = a0.rows.find(r => r.k === 'mission');
+  const defOK = a0.rows.length >= 3 && row(a0, 'c:1').on && row(a0, 'c:2').on && !!row(a0, 'c:2').clash && !row(a0, 'c:1').clash && !a0.saved
+    && row(a0, 'c:1').needs.every(n => n.ok) && row(a0, 'c:3').on === row(a0, 'c:3').needs.every(n => n.ok);
+  const g0 = D.aimGoals(a0), clashW = W(satD, /different orbit/);
+  // untick the 400 km one: the 900 km satellite sets the orbit, and the Δv goal moves with it
+  const need0 = D.orbitNeed(satD).need; D.aimToggle(satD, 'c:1', false); const a1 = D.aimOf(satD), need1 = D.orbitNeed(satD).need, g1 = D.aimGoals(a1);
+  const tickOK = !a1.jobs.includes('c:1') && a1.saved && g1.length === 1 && g1[0].alt === 900 && need1 > need0 + 100 && !W(satD, /different orbit/).length
+    && D.launchWarnings(satD).some(([, x]) => /Satellite to 900 km/.test(x));
+  // the Hopper carries no package: nothing of the satellites ticked; ticked by hand, it is a check with what's missing
+  const hop = cl(D.PRESETS.Hopper), h0 = D.aimOf(hop), hNeed = D.orbitNeed(hop);
+  D.aimToggle(hop, 'c:1', true); const hW = W(hop, /Satellite to 400 km, 45° needs an instrument package: none aboard/);
+  const hopOK = !row(h0, 'c:1').on && !row(h0, 'c:2').on && !D.aimGoals(h0).some(g => g.alt) && hW.length === 1 && D.aimGoals(D.aimOf(hop))[0].alt === 400;
+  // nothing ticked: low orbit; a job done since it was ticked drops off and says so
+  satD.aim = { jobs: [] }; const none = D.orbitNeed(satD).goal; satD.aim = { jobs: ['c:2', 'c:9'] }; const dr = D.aimOf(satD);
+  const restOK = none === null && dr.dropped === 1 && names(dr) === 'c:2';
+  // the keys a design is known by don't move; saved and loaded, the ticks stay; a preset's ticks live in memory only
+  const v2 = D.toV2(cl(D.PRESETS.Hopper)), bare = cl(v2); v2.aim = { jobs: ['c:3'] };
+  const keyOK = D.procKey(v2) === D.procKey(bare) && D.designKey(v2) === D.designKey(bare) && D.designName(v2) === D.designName(bare) && names(D.aimOf(cl(v2))) === 'c:3';
+  // given goals (as the vehicle tests pass) there are no job checks; flightAims stays the aim's goals
+  const passOK = !D.launchWarnings(hop, []).some(([, x]) => /none aboard/.test(x)) && JSON.stringify(D.flightAims(hop)) === JSON.stringify(D.aimGoals(D.aimOf(hop)));
+  // the page: the block atop the Assembly's column, its ticks written by aimToggle; the Δv, power and lifetime lines read the aim
+  const H = html.replace(/\r\n/g, '\n');
+  const wire = /<div id="aimWrap"><h2[^>]*>This flight is for<\/h2><div id="aimBox"><\/div><\/div>\s*<h2>Build<\/h2>/.test(H) && /\$\('aimBox'\)\.addEventListener\('change',[^\n]*aimToggle\(stackDef,k,e\.target\.checked\);editorChanged\(\)/.test(H)
+    && /function orbitLine\(\)\{const O=orbitNeed\(stackDef,aimGoals\(aimOf\(stackDef,S\)\)\)/.test(H) && (H.match(/aimGoals\(aimOf\(stackDef,[sS]\)\)/g) || []).length >= 3;
+  check('flow-67: "This flight is for": the jobs listed and ticked by what the design carries, ticks in stack.aim moving the Δv goal, a missing need and a clashing orbit as checks, keys unchanged (Q549)',
+    defOK && clashW.length === 1 && g0.length >= 1 && g0.every(g => g.alt !== 900) && tickOK && hopOK && restOK && keyOK && passOK && wire,
+    `default ${defOK} (${a0.rows.map(r => `${r.key}${r.on ? '✓' : ''}${r.clash ? '⚠' : ''}`).join(' ')}; next ${next ? next.title : '—'}) · clash warn ${clashW.length} · goals ${g0.map(g => g.alt).join('/')} · untick ${tickOK} (${need0.toFixed(0)} → ${need1.toFixed(0)}) · hopper ${hopOK} (${hW.length}) · none/dropped ${restOK} (${dr.dropped}) · keys ${keyOK} · given goals ${passOK} · wiring ${wire}`);
+}
