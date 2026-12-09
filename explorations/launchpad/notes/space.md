@@ -1,5 +1,5 @@
 # Launchpad notes — Space
-**Version**: 1.0.13 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-11-08
+**Version**: 1.0.14 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for orbits and the system on rails, bodies, satellites and the registry, decay, station-keeping, debris, links and data, missions in flight, the automation ladder, stations, rovers.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3044,3 +3044,20 @@ a still; the card in the dark cockpit's narrow column.
 - **Measured** (test space-42; core §39 updated): a near-side rover with panels and 2 % charge at dusk sleeps 50 h and
   wakes at dawn, then fills (4.00 kWh); two Selene days between flights, the same, one news line; a save's frozen rover
   wakes too. TESTING 432.
+
+## v1.399 — the contact study kept: `study_contact.mjs` (2026-12-09, quick wins, QUEUE Q581; plan Q574)
+
+- **What:** `review/2026-11-11/q574/fly.mjs` (Dunnzar Cape, due east only) as a kept script, `study_contact.mjs`, for
+  any launch site and heading: `SITE=` (an id or a name; `SITE=list` lists them), `AZ=` (default: the site's own
+  downrange heading), `SHIP=` km, `HELD=1` (the stored-command circularisation), `ONLYASC=1`. Each preset's line: the
+  cutoff, the loss of link that lasts to the burn and its cause, the burn's time and ground track, how long before it the
+  link went, and the window from the cutoff; the pad's horizon at six heights along the heading; the TV Satellite's
+  transfer and apogee burns and who sees them.
+- **Checked:** at the home pad due east it reproduces the plan's table to the second (Beeper lost 78 s before its burn,
+  window 101 s; Passenger Orbiter 153 / 73; Satellite 189 / 64; TV Satellite 55 / 107). A loss that begins in plasma
+  and runs into the horizon counts from the plasma (the prototype's summary looked for the horizon's loss only, and on
+  the polar heading read "not before"): Dunnzar Polar Range at 3°, the Satellite is out from 161 s, 37 s before its
+  cutoff, 372 s before its burn at 1,220 km. Mirtov Field at 105° with a ship 700 km out: the Beeper and the Satellite
+  are in contact at their burns. Test `space-43` (8.5 s, out of smoke).
+- **Not done:** a run per site to set the range ship's distance and the levels (plan Q574 slice 2's numbers); the
+  prototype in `review/` is left as it was.

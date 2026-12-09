@@ -33,7 +33,7 @@ export const SLOW_ROWS = [
   ['procedures (bodies session)', 21.3], ['the program (v1.12)', 16.3], ['bodies-2', 14.7], ['flow-41', 14.7], ['app-5', 10.3], ['econ-7', 10],
   ['vehicle-30', 9.1], ['flow-49', 8.6], ['econ-30', 7.9], ['ground-6', 6.8], ['vehicle-25', 6.6], ['space-33', 6.5],
   ['vehicle-3', 5.5], ['aerodynamics + structure (v1.2)', 4.9], ['re-entry heating (v1.7)', 4.8], ['space-6', 4.5],
-  ['flow-46', 4.2], ['econ-25', 4.1]];
+  ['flow-46', 4.2], ['econ-25', 4.1], ['space-43', 8.5]];
 export const SLOW = SLOW_ROWS.map(r => r[0]);
 
 const HEAD = /^\/\/ ([0-9]+[a-z]?|[a-z]+-[0-9]+)\. (.*)$/, END = '// ==== END OF SECTIONS', MARK = '// ==== SECTIONS: tests/';

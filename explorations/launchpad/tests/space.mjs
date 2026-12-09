@@ -1248,3 +1248,18 @@
       && news.filter(m => /Field is asleep/.test(m)).length === 1 && noPanels === null,
     `in flight asleep ${nightH.toFixed(0)} h, then ${(R.E / 3.6e6).toFixed(2)} kWh; asleep's reason "${why}"; between flights mid-night asleep ${mid}, wakes in ${(wakeIn / 3600).toFixed(0)} h; after two days Field ${(f.E / 3.6e6).toFixed(2)} kWh, Old ${(o.E / 3.6e6).toFixed(2)} kWh; news "${news.find(m => /asleep/.test(m)) || '-'}"; no panels: wake ${noPanels}`);
 }
+
+// space-43. The contact study kept (space, QUEUE Q581, v1.399; plan Q574, notes/space.md § "Plan: contact limits uncrewed
+// flight"): study_contact.mjs flies a first-hour preset from any site along any heading and says where the link home is
+// lost against where the circularising burn falls. On the home pad due east the Beeper loses the pad behind the horizon
+// ~80 s before its burn (the plan's table: 78 s, 385 km); a tracking ship 700 km downrange keeps it in contact through
+// the burn; the pad's horizon for a craft 100 km up is ~390 km.
+{
+  const C = await import(new URL('./study_contact.mjs', import.meta.url));
+  const X = C.mkX(), home = C.pickSite(X, null), S = C.contactSummary(C.contactRun(X, 'Beeper', { site: home }));
+  const Y = C.mkX(), W = C.contactSummary(C.contactRun(Y, 'Beeper', { site: C.pickSite(Y, home.id), ship: 700 }));
+  const hz = C.horizonKm(X, home, 90, 100e3);
+  check('space-43: the contact study (Q581): from the home pad due east the Beeper loses the pad behind the horizon before its circularising burn; a ship 700 km downrange keeps it in contact; the horizon at 100 km is ~390 km',
+    !!S.los && S.los.why === 'no station in view' && S.lostBefore > 40 && S.lostBefore < 120 && !S.inContactAtBurn && W.inContactAtBurn === true && hz > 350 && hz < 430,
+    `lost ${S.los ? `${S.los.t.toFixed(0)} s, ${(S.los.down / 1e3).toFixed(0)} km (${S.los.why})` : 'never'}, ${S.lostBefore.toFixed(0)} s before the burn at ${S.cs ? (S.cs.down / 1e3).toFixed(0) : '—'} km; with the ship: ${W.inContactAtBurn ? 'in contact' : 'lost'} at the burn; horizon at 100 km ${hz.toFixed(0)} km`);
+}
