@@ -8979,3 +8979,21 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
   `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next.** Caio's three picks; then the orchestrator ranks the seven lines under QUEUE *Proposed*.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): the Program's Fleet tab as documents; two contracts in hand (ELEMENTS.md 0.1.15)
+
+- **Asked:** Caio, on round 2's questions (Fleet next; two contracts smaller; a flag in the race): "defaults ok".
+- **Done** (`mockups/kit/office.html`, ELEMENTS.md § 6.3 round 3): the Fleet tab as a register of spacecraft (a
+  boxed record per craft, an amber signal tab for a caution, the sites' price list tucked under); the two-contract
+  state (`?hand=2`, numbers from taking the offer headless); Asaro's flag in the race.
+- **Checked:** `CHECK()` at 1258 x 644 on every state (34 px spare on Fleet, 136 on two contracts); the Fleet
+  still, its squint and the two-contract still looked at.
+- **Not checked:** five craft or more (will not fit as drawn); the price list unfolded; the grey and even-type
+  Fleet stills by eye; hover texts; the other three tabs.
+- **A mistake:** commit 8ed7f6d5 says "ELEMENTS.md 0.1.14" and holds only `office.html`: the doc edit had failed
+  (the Assembly session had taken 0.1.14 meanwhile) and the commit ran anyway. The docs are in the commit after it,
+  as 0.1.15.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
+- **Waiting on Caio:** Fly as a box on the record or a folder (D56's wording); a long fleet; the next tab (World).
+- Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills:
+  `output/launchpad/mockups/kit/program-fleet*.png`, `program-contracts-2.png`.

@@ -1,7 +1,7 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.14 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.15 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
-follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions and Contracts, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
+follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions, Contracts and Fleet, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
 but not definitively... first doing some research on design principles and semiotics of text elements, like what
 should be similar and what different, how to establish similarity and difference and hierarchy." This is the layer
@@ -406,8 +406,33 @@ up" start (`starts/station.js`: Year 2, day 72, funds 511M, 11 flights), read fr
   57 px spare, so a full register needs smaller contracts or a second sheet); an overdue or failed contract; the
   hover text by eye; Fleet, World, Industry, Company; a day-1 program; the eras.
 
-**Open:** the next tab (the desk's pick: Fleet, the longest list); whether a second contract shrinks both or
-turns the page; what else would make the documents real.
+**Round 3 (2026-12-09; Caio on round 2's three questions: "defaults ok").** So: Fleet next; two contracts in hand
+are both made smaller; the race keeps a flag.
+- **Two contracts in hand** (*Contracts in hand* in the bar, `?hand=2`; still `program-contracts-2.png`): the state
+  the game gives when the Satellite offer is taken (81M, 124 days; read by taking it headless). Both contracts are
+  clipped side by side at half width: client, name, pay, days, the stamp, Withdraw. The terms are on hover. The
+  standing and the race stay on the sheet, with 136 px to spare; the tray shows four letters and the diary gains
+  the new deadline. Left out: the game's line under a contract, "Dispatch: no stored procedure flies this yet".
+- **The race's flag:** the game's own flag for Asaro, printed beside the name. It is the only picture on the sheet.
+- **Fleet** (`?tab=fleet`; stills `program-fleet.png`, `-even`, `-grey`, `-squint`): a *Register of spacecraft*
+  (form PD-7). Today each craft is one sentence of up to 40 words; here it is a boxed record of seven fields:
+  craft, orbit, inclination, what it carries, remarks, how long it holds its orbit, and a Fly box.
+  - **A caution is an amber signal tab** on the sheet's edge beside the record (Lookout 1: batteries flat,
+    silent), and the words in capitals in its remarks. Never amber text. It is the one thing on the sheet that
+    survives the squint still, as a caution should.
+  - **The ground stations** are a two-line table (one built), and the ten sites that could be built are a price
+    list tucked under the register with an Unfold box, as the game folds them under "build another…".
+  - Four craft and one station leave 34 px. **A fifth craft does not fit** (a record is 80 to 110 px), and a
+    mid-game fleet passes four soon: the register needs a second sheet, or a record of one line that opens.
+- **Fly breaks D56 as worded.** It leaves the screen for the flight, and here it is a box on the craft's record,
+  not a folder: a folder per craft would bury the list. The desk's reading: folders are a screen's standing ways
+  out; a way out that belongs to one row stays a box on that row. Caio's call.
+- **Not checked:** the price list unfolded (ten rows, three of them refused); craft in flight, on the surface,
+  rovers and routines (this save has none); junk; five craft or more; the hover texts by eye; World, Industry,
+  Company; a day-1 program; the eras.
+
+**Open:** Fly as a box or a folder; a long fleet: second sheet or one-line records; the next tab (the desk's pick:
+World, where the powers' colours and flags meet the form's one ink); what else would make the documents real.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
