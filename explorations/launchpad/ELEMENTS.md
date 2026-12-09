@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.19 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.20 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -489,8 +489,30 @@ describes `office.html` as it is.
   parts (the game also cuts at eight; 27 others have know-how); a works at level 1 or higher; too little money for
   an order; Company; a day-1 program; hover texts.
 
-**Open:** whether one line per part should go to the game's Industry tab whatever the dress; Company, the last tab;
-what else would make the documents real.
+**Round 6 (2026-12-09; Caio on round 5's three questions: "defaults ok, go on").** So: **one line per part goes to
+the game's Industry tab whatever the dress**; Company is drawn, and with it all six tabs; the Program is written up
+as build lines under QUEUE *Proposed* (design desk 2026-12-09).
+
+- **Company** (`?tab=company`; stills `program-company.png`, `-grey`): *Establishment* (form PD-13). The agency is
+  three boxes (name, kind, owned by, with the owner's flag). **The astronauts are a training record:** a line per
+  astronaut (name, then role, class, status and flights typed small), five printed columns (capsule, rendezvous,
+  docking, landing, field geology) with **an X typed where the qualification is held**, and a *Send* box for the
+  geology course, whose cost and time are in the column's heading once. Today each astronaut carries five badges
+  and a priced button. What an empty cell needs ("0 of 2 in the simulator, or one real") is on hover.
+- **Reset program** is a box in a ruled strip at the foot of the sheet, apart from the record. It leaves 262 px.
+- **The bureau busy** (`&busy=1`, or *Bureau busy* in the bar; still `program-industry-busy.png`): the order placed
+  is **an X typed in its box**, its cost cell reads the days left, the band says the bureau is busy, and every other
+  order box is gone. The hatching stays. "43 days left" is an example, not from the save.
+- **Not checked:** an astronaut in orbit, in training, lost (the memorial) or with flights; a private company or one
+  with shareholders (several owners in *Owned by*); a second class; the Company and busy stills in the squint; hover
+  texts.
+
+**Where the six sheets stand** (all at 1258 x 644, the First station start): Missions 41 px spare, Contracts fits
+with one or two in hand, Fleet about fourteen craft closed (arithmetic), World 182, Industry 20, Company 262. Never
+drawn: a day-1 program, a second sheet, a letter in the tray other than the top one opened, a save with imports, a
+test stand built, Production, the later eras.
+
+**Open:** what else would make the documents real; the states above that were never drawn.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
