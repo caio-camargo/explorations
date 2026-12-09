@@ -719,7 +719,7 @@ function designSave(name,st){const L=designLib(),nm=String(name||'').trim().slic
 // holding that orbit costs a day (space's holdRate: tides + drag), how long the Δv left after getting there pays for it
 // (the same need as launchWarnings), and when the air brings it down once it can't hold (space's decayLife). Cached per
 // design and altitude: the tide's rate is a 20-day integration.
-// (Q524, v1.397) Two things the flight does that the forecast didn't: (1) the satellite keeps only its own stage's Δv; what
+// (Q524, v1.398) Two things the flight does that the forecast didn't: (1) the satellite keeps only its own stage's Δv; what
 // a lower stage still holds when it is dropped never reaches it, so the spare is at most the top stage's Δv. (2) The tide's
 // rate is slotRate's 20-day sample, which swings with where the moons are when it starts (at the stationary height 0.02 to
 // 0.42 m/s a day over 48 starts, mean 0.22; the one at epoch 0 and longitude 0 read under 0.1): the builder takes the mean of

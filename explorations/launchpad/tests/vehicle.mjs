@@ -1524,7 +1524,7 @@ return out`);
     `${plateGrid.length - badPts.length}/${plateGrid.length} damped${badPts.length ? ' (' + badPts.slice(0, 3).join('; ') + ')' : ''}; the old divisor NaNs on ${oldNaN} of 2; stock ring at 500 m/s bit-equal ${ringSame}; Sounding (${a.fins.length} fin parts) 40 s bit-equal ${bitSame(a, b)}, alt ${(len(a.r) - A.TELLUS.R).toFixed(0)} m`);
 }
 
-// vehicle-55. The builder's satellite forecast against the flight (vehicle, QUEUE Q524, v1.397; Q520's report). (a) The
+// vehicle-55. The builder's satellite forecast against the flight (vehicle, QUEUE Q524, v1.398; Q520's report). (a) The
 // spare is what the satellite's own stage keeps: the TV Satellite preset flown (vehicle-30) drops its transfer stage with
 // ~760 m/s still in it, which the old forecast (stage Δv summed, less the need) counted as the satellite's. The forecast
 // now caps the spare at the top stage's Δv. (b) The tide's rate: slotRate's 20-day sample swings with where the moons

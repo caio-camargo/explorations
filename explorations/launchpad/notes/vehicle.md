@@ -3206,7 +3206,7 @@ buttons in the existing card, and the overlay's models are flat; the look is you
 - **Not covered:** the diagonal of the damping only (a plate's cross terms between axes are left explicit; they were
   never the instability), and drag-surface damping on the hull (`aeroForces`' ring elements), which is far smaller.
 
-## v1.397 — the builder's satellite forecast against the flight (2026-12-09, quick wins, QUEUE Q524; Q520's report)
+## v1.398 — the builder's satellite forecast against the flight (2026-12-09, quick wins, QUEUE Q524; Q520's report)
 
 - **The report** (v1.258, notes/space.md): for the TV Satellite preset at the stationary height the builder read
   ~1,850 m/s spare and a hold of 0.10 m/s a day (TV 6,932 days, plain hold 18,208), while the flown satellite arrives
