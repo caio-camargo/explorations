@@ -3480,7 +3480,7 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - **A mistake of this session:** its first stills ran while another session held the GPU lock (2 minutes old), and
   removed that lock; it was put back as it was. That session's stills from 19:14 to 19:17 may have been slow.
 
-## v1.402 — a click on a bell's edge picks it: the outline as drawn (2026-12-09, quick wins, QUEUE Q350)
+## v1.403 — a click on a bell's edge picks it: the outline as drawn (2026-12-09, quick wins, QUEUE Q350)
 
 - **The gap.** The drawn bell is Rao's curve (v1.150, `raoBell`), which stands out past the sim's straight outline
   (`PARTS prof`) by up to **6 cm on the Kestrel and 12 cm on the Petrel**, so the builder's picking (`hitPart`, which

@@ -487,7 +487,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.295 — staging: the camera eases onto the craft (a spring over the centre-of-mass jump), and a stronger separation: flash, two gas rings, flecks, all falling with the craft (2026-11-10, review session, Q564) → [notes/look.md](notes/look.md)
 - v1.298 — the whole exhaust trail: puffs live 7–9 min, the trail is thinned as its puffs widen so the list holds it from the pad up, a least size on screen (2026-11-10, review session, Q566) → [notes/look.md](notes/look.md)
 - v1.326 — the landing dust is round, not a square: windowed to zero inside its raymarch box (it summed into a pale square at the box's sides); the splash in air too (2026-11-07, orchestrator worker, QUEUE Q543, PLAYTEST #149)
-- v1.402 — a click on a bell's edge picks it: `drawnProf`, the outline as drawn (the Rao bell), read by the builder's picking and the vapor's profile; the sim's `prof` stays straight (2026-12-09, quick wins, QUEUE Q350)
+- v1.403 — a click on a bell's edge picks it: `drawnProf`, the outline as drawn (the Rao bell), read by the builder's picking and the vapor's profile; the sim's `prof` stays straight (2026-12-09, quick wins, QUEUE Q350)
 
 ## Platform & QA: [`notes/platform.md`](notes/platform.md)
 
