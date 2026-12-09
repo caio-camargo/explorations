@@ -215,6 +215,18 @@ details.ms.of>summary{cursor:pointer;list-style:none}details.ms.of>summary::-web
 /* ---- mission control (flow session, Q241 R4; NOTES § v1.N): a control room, instrument panels (W14). A room: no 3D behind it.
    A wall (clocks, the big screen, the pads) over four consoles; CRT text in VT323 (OFL, bundled). */
 @font-face{font-family:'VT323';src:url(fonts/vt323.woff2) format('woff2');font-display:swap}
+/* (Q652, D52; ELEMENTS.md § 7.1) the two sans, bundled (OFL, fonts/): IBM Plex Sans on the paper places (one variable file,
+   weight 100-700, width 75-100 %; the design calls for 85 % at the narrowest), B612 on the lit panels (regular, bold).
+   Subset to Latin, Greek, punctuation, arrows and maths. Use them through --f-paper and --f-panel. Neither face has the
+   caution triangle, B612 has no prompt marker either, so both are drawn: <i class="g-tri"></i> (▲), <i class="g-pr"></i> (▸),
+   in the text's colour and size. */
+@font-face{font-family:'IBM Plex Sans';font-weight:100 700;font-stretch:75% 100%;src:url(fonts/ibm-plex-sans-var.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'B612';src:url(fonts/b612-regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'B612';font-weight:700;src:url(fonts/b612-bold.woff2) format('woff2');font-display:swap}
+:root{--f-paper:'IBM Plex Sans',system-ui,sans-serif;--f-panel:B612,'IBM Plex Sans',system-ui,sans-serif}
+.g-tri,.g-pr{display:inline-block;background:currentColor;font-style:normal;vertical-align:baseline}
+.g-tri{width:.82em;height:.72em;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.g-pr{width:.42em;height:.62em;margin:0 .12em;clip-path:polygon(0 0,100% 50%,0 100%)}
 #mc{position:fixed;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(200px,44vh) minmax(220px,1fr);gap:14px;padding:10px 18px 14px;overflow:auto;
   --crt:#ffb547;--dim:#b08a4a;--ok:#7dff9c;--warn:#ffd36a;--bad:#ff6a5a;--line:#6b5326;--acc:#ffb547;
   font:18px/1.1 VT323,ui-monospace,monospace;color:var(--crt);background:linear-gradient(180deg,#0d1218 0,#121820 52%,#0a0d11 53%,#151a20 100%)}

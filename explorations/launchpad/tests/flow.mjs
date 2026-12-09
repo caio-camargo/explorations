@@ -1690,3 +1690,19 @@
     sideOK && noseOK && lit === 'JQ' && cardOK,
     `side ${sideOK} (${Object.entries(K).map(([k, v]) => `${k} ${v.x},${v.y}${v.mark ? (v.dotm ? '⊙' : '⊗') : ''}`).join(' ')}) · nose-on ${noseOK} (${Object.entries(K2).map(([k, v]) => `${k} ${v.x},${v.y}${v.mark ? (v.dotm ? "⊙" : "⊗") : ""}`).join(" ")}) · lit "${lit}" · cards quiet "${quiet}", burn "${far}", near "${near}", 5 km "${tooFar}"`);
 }
+
+// flow-65. The two sans, bundled (flow, QUEUE Q652; D52; ELEMENTS.md § 7.1): IBM Plex Sans (one variable file) for the
+// paper places and B612 (regular, bold) for the lit panels, woff2 in fonts/ beside their licences, an @font-face each
+// beside VT323's, --f-paper and --f-panel to use them by, and the two glyphs neither face has drawn in CSS.
+{
+  const H = html.replace(/\r\n/g, '\n');
+  const files = ['ibm-plex-sans-var', 'b612-regular', 'b612-bold'].map(f => { try { return readFileSync(new URL(`./fonts/${f}.woff2`, import.meta.url)); } catch { return null; } });
+  const woff2 = files.every(b => b && b.length > 10000 && b.length < 200000 && b.toString('latin1', 0, 4) === 'wOF2');
+  const lic = ['OFL-ibmplexsans.txt', 'OFL-b612.txt'].every(f => { try { return /SIL OPEN FONT LICENSE/i.test(readFileSync(new URL(`./fonts/${f}`, import.meta.url), 'utf8')); } catch { return false; } });
+  const faces = /@font-face\{font-family:'IBM Plex Sans';font-weight:100 700;font-stretch:75% 100%;src:url\(fonts\/ibm-plex-sans-var\.woff2\)/.test(H)
+    && /@font-face\{font-family:'B612';src:url\(fonts\/b612-regular\.woff2\)/.test(H) && /@font-face\{font-family:'B612';font-weight:700;src:url\(fonts\/b612-bold\.woff2\)/.test(H);
+  const vars = /--f-paper:'IBM Plex Sans'/.test(H) && /--f-panel:B612/.test(H);
+  const glyphs = /\.g-tri\{[^}]*clip-path:polygon\(50% 0,100% 100%,0 100%\)/.test(H) && /\.g-pr\{[^}]*clip-path:polygon\(0 0,100% 50%,0 100%\)/.test(H);
+  check('flow-65: IBM Plex Sans and B612 are bundled (woff2 with their OFL licences), each has an @font-face, --f-paper and --f-panel name them, ▲ and ▸ are drawn (Q652)',
+    woff2 && lic && faces && vars && glyphs, `woff2 ${woff2} (${files.map(b => b ? (b.length / 1024).toFixed(0) + ' KB' : 'missing').join(', ')}) · licences ${lic} · @font-face ${faces} · vars ${vars} · glyphs ${glyphs}`);
+}
