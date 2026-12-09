@@ -9030,3 +9030,34 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   stops on the licence file: drop its copies and use `--f-panel` / the woff2 files.
 - Files: launchpad `fonts/` (5 new), `index.html`, `tests/flow.mjs`, `notes/flow.md`, `NOTES.md`, `sim/core.js`,
   `QUEUE.md` (Q652 ✓ v1.397); root `ACTIVE_WORK.md`, `SESSION_LOG.md`, `INDEX.md`.
+
+## 2026-12-09 — quick wins (Opus 5.5, worktree launchpad-quick): v1.398 Q524, v1.399 Q581; Q311 closed; Q590 and Q471 parked
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio): a quick-wins pass on Q285, Q278, Q298, Q469, Q288, Q308, Q598, Q456, Q189 + Q459 and Q421. All were
+  already done by the 2026-11-27 session (v1.382 to v1.391), so nothing was rebuilt. Caio then approved a new set, picked
+  from QUEUE: Q590, Q311, Q524, Q581, Q471.
+- **Q524 ✓ v1.398** (notes/vehicle.md): the builder's satellite forecast. The spare is now capped at the satellite's own
+  stage (the TV Satellite's procedure drops its transfer stage with 761 m/s in it). The tide's rate is now the mean of 8
+  starts (`slotMean`), because one 20-day sample ranges from 0.02 to 0.42 m/s a day at the stationary height. TV
+  Satellite: 1,825 m/s, 0.233 m/s a day, hold 7,826 d (was 1,850, 0.10, 18,208). Test vehicle-55. Two lines added under
+  *Proposed*.
+- **Q581 ✓ v1.399** (notes/space.md): `study_contact.mjs` works from any site and heading and takes `SHIP=`. It matches
+  the plan's table at the home pad to the second. A loss of link that starts in plasma now counts. Test space-43 (on the
+  slow list).
+- **Q311 ✓ closed**: not seen again in 426 CI runs since 2026-11-11 (R2's `freshSim()`).
+- **Q590 parked**: the Node version is not the cause. The rubble lane is chaotic: move the start 1e-12 m and the result
+  flips. Over 40 starts spread across 2 mm, about 60 % climb a boulder and 28 % (Tellus) to 53 % (Selene) fall. A fix
+  changes how the walker climbs, which is a feel call for the EVA lab.
+- **Q471 parked**: what a clean routine run should teach (certification, ignitions, how much) is a design call.
+  Dispatched runs measure no stress.
+- **Checked:** CI green on `6be18e1d`, `96c64d96` and `d5bc5b36`. Locally, smoke failed only on timing checks
+  (vehicle-53, 6b), which passed alone or on CI; the machine was shared with the flow session's runs.
+- **Merge notes:** the flow session took v1.397 (Q652) during this session, so Q524 moved to v1.398. QUEUE's
+  *Proposed* conflict was resolved by keeping both sides.
+- **Files:** launchpad `sim/vessel.js`, `sim/core.js`, `study_contact.mjs` (new), `shards.mjs`, `tests/vehicle.mjs`,
+  `tests/space.mjs`, `notes/vehicle.md`, `notes/space.md`, `NOTES.md`, `QUEUE.md`; root `INDEX.md`, `ACTIVE_WORK.md`,
+  `SESSION_LOG.md`.
+- **Next:** Q582 (contact slice 2) is unblocked now that Q581 is done. Q590 goes to the walker's owner with the EVA lab.
+  Q471 needs Caio's call.
+
