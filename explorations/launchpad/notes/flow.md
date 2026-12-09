@@ -2480,7 +2480,7 @@ ok/warn/bad colours inside them were not reworked: not in the mock-up).
   master's acknowledgement by a real click; a landing and a re-entry; the rover yard (next, as the row says); the eras
   (the paper map era only checked on the map); the other screens' look; a 4K screen; the iGPU (TESTING 438).
 
-## v1.401 — "This flight is for" (2026-12-09, flow session 2 (Opus 5.5), QUEUE Q549; § "Plan: the aim and the mission card", slice 3; closes Q513)
+## v1.402 — "This flight is for" (2026-12-09, flow session 2 (Opus 5.5), QUEUE Q549; § "Plan: the aim and the mission card", slice 3; closes Q513)
 
 The Assembly now says what the flight is for, instead of `flightAims()` picking it silently.
 - **The block** atop the Assembly's right column (`#aimWrap`, `aimHTML`, app/editor.js): one row per accepted contract,
@@ -2516,7 +2516,8 @@ The Assembly now says what the flight is for, instead of `flightAims()` picking 
   - Nothing ticked reads low orbit; a contract done since it was ticked drops off and is counted.
   - The keys are unchanged; the aim survives a JSON round trip; goals passed in explicitly add no job checks.
   - The page's wiring.
-  It was renumbered from flow-66, which v1.400 took (Q477).
+  It was renumbered from flow-66, which v1.400 took (Q477). The version was v1.401 until a merge: quick wins took
+  it for Q654.
 - **Seen** in headless Chrome on the GPU (`output/launchpad/flow/Q549/`):
   - `aim_0`: the block on the Satellite.
   - `aim_1`: the Δv, power and lifetime lines after unticking, now at 900 km.
