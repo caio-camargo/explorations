@@ -1,5 +1,5 @@
 // mockups/kit/assembly-data.mjs — the Assembly's real content for mockups/kit/assembly.html (design desk, D22).
-// Boots the game headless (apphost.mjs), sets a career by hand, loads two presets, and writes what the Assembly shows
+// Boots the game headless (apphost.mjs), sets a career by hand, loads six presets, and writes what the Assembly shows
 // today into assembly.html between its DATA markers. Nothing in the game reads this file.
 //   node mockups/kit/assembly-data.mjs            (from explorations/launchpad; rewrites assembly.html's data block)
 //   node mockups/kit/assembly-data.mjs --print    (prints the JSON instead)
@@ -20,7 +20,7 @@ const CAREERS = {
   loads: { label: 'After the structural test', done: ['weather', 'loads'], last: 'loads' },
   beeper: { label: 'After the beeper', done: ['weather', 'air', 'loads', 'range', 'hop', 'beeper'], last: 'beeper' },
   all: { label: 'Everything open', done: null, last: null } };
-const DESIGNS = ['Orbiter', 'Satellite'], SEL = 'dec';
+const DESIGNS = ['Orbiter', 'Satellite', 'Sounding', 'TV Satellite', 'Crossfeed', 'Crewed Lunar'], SEL = 'dec';
 
 const D = { made: new Date().toISOString().slice(0, 10), cat: CAT, parts: {}, order: [], careers: {}, missions: {} };
 for (const m of J('MISSIONS.map(m=>({id:m.id,name:m.name}))')) D.missions[m.id] = m.name;
