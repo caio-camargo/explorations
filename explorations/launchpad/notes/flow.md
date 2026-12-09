@@ -1,5 +1,5 @@
 # Launchpad notes — Flow
-**Version**: 1.0.31 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-11-13
+**Version**: 1.0.32 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -2415,3 +2415,67 @@ Before Q477: the panel's engraved labels are B612.
 - **Seen:** headless Chrome on the page: all three faces load (`document.fonts.check`), and *Propellant sphere 0.4 m*
   at 13 px measures 140.2 px in Plex and 150.5 in B612, as § 7.1's 140 and 151; a still of a line in each face with
   the drawn glyphs looked right.
+
+## v1.400 — the flight HUD as the instrument panel (2026-12-09, flow (Opus 5.5), QUEUE Q477 = Q53 slice 1; ELEMENTS.md § 6.1; D51, D53, D55)
+
+Built to `mockups/kit/flight.html` round 2 with Caio's picks of 2026-11-25 (D55): amber phosphor, pointer gauges, legend
+keys. Engraved B612 for the system's words (labels, headings, key legends: the face Q652 bundled),
+lit VT323 figures on glass for the data. The tokens and every rule are one block at the end of index.html's style
+(`#hud,#roll{--ph…}`), shared by the flight HUD and the Rollout.
+
+- **The layout (read 1, read 2, as § 6.1).** Top left: the *Clock* bezel (T+ as `m:ss`, `fmtC` in app/render.js) and
+  **Readout +**. Top right: the bar (warp, Map, menu) on a bezel. Bottom centre: **one low bezel** (`#navwrap`): the SAS
+  keys, speed (30 px) with the **Surface / Orbit** keys under it (the navball's frame, the one in use lit; a click holds
+  one, the held one again goes back to auto: `navRefSet`), Mach in the air or the throttle out of it, the vertical
+  throttle gauge, the navball (164 px, rising above the bezel, its heading tab over it), the altitude (the radar's low
+  and falling) with Climb and Ap under it, or Ap and Pe once the orbit clears the air; along the bottom the **lamp
+  strip**. Bottom left: **Stages**. Bottom right: the **phase card**. The cards' column stays on the right, under the
+  bar, and now stops above the phase card (`cardsLayout`).
+- **Stages** (`stageBoxes(s)`, pure, and `renderStages`, app/editor.js): one box of glass a stage, stacked as the rocket
+  is. The stage flying (started by the last event): its engines, TWR, a pointer gauge of the tanks its engines draw on,
+  Δv at this air's exhaust speed, the time left at this throttle (or the full burn at zero). A stage waiting: its events
+  as tokens, then Δv, burn time and TWR **in vacuum** (`twrVac`: the plan's TWR is at sea level); the next carries the
+  Space key; past the next three only the tokens. A spent stage still attached (Q538) lights the box's *decouple* token
+  and says why. Replaces the old list, the per-segment fuel bars and the Δv card.
+- **The lamps** (`lampsNow`, app/cockpit.js): Master, Heat, Structure, **Path**, Link, Power, Fuel. Amber will need
+  action, red is act now (white-framed). Heat amber from 80 % of the hottest part's limit, red from 90 %; Structure
+  amber from 80 % of the joint's rating, red over it; Path amber when the climb goes flat too low (Q483), red when the
+  impact point is over a town; Link amber without a station in view (on Tellus); Power amber under 20 % and draining,
+  red flat; Fuel amber for a spent stage still attached. **The master** takes the worst colour, blinks when a lamp
+  lights, and stops when pressed (it is the one lamp with a raised edge). The old MASTER CAUTION line (`#mcau`,
+  `cautions()`) and the H/L bars by the ball (`#hlg`) are gone.
+- **The phase card** (`phaseCard`, pure on S): *Ascent* (q, Structure against its tick, and once the climb is done the
+  burn to orbit), *Burn* (Δv to go, ignition in, burn time: the node's, or the circularization's from `turnGuide`, with
+  the one prompt), *Descent* (impact in, the speed, who brings it back as the prompt). **A lit lamp always has a row of
+  the same name**, its fix under it in the readout's colour (UI.md rule 14); quiet with a lamp lit the card is *Caution*
+  with those rows alone; quiet and dark, no card. The Ascent, Descent and Δv cards left `HUD_CARDS`; `CP_CARDS` is
+  Mission, Target, Approach.
+- **Readout +** (app/hud.js `readPlus`, remembered per browser): the old core (`#info`: the situation and link, Ap and Pe
+  with their times, Δv in all and TWR, and in the air M, AoA and q) and **the gauges** (aerofx's tape, air, q dial, heat:
+  `#gslot`, drawn on the overlay canvas, so just under the bezel: Stages can cover its foot), in and under the Clock's bezel. The setting *flight gauges* now means "under Readout +".
+- **A narrow window** (`panelLayout`, app/state.js): under 1240 px the readout columns narrow (150 → 128 px); where
+  Stages or the phase card would still meet the main bezel (under about 1195 px), it stands on the main bezel's level.
+- **The Rollout** (app/rollout.js, `#roll`): the same panel. Each check carries its **station** (Budget, Parts, Site,
+  Downrange, Weather, Liftoff, Air, Joints, Safety, Recovery, Flight, Crew, Inbox) and shows as a lamp, GO, HOLD or
+  NO-GO, with its reason on glass (hover a HOLD or NO-GO for the why-card, Q391). Weather says GO when clear. *This
+  launch* as engraved labels and glass figures; **LAUNCH** in the power's colour (`powerInk`: a hue near red or amber is
+  darkened and greyed, ELEMENTS § 4), dark while a lamp is NO-GO.
+
+**Decided here, for Caio to overrule.** A sixth tile, **PATH** (the mock-up had five: the flat-turn and range-safety
+cautions had no tile, and every caution needs one). The thresholds above. Readout + keeps the gauges. The site picker
+is the old one restyled (the mock-up's ◀ site ▶ with three figures, and the details "left for hover or a site sheet",
+are a call for Caio and economy, whose overflight button lives there). The cards keep their content (sentences and the
+ok/warn/bad colours inside them were not reworked: not in the mock-up).
+
+- **Tests:** flow-66 (new): the phase card on stubs (the climb, a lamp's row with its fix, a burn to a node, a quiet
+  lamp alone, none when dark) and the layout rule. flow-24 checks the lamps' levels and fixes in place of the master
+  caution's words; flow-29 the lamp strip and the master's blink; flow-40 the stage boxes (Δv at this air for the stage
+  flying, vacuum for the rest, the burn to orbit wired to the phase card); flow-7, -12, -35, -41, -44, -49 read the new
+  markup. Robot rows *cockpit*, *gauges* and *terms* follow the lamps and `#altRows`. test.mjs exposes `groupFuel`,
+  `engineMdot`.
+- **Seen:** stills beside the mock-up's (climb, caution, warning, orbit burn, Rollout go and no-go), at 1280 × 742;
+  1200 and 1100 px wide; the map; Crewed Lunar's six events; the pad; Readout + in the climb
+  (`output/launchpad/flow/Q477/`).
+- **Not checked:** in play at speed (the phase card redraws its HTML each frame; a hover term in it may flicker); the
+  master's acknowledgement by a real click; a landing and a re-entry; the rover yard (next, as the row says); the eras
+  (the paper map era only checked on the map); the other screens' look; a 4K screen; the iGPU (TESTING 438).

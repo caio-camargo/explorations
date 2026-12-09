@@ -9074,3 +9074,36 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (0.1.18, § 6.3 round 5), `mockups/README.md`
   (0.1.47); root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills in `output/launchpad/mockups/kit/` (`program-industry*.png`).
 - **Next:** Company, the last tab, on Caio's go. The claim stays open.
+
+## 2026-12-09 — design desk (Fable 5.2): the Program as documents, round 6 (Company, build lines)
+
+- **Caio on round 5's questions: "defaults ok, go on".** One line per part goes to the game's Industry tab whatever
+  the dress; Company next; the Program written up as build lines.
+- **Company drawn** in `mockups/kit/office.html` (`?tab=company`): the agency as three boxes, the astronauts as a
+  training record (an X where a qualification is held, a *Send* box for the geology course), *Reset program* in its
+  own strip. **The bureau busy** on Industry (`&busy=1`): the order placed is a typed X, the other boxes are gone;
+  the days left are an example. All six tabs are now drawn and fit at 1258 x 644.
+- **Eight lines under launchpad QUEUE *Proposed*** (the desk, the document kit, five sheets, the states never
+  drawn). QUEUE is outside the brief's three files; Caio agreed to it this round. The 2026-11-19 line on the
+  Program and the Debrief is left as it was; the first new line says it replaces it.
+- **For the orchestrator:** Caio accepted each round's picks but has not said "build it". The Industry line does not
+  depend on the paper look.
+- **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (§ 6.3 round 6), `mockups/README.md`, `QUEUE.md`;
+  root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills `program-company*.png`, `program-industry-busy.png`.
+- **Next:** Caio's call on what the desk does next. The claim stays open.
+
+## 2026-12-09 — design desk (Fable 5.2): the Program as documents, round 7 (day 1, the letters)
+
+- **Caio on round 6's questions: "defaults ok".** The Industry line is ready to build now; the rest of the Program
+  is ready once a day-1 program is drawn; the desk draws day 1, then the letters.
+- **Day 1 drawn** in `mockups/kit/office.html` (`?day=1`), read from the game at v1.399 through `apphost.mjs`
+  (`ttlFound()` on empty storage): all six sheets and the desk. Two folders (mission control hidden, as in the
+  game), an empty tab as its blank form, a tense power, imports, a works the funds do not cover, a production line,
+  parts not open yet as one line.
+- **A letter in the tray opens** by changing places with the open one; all seven letters of the two saves fit.
+- **QUEUE:** the desk line now says ready to build; the Industry line says ready now; the last line lists what is
+  still not drawn.
+- **Not checked:** the day-1 stills in grey, most letter stills by eye, more than five letters, Take.
+- **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (§ 6.3 round 7), `mockups/README.md`, `QUEUE.md`;
+  root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills `day1-*.png`, `letter-*.png`.
+- **Next:** Caio's call. The claim stays open.
