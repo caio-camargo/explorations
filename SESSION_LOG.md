@@ -8978,7 +8978,10 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   and contracts; a colour-blind simulation; the Assembly as real documents (D54).
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
   `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
-- **Next.** Caio's three picks; then the orchestrator ranks the seven lines under QUEUE *Proposed*.
+- **After the picks** (Caio: "go"): D61 folded into ELEMENTS.md (§ 3: a fold and a new mark, 29 roles; § 4; § 5: the
+  Form heading is capitals over a rule; § 8) and `mockups/kit/index.html` (the heading; both roles on the role sheet;
+  stills `form-rule*.png`). Not changed: `office.html` and `debrief-ab.html`, the other desk session's.
+- **Next.** The orchestrator ranks the six build lines under QUEUE *Proposed*.
 
 ## 2026-12-09 — design desk (Fable 5.2, main clone): the Program's Fleet tab as documents; two contracts in hand (ELEMENTS.md 0.1.15)
 
@@ -9107,3 +9110,41 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (§ 6.3 round 7), `mockups/README.md`, `QUEUE.md`;
   root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills `day1-*.png`, `letter-*.png`.
 - **Next:** Caio's call. The claim stays open.
+
+## 2026-12-09 — design desk (Fable 5.2): the Program as documents, round 8 (Take) and closing
+
+- **Caio on round 7's questions: "defaults ok".** Parts not open yet are one line; draw Take; close after it.
+- **Take and Pass drawn** in `mockups/kit/office.html`: a taken letter is clipped into the first free slot on
+  Contracts with the ACCEPTED stamp, the next letter opens, the counts move, the diary gains "One day left" and the
+  memo names the contract due soonest (read from the game with `acceptOffer` on day 1). Pass only removes the
+  letter. Every state fits at 1258 x 644.
+- **The session, in one place.** D59 (folders for the ways out, tick boxes inside a document). The Program as real
+  documents in `office.html`, ELEMENTS.md § 6.3 rounds 1 to 8: the desk, Missions, Contracts, Fleet, World, Industry
+  and Company on the First station start; the same on a program's first day; the bureau busy; letters opening;
+  Take and Pass. Eight build lines under launchpad QUEUE *Proposed*; Caio: the Program is ready to build, the
+  Industry line (one row per part) now.
+- **Never drawn:** a second sheet, a test stand built, the later eras, a window narrower than 1258 px, Withdraw,
+  Take with both slots full, a tray of more than five letters. Hover texts were never checked.
+- **Left for others:** `check_docs.mjs` fails on ten "waits on" lines in QUEUE (other sessions' rows, all ✓).
+  `check_numbers.mjs` does not watch DECISIONS' D-numbers, which is how D56 was taken twice on 2026-12-09.
+- **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `mockups/README.md`, `QUEUE.md`; root
+  `ACTIVE_WORK.md` (claim cleared), `SESSION_LOG.md`. No file created, renamed or deleted, so `INDEX.md` is
+  unchanged. Stills in `output/launchpad/mockups/kit/` (`program-*`, `day1-*`, `letter-*`, `take-*`).
+- **Next:** the orchestrator ranks the eight lines; flow builds the document kit first, then the desk.
+
+## 2026-12-09 — design desk, the Assembly, round 2 (Fable 5.2, worktree launchpad-d22): the picked tabs on harder designs
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio: "go on", after D60 and D61). Read as: check what § 6.4 listed as not checked.
+- **Done.** `mockups/kit/assembly.html` and its data on six presets (the Sounding, TV Satellite, Crossfeed, Crewed
+  Lunar added), red-green colour-blind checks, four window sizes; ELEMENTS.md § 6.4 "Round 2". Stills
+  `output/launchpad/mockups/kit/assembly-*.png` (38, now 1258 × 810); round 1's archived beside them.
+- **Found.** Shut, the Checks overflowed on a design in trouble; three rules make all 18 cases fit. A stage can start
+  at a booster drop (round 1 lost two of Crossfeed's four). Red-green blind the stamps are one colour: a glyph on
+  PROBABLY and NO-GO. A rocket no mission asks to reach orbit has no honest Δv verdict (Q345).
+- **Decided here, for Caio to overrule:** the three rules; NOT ASKED. **Open, Caio's:** the glyph on the stamps.
+- **Not checked.** In play; five stages or many action groups; blue-yellow colour blindness; whether the game runs
+  at 1024 wide.
+- **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs`, `ELEMENTS.md`,
+  `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio's pick on the stamps; the orchestrator ranks the lines under QUEUE *Proposed*.
