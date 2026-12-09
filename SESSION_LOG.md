@@ -9131,3 +9131,20 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   `ACTIVE_WORK.md` (claim cleared), `SESSION_LOG.md`. No file created, renamed or deleted, so `INDEX.md` is
   unchanged. Stills in `output/launchpad/mockups/kit/` (`program-*`, `day1-*`, `letter-*`, `take-*`).
 - **Next:** the orchestrator ranks the eight lines; flow builds the document kit first, then the desk.
+
+## 2026-12-09 — design desk, the Assembly, round 2 (Fable 5.2, worktree launchpad-d22): the picked tabs on harder designs
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio: "go on", after D60 and D61). Read as: check what § 6.4 listed as not checked.
+- **Done.** `mockups/kit/assembly.html` and its data on six presets (the Sounding, TV Satellite, Crossfeed, Crewed
+  Lunar added), red-green colour-blind checks, four window sizes; ELEMENTS.md § 6.4 "Round 2". Stills
+  `output/launchpad/mockups/kit/assembly-*.png` (38, now 1258 × 810); round 1's archived beside them.
+- **Found.** Shut, the Checks overflowed on a design in trouble; three rules make all 18 cases fit. A stage can start
+  at a booster drop (round 1 lost two of Crossfeed's four). Red-green blind the stamps are one colour: a glyph on
+  PROBABLY and NO-GO. A rocket no mission asks to reach orbit has no honest Δv verdict (Q345).
+- **Decided here, for Caio to overrule:** the three rules; NOT ASKED. **Open, Caio's:** the glyph on the stamps.
+- **Not checked.** In play; five stages or many action groups; blue-yellow colour blindness; whether the game runs
+  at 1024 wide.
+- **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs`, `ELEMENTS.md`,
+  `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio's pick on the stamps; the orchestrator ranks the lines under QUEUE *Proposed*.
