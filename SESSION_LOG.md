@@ -8973,7 +8973,7 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   (26 of 81 read, 30 need a mark, 25 need their mesh).
 - **Decided here, for Caio to overrule:** NEW in outline; seen is a second's hover or a pick-up; pictures stepped, in
   line art; a fold is a line; one number format; the verdict words are my reading of today's colours.
-- **Picked (D60, Caio):** the tabs. **Open, Caio's:** which categories start open; headings as a rule or a bar.
+- **Picked (D60, Caio):** the tabs. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are a rule; the desk's other defaults stand.
 - **Not checked.** Anything in play; another window size; boosters or five stages; the payload bench; NEW on missions
   and contracts; a colour-blind simulation; the Assembly as real documents (D54).
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
@@ -9061,3 +9061,16 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Next:** Q582 (contact slice 2) is unblocked now that Q581 is done. Q590 goes to the walker's owner with the EVA lab.
   Q471 needs Caio's call.
 
+
+## 2026-12-09 — design desk (Fable 5.2): the Program as documents, round 5 (Industry)
+
+- **Caio on round 4's questions: "defaults ok".** A record with a caution opens by itself; Industry next;
+  `mockups/README.md` may be updated.
+- **Industry drawn** in `mockups/kit/office.html` (`?tab=industry`), on the First station start's numbers: one line
+  per part (know-how as eight boxes, the order's cost once, three tick boxes), a hatched cell where an order does
+  not apply, the test stand as a row with the four facilities, computing and what we know as one band of boxes.
+  The sheet fits at 1258 x 644 with 20 px spare.
+- **Not checked:** the bureau busy, a test stand built, imports, Production, Company, a day-1 program, hover texts.
+- **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (0.1.18, § 6.3 round 5), `mockups/README.md`
+  (0.1.47); root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills in `output/launchpad/mockups/kit/` (`program-industry*.png`).
+- **Next:** Company, the last tab, on Caio's go. The claim stays open.

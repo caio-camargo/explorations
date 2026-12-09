@@ -1,5 +1,5 @@
 # Launchpad — mock-ups
-**Version**: 0.1.46 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
+**Version**: 0.1.48 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
 
@@ -34,7 +34,7 @@ weighed (the first of each is the desk's pick), three careers, two designs, and 
 headless and rewrites it; run it again after parts or the pane's numbers change. Stills `assembly-*.png`
 (`assembly-tabs.png` the pick; `-nogo` the Satellite in trouble; `-squint`, `-grey`; `assembly-folds.png`,
 `assembly-marks.png`, `assembly-pictures.png`, `assembly-sheet-long.png` compare the options).
-**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. _Open: which categories start open (my pick: none, new rows showing); headings as a rule or a bar (my pick: the rule)._
+**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are capitals over a rule; the page's other defaults stand.
 
 **`kit/flight.html`** (2026-11-19, for Q477; ELEMENTS.md § 6.1): the flight HUD as the instrument panel on the same
 roles, over the game's own climb and orbit. Bar: *State* (Climb all quiet, Caution, Warning, Orbit burn), *Phosphor*
@@ -49,6 +49,12 @@ key shows it is on (my pick: Legend)._
 Form dress, with the game's own content; *Checks* (Squint, Grey, Today). Stills `office-*.png`.
 **Pick (Caio 2026-11-19), on `office.html`:** "the readability is better, but I don't love the design--it feels
 paper-themed, but not like paper at all". Not the office's look. _Open: the Rollout's poll._
+
+**`kit/office.html` since 2026-12-09** (ELEMENTS.md § 6.3, D54, D59): it opens on the **Program as real documents**,
+on the First station start's numbers. An in-tray of offers, three folders for the ways out, the calendar, the
+balance, the diary and a memo; the centre sheet has six index tabs, of which Missions, Contracts, Fleet, World and
+Industry are drawn. The Form dress above is kept in the bar as *Before (turned down)*. URL: `?tab=missions|contracts|
+fleet|world|industry`, `&hand=2`, `&open=1,2`, `&sites=1`, `&squint=1`, `&grey=1`, `&even=1`. Stills `program-*.png`.
 
 **`kit/debrief-ab.html`** (2026-11-19; ELEMENTS.md § 6.3): the same Debrief two ways (keys 1, 2). **A** real
 documents on the desk (a boxed report form, a ledger sheet, a carbon-copy annex, a routing slip for the commands).
