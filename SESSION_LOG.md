@@ -8941,3 +8941,19 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   Contracts).
 - Files: launchpad `mockups/kit/office.html`, `mockups/kit/debrief-ab.html` (a link), `ELEMENTS.md`; root
   `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `debrief-docs.png`.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): D56, folders; the Program's Contracts tab as documents (ELEMENTS.md 0.1.13)
+
+- **Asked:** Caio, on round 1: "defaults ok, contracts next ok".
+- **Done:** D56 in DECISIONS.md (a command that leaves the screen is a folder). In `mockups/kit/office.html`: what
+  a mission opens moved to hover and the briefs set at 12 px; the Contracts tab as a register with the contract in
+  hand clipped into its slot, Withdraw as a box on the contract, the clients' standing, the race. The tabs switch
+  (`?tab=contracts`). ELEMENTS.md § 6.3 has it.
+- **Checked:** `CHECK()` at 1258 x 644 on both tabs (41 and 57 px spare); the Contracts still, its squint, and the
+  Missions even-type still looked at.
+- **Not checked:** two contracts in hand (would not fit as drawn); the hover text by eye; the other four tabs; a
+  day-1 program. `node check_docs.mjs` still fails on QUEUE.md's 9 "after" lines, not this session's.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
+- **Waiting on Caio:** the next tab (the desk's pick: Fleet); a second contract: smaller or a second sheet.
+- Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `DECISIONS.md`; root `ACTIVE_WORK.md`,
+  `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `program-contracts*.png`.

@@ -1,7 +1,7 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.12 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.13 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
-follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, and the Program is mocked as documents (round 1, 2026-12-09): § 6.3.
+follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions and Contracts, 2026-12-09): § 6.3.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
 but not definitively... first doing some research on design principles and semiotics of text elements, like what
 should be similar and what different, how to establish similarity and difference and hierarchy." This is the layer
@@ -344,9 +344,8 @@ the lightest thing on the desk, and they are the only things that act. Two heavi
 Both name the place as well as the act, which the slip did not. Not checked: neither in grey or squint by eye;
 more than three commands; the Program, where commands are many and sit inside documents.
 
-**The commands, taken as folders (2026-12-09).** Asked again for slip, folders or call box with folders as the
-desk's pick, Caio answered "go" to the round. That is read as folders, not as his words for them: the Program below
-is built on folders, and the pick stays open in § 8 until he says it.
+**D56 (Caio, 2026-12-09): folders.** Asked for slip, folders or call box with folders as the desk's pick, he
+answered "go", and on round 1 of the Program, built on them, "defaults ok".
 
 **The Program as documents, round 1 (2026-12-09).** `mockups/kit/office.html` opens on it (`?view=docs`; the
 Form-dress Program and Debrief stay in the file as *Before*). Content is the game's own at v1.396, the "First station
@@ -386,8 +385,29 @@ up" start (`starts/station.js`: Year 2, day 72, funds 511M, 11 flights), read fr
   and the desk half empty; the eras; a window other than 1258 x 644; the stills were software-rendered; the
   nameplate, calendar and tray are new hardware nobody has asked for.
 
-**Open:** folders, said by Caio; whether the Program's table reads well enough at this size; the next tab to draw
-(the desk's pick: Contracts, where commands sit inside documents); what else would make the documents real.
+**Round 2 (2026-12-09; Caio on round 1: "defaults ok, contracts next ok").**
+- **Missions:** what a mission opens moved to hover (a dotted line under its name says there is more); the briefs
+  are typed at 12 px, were 11. The sheet has 41 px to spare, was 14.
+- **Contracts** (`?tab=contracts`, or click the tab or the memo; still `program-contracts.png`, `-even`, `-grey`,
+  `-squint`): the game's tab holds the contracts in hand, the clients' standing and the race; offers are the
+  tray's. Here it is a *Register of contracts* (form PD-5):
+  - a row of boxes: in hand 1 of 2, offers waiting, the economy, the date;
+  - **the contract in hand is its own document clipped into slot 1**, on the client's stock: client, name, pay,
+    terms, days left, a purple ACCEPTED stamp, and its command, a **Withdraw** box in its foot with what it costs
+    printed beside it. Slot 2 is a dashed outline that says how to fill it;
+  - the clients' standing as five boxes of one figure; the race as a two-column table.
+- **Commands inside documents, as built:** a box to tick, printed in the form's ink, in the foot of the document
+  it acts on, with the consequence printed beside it when there is one. Three places use it (the letter's Take
+  and Pass, the diary's Wait, the contract's Withdraw).
+- **Seen on the stills:** in squint the contract and its stamp are the sheet's figure, and the Withdraw box all
+  but vanishes, which suits a command nobody should hit by reflex. The race's "second, after Asaro" has no colour
+  and no flag (today: amber and a flag); the standing has no trend.
+- **Not checked:** two contracts in hand (the second would push the race off the sheet: about 200 px each against
+  57 px spare, so a full register needs smaller contracts or a second sheet); an overdue or failed contract; the
+  hover text by eye; Fleet, World, Industry, Company; a day-1 program; the eras.
+
+**Open:** the next tab (the desk's pick: Fleet, the longest list); whether a second contract shrinks both or
+turns the page; what else would make the documents real.
 
 ## 7. If this is adopted: the order
 
@@ -441,8 +461,8 @@ Plex if the missing arrow or the thinner small labels bother Caio on the stills 
 
 ## 8. Decided, and open
 
-**Open (2026-12-09): the Debrief's commands.** Folders are the working choice (§ 6.3: Caio said "go" to a round that
-recommended them, not "folders"); the Program is mocked on them. A line in DECISIONS.md waits for his word.
+**D56 (Caio, 2026-12-09): the commands that leave a screen are folders.** "go", then "defaults ok" on the Program
+built on them (§ 6.3). A command that acts inside a document is a box to tick on it.
 
 **D55 (Caio, 2026-11-25):** on the flight HUD's round 2, the recommendations: amber phosphor, pointer gauges, legend
 keys, and the gauge as a role (§ 3). Q477 builds it.

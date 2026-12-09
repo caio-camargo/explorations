@@ -7,7 +7,7 @@
 <!-- A static mock-up (ELEMENTS.md § 6.2). Never loaded by the game. The Program and the Debrief in the Form dress
      (D50): printed = the system (IBM Plex Sans, D52), typed = the data (Courier Prime). Content is the game's own at
      v1.370 (a new program on day 1; the debrief of a flight ended at 10 km). "Today" is the game's screen.
-     URL: ?view=docs|program|debrief &squint=1 &grey=1 &today=1 &even=1
+     URL: ?view=docs|program|debrief &tab=missions|contracts &squint=1 &grey=1 &today=1 &even=1
      2026-12-09: view=docs (the default) is the Program as real documents (D54, ELEMENTS.md § 6.3), in the Debrief's
      language (debrief-ab.html A, commands as folders). Its content is the game's own at v1.396, the "First station up"
      start (starts/station.js: Year 2, day 72, funds 511M), read from the page run headless (apphost.mjs).
@@ -32,6 +32,7 @@ body.squint #stage{filter:blur(4px)}body.grey #stage{filter:grayscale(1)}body.sq
 body.today[data-view=program] #tp,body.today[data-view=debrief] #td{display:block}
 [data-view=program] .deb,[data-view=debrief] .prog,[data-view=docs] .deb,[data-view=docs] .prog{display:none}
 .D{display:none}[data-view=docs] .D{display:block}
+.D[data-tab=missions] .plan[data-tab=contracts],.D[data-tab=contracts] .plan[data-tab=missions]{display:none}
 
 /* ---------- the Form dress: tokens (as mockups/kit/index.html) ---------- */
 #stage{--power:#2b5ea8;--f-say:'Courier Prime',Courier,monospace;--f-print:'IBM Plex Sans','Arial Narrow',sans-serif;--s0:11px;--s1:12.5px;--s2:16.5px;
@@ -127,7 +128,8 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 .D .pr.hd>span{padding:2px 5px}.D .pr.hd .cap{margin:0}
 .D .pr.ch{background:rgba(31,74,92,.11)}.D .pr.ch>span{padding-top:3px}
 .D .pr .q{font-size:11px;color:#3b3a40;margin-left:6px}
-.D .pr .sub{display:block;font-size:11px;line-height:1.24;color:#33323a}
+.D .pr .sub{display:block;font-size:12px;line-height:1.25;color:#33323a}
+.D .hov{border-bottom:1.5px dotted #1f4a5c;cursor:help}
 .D .pr .aft{font-size:11px;margin-left:8px}
 .D .pr.lk,.D .pr.dn,.D .pr.lk .sub{color:var(--dim)}
 .D .fin{font:400 11px/1 'IBM Plex Sans',sans-serif;color:var(--pr);margin-left:3px}
@@ -178,6 +180,27 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 .D .fo:hover{filter:brightness(1.07)}.D .fo:active{transform:translateY(2px)}
 .D .fo.usual{background:linear-gradient(#3468b4,var(--power));color:#fff;box-shadow:inset 0 1px 0 #6f97d2,inset 0 -1px 0 #163a70,0 3px 0 -1px #2a5599,0 5px 0 -2px #1c4078,2px 9px 9px rgba(0,0,0,.42)}
 .D .fo.usual .tab{background:#3468b4;box-shadow:inset 0 1px 0 #6f97d2}
+/* the Contracts divider: a register, with the contract in hand clipped to it. Its command (Withdraw) is a box on the contract */
+.D .boxes{display:grid;grid-template-columns:repeat(12,1fr);border-left:1px solid var(--pr)}
+.D .bx{border-right:1px solid var(--pr);border-bottom:1px solid var(--pr);padding:3px 6px 3px;min-height:36px;position:relative}
+.D .bx>.ty{font-size:14px}.D .bx.st>.ty{font-size:21px;line-height:1.15}
+.D .band{font:600 9.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--pr);background:rgba(31,74,92,.11);border:1px solid var(--pr);border-top:0;padding:5px 6px 4px;display:flex;justify-content:space-between}
+.D .band span+span{font-weight:400;letter-spacing:.06em}
+.D .slot{border:1px solid var(--pr);border-top:0;position:relative}
+.D .slot.free{height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;color:var(--pr);font:400 11.5px/1.3 'IBM Plex Sans',sans-serif}
+.D .slot.free::before{content:"";position:absolute;inset:6px;border:1.5px dashed #1f4a5c77}
+.D .slot .sn{position:absolute;left:5px;top:4px}
+.D .plan .ctr{position:relative;margin:9px 14px 12px 34px;padding:9px 14px 0 16px;height:186px;transform:rotate(.7deg);--stock:#e3e6e4}
+.D .ctr h2{font:400 18px/1.15 'Special Elite',monospace;margin:1px 0 3px}
+.D .ctr .fee{position:absolute;right:14px;top:8px;text-align:right}.D .ctr .fee .ty{font-size:22px;line-height:1.1}
+.D .ctr .terms{font-size:12.5px;line-height:1.32;max-width:330px}
+.D .ctr .due{position:absolute;left:16px;bottom:38px}.D .ctr .due .ty{font-size:15px}
+.D .ctr .reply{position:absolute;left:16px;right:14px;bottom:7px;border-top:1.5px solid var(--pr);padding-top:3px;display:flex;align-items:center;gap:8px;font:400 11px/1.3 'IBM Plex Sans',sans-serif;color:var(--pr)}
+.D .stampK{position:absolute;right:20px;bottom:46px;font:400 17px/1.1 'Bebas Neue',sans-serif;letter-spacing:.16em;color:#4a3f8f;border:2.5px solid #4a3f8f;padding:5px 11px 2px;text-align:center;transform:rotate(-5deg);opacity:.74;mix-blend-mode:multiply;filter:url(#roughD)}
+.D .stampK small{display:block;font-size:11px;letter-spacing:.12em;border-top:1.5px solid;margin-top:1px;padding-top:2px}
+.D .clipm{position:absolute;left:-30px;top:26px;width:46px;height:18px;transform:rotate(-4deg);filter:drop-shadow(1px 1px 1px rgba(0,0,0,.5));overflow:visible}
+.D .rc{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--pr);border-top:0}.D .rc>span{padding:3px 6px 1px;line-height:1.3}.D .rc>span+span{border-left:1px solid var(--pr)}
+.D .rc.hd .cap{margin:0}
 </style>
 </head>
 <body data-view="docs">
@@ -187,6 +210,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
   <b>Before (turned down)</b><button data-view="program">Program</button><button data-view="debrief">Debrief</button>
   <b>Checks</b><button data-cls="squint">Squint</button><button data-cls="grey">Grey</button><button data-cls="even" title="documents only: the typed letters set evenly, to weigh the look against the reading">Even type</button><button data-cls="today" title="the two before views only: the game's own screen at v1.370, same content">Today</button>
 </div>
+<svg width="0" height="0" style="position:absolute"><filter id="roughD"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="8" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.2" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="2" result="g"/><feColorMatrix in="g" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 1.3" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
 <div id="stage">
   <img class="today" id="tp" src="today-program.jpg" alt=""><img class="today" id="td" src="today-debrief.jpg" alt="">
 
@@ -270,7 +294,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
   </section>
 
   <!-- ================= the Program as real documents (D54; the game's content at v1.396, the "First station up" start) ================= -->
-  <div class="D">
+  <div class="D" data-tab="missions">
     <div class="blot"></div>
 
     <!-- the in-tray: five offers. Four show their heads; the top one is open -->
@@ -298,15 +322,15 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </div>
 
     <!-- the open divider: the program of flights -->
-    <section class="doc plan grain">
-      <nav class="tabs2"><button class="tb on">Missions</button><button class="tb">Contracts<small>1/2</small></button><button class="tb">Fleet</button><button class="tb">World</button><button class="tb">Industry</button><button class="tb">Company</button></nav>
+    <section class="doc plan grain" data-tab="missions">
+      <nav class="tabs2"><button class="tb on" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>1/2</small></button><button class="tb">Fleet</button><button class="tb">World</button><button class="tb">Industry</button><button class="tb">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Program of flights</h1><small>Dunnzar Space Agency<br>Form PD-2 &middot; sheet 1 of 1</small></div>
       <div class="pr hd"><span><span class="cap">No.</span></span><span><span class="cap">Mission and object</span></span><span><span class="cap">Pays, M</span></span><span><span class="cap">Status</span></span></div>
       <div class="pr ch dn"><span><span class="ty">1</span></span><span><span class="ty">Sounding rockets</span><i class="tk" style="margin-left:9px"></i></span><span></span><span><span class="ty">5 of 5</span></span></div>
       <div class="pr ch"><span><span class="ty">2</span></span><span><span class="ty">Once around</span><span class="q"><span class="ty">Can we stay up?</span></span></span><span></span><span><span class="ty">2 of 4</span></span></div>
       <div class="pr dn"><span><i class="tk"></i></span><span><span class="ty">The beeper</span><i class="fin">&#9670;</i> &middot; <span class="ty">Passenger: one orbit</span></span><span></span><span><span class="ty">flown</span></span></div>
-      <div class="pr"><span><span class="ty">2.3</span></span><span><span class="ty">Heavy lift I</span><span class="sub"><span class="ty bl">Half a tonne of mass simulators in a stable orbit.</span></span><span class="sub"><span class="ty bl">Opens Heavy lift II, 2 kinds of contract (heavy lift to orbit, classified payloads), the Condor heavy.</span></span></span><span><span class="ty">40</span></span><span><span class="ty">OPEN</span></span></div>
+      <div class="pr"><span><span class="ty">2.3</span></span><span><span class="ty hov" title="Opens Heavy lift II, 2 kinds of contract (heavy lift to orbit, classified payloads), the Condor heavy.">Heavy lift I</span><span class="sub"><span class="ty bl">Half a tonne of mass simulators in a stable orbit.</span></span></span><span><span class="ty">40</span></span><span><span class="ty">OPEN</span></span></div>
       <div class="pr lk"><span><span class="ty">2.4</span></span><span><span class="ty">Heavy lift II</span><span class="aft"><span class="ty">after Heavy lift I</span></span></span><span></span><span><span class="ty">not open</span></span></div>
       <div class="pr ch"><span><span class="ty">3</span></span><span><span class="ty">Satellites that work</span><span class="q"><span class="ty">Can what we launch earn its place?</span></span></span><span></span><span><span class="ty">2 of 4</span></span></div>
       <div class="pr dn"><span><i class="tk"></i></span><span><span class="ty">Weather satellite</span> &middot; <span class="ty">TV for the capital</span><i class="fin">&#9670;</i></span><span></span><span><span class="ty">flown</span></span></div>
@@ -314,12 +338,47 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
       <div class="pr"><span><span class="ty">3.4</span></span><span><span class="ty">Navigation constellation</span><span class="sub"><span class="ty bl">Satellites with antennas, so one passes 10°+ up within half an hour anywhere on Tellus (95% of places and moments).</span></span></span><span><span class="ty">150</span></span><span><span class="ty">33% covered</span></span></div>
       <div class="pr ch"><span><span class="ty">4a</span></span><span><span class="ty">A house in the sky</span><span class="q"><span class="ty">Can people live up there?</span></span></span><span></span><span><span class="ty">3 of 6</span></span></div>
       <div class="pr dn"><span><i class="tk"></i></span><span><span class="ty">A station</span> &middot; <span class="ty">Pad abort test</span> &middot; <span class="ty">Max-q abort test</span></span><span></span><span><span class="ty">flown</span></span></div>
-      <div class="pr"><span><span class="ty">4a.2</span></span><span><span class="ty">A crew aboard</span><span class="sub"><span class="ty bl">A crew docked and living aboard our station.</span></span><span class="sub"><span class="ty bl">Opens A lab in orbit, 1 kind of contract (satellite retrieval), the Laboratory module.</span></span></span><span><span class="ty">100</span></span><span><span class="ty">OPEN</span></span></div>
+      <div class="pr"><span><span class="ty">4a.2</span></span><span><span class="ty hov" title="Opens A lab in orbit, 1 kind of contract (satellite retrieval), the Laboratory module.">A crew aboard</span><span class="sub"><span class="ty bl">A crew docked and living aboard our station.</span></span></span><span><span class="ty">100</span></span><span><span class="ty">OPEN</span></span></div>
       <div class="pr lk"><span><span class="ty">4a.3</span></span><span><span class="ty">A lab in orbit</span><span class="aft"><span class="ty">after A crew aboard</span></span></span><span></span><span><span class="ty">not open</span></span></div>
       <div class="pr lk"><span><span class="ty">4a.4</span></span><span><span class="ty">Thirty days aboard</span><i class="fin" title="the chapter's finish">&#9670;</i><span class="aft"><span class="ty">after A lab in orbit. Then crews fly.</span></span></span><span></span><span><span class="ty">not open</span></span></div>
       <div class="pr ch lk"><span><span class="ty">4b</span></span><span><span class="ty">Selene</span><span class="q" style="color:inherit"><span class="ty">once chapter 4a is under way</span></span></span><span></span><span><span class="ty">6 missions</span></span></div>
       <div class="pr ch lk"><span><span class="ty">5</span></span><span><span class="ty">Nyx</span><span class="q" style="color:inherit"><span class="ty">once chapter 4b is under way</span></span></span><span></span><span><span class="ty">4 missions</span></span></div>
       <div class="dist"><span>PD-2 &middot; <span style="font-size:10px">&#9670;</span> the chapter's finish</span><span>Corrected to Year 2, day 72</span></div>
+    </section>
+
+    <!-- the Contracts divider: the register, the contract in hand clipped to it, the clients' standing, the race -->
+    <section class="doc plan grain" data-tab="contracts">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb on" data-tab="contracts">Contracts<small>1/2</small></button><button class="tb">Fleet</button><button class="tb">World</button><button class="tb">Industry</button><button class="tb">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Register of contracts</h1><small>Dunnzar Space Agency<br>Form PD-5 &middot; sheet 1 of 1</small></div>
+      <div class="boxes">
+        <div class="bx" style="grid-column:span 3"><span class="cap">In hand</span><span class="ty">1 of 2</span></div>
+        <div class="bx" style="grid-column:span 3"><span class="cap">Offers waiting</span><span class="ty">5, in the tray</span></div>
+        <div class="bx" style="grid-column:span 3"><span class="cap">The economy</span><span class="ty">growing</span></div>
+        <div class="bx" style="grid-column:span 3"><span class="cap">Corrected to</span><span class="ty">Year 2, day 72</span></div>
+      </div>
+      <div class="band"><span>In hand</span><span>slot 1</span></div>
+      <div class="slot">
+        <section class="doc ctr grain"><svg class="clipm" viewBox="0 0 46 18"><path d="M42 4H9a5.5 5.5 0 0 0 0 11h27a3.6 3.6 0 0 0 0-7.2H12a1.8 1.8 0 0 0 0 3.6h22" fill="none" stroke="#c3c8cd" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span class="cap">Contract &middot; Military &middot; Natovtov</span>
+          <h2><span class="ty hov" title="Routine military work from Natovtov">Ballistic test, 304 km downrange</span></h2>
+          <div class="fee"><span class="cap">Pays</span><span class="ty">46 M</span></div>
+          <div class="terms"><span class="ty bl">From Dunnzar Cape, an instrument package down at sea within 40 km of a point 304 km away (on the map). Classified.</span></div>
+          <div class="due"><span class="cap">Due in</span><span class="ty">7 days</span></div>
+          <span class="stampK">Accepted<small>Dunnzar Space Agency</small></span>
+          <div class="reply"><button class="do" title="frees the slot; the client asks again in a few months"><i class="bx3"></i>Withdraw</button><span>frees the slot; the client asks again in a few months</span></div>
+        </section>
+      </div>
+      <div class="band"><span>In hand</span><span>slot 2</span></div>
+      <div class="slot free"><span>Free. Take an offer from the tray to fill it.</span></div>
+      <div class="band"><span>Standing with clients</span><span>out of 100</span></div>
+      <div class="boxes"><div class="bx st" style="grid-column:span 2"><span class="cap">Science</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 2"><span class="cap">Commercial</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 3"><span class="cap">Government</span><span class="ty">60</span></div><div class="bx st" style="grid-column:span 2"><span class="cap">Tourism</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 3"><span class="cap">Military</span><span class="ty">50</span></div></div>
+      <div class="band"><span>The race</span><span>firsts we have flown</span></div>
+      <div class="rc hd"><span><span class="cap">First</span></span><span><span class="cap">Our place</span></span></div>
+      <div class="rc"><span><span class="ty">The beeper</span></span><span><span class="ty">second, after Asaro</span></span></div>
+      <div class="rc"><span><span class="ty">Passenger, the hop</span></span><span><span class="ty">first in the world</span></span></div>
+      <div class="rc"><span><span class="ty">Passenger, one orbit</span></span><span><span class="ty">first in the world</span></span></div>
+      <div class="dist"><span>PD-5</span><span>White: director &middot; Green: accounts &middot; Copy: file</span></div>
     </section>
 
     <!-- the date, the money, what is coming, what to do next -->
@@ -334,7 +393,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     <section class="doc memo grain"><i class="gum"></i>
       <h2><span>Memo &middot; next</span><span>contract in hand</span></h2>
       <span class="ty bl">Ballistic test, 304 km downrange.</span><span class="ty bl">Accepted, pays 46 M: 7 days left.</span>
-      <button class="do">See Contracts &#9656;</button>
+      <button class="do" data-tab="contracts">See Contracts &#9656;</button>
     </section>
     <div class="name"><b>Dunnzar Space Agency</b><small>Office of the Director &middot; national agency</small></div>
   </div>
@@ -342,12 +401,13 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 <div id="who"></div>
 <script>
 const $=s=>document.querySelector(s),B=document.body;
-const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. Only Missions is drawn: the other tabs and the letters do not open here.',
+const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. Missions and Contracts are drawn (click the tabs, or the memo): the other four tabs and the letters do not open here. A dotted underline has more on hover.',
   program:'<b>Before: the Program.</b> Printed (navy Plex) is the form, typed (Courier) is the entry. An offer is one line and opens in place. No green on money, no red on NEXT or the calendar: the only colour is the count in the tray and the launch-side button.',
   debrief:'<b>Before: the Debrief.</b> The stamp is the verdict and the only red; a negative figure has its minus sign, not a colour. The net is the largest figure. The empty photo frame is cut until there is a photo.'};
 function sync(){$('#who').innerHTML=SAY[B.dataset.view];for(const b of document.querySelectorAll('#bar button'))b.classList.toggle('on',b.dataset.view?B.dataset.view===b.dataset.view:B.classList.contains(b.dataset.cls))}
 $('#bar').onclick=e=>{const d=e.target.dataset;if(!d||e.target.tagName!=='BUTTON')return;if(d.view)B.dataset.view=d.view;if(d.cls)B.classList.toggle(d.cls);sync()};
-const q=new URLSearchParams(location.search);if(q.get('view'))B.dataset.view=q.get('view');for(const c of['squint','grey','today','even'])if(q.get(c))B.classList.add(c);
+const q=new URLSearchParams(location.search);if(q.get('view'))B.dataset.view=q.get('view');
+const DD=$('.D');if(q.get('tab'))DD.dataset.tab=q.get('tab');DD.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&b!==DD)DD.dataset.tab=b.dataset.tab});for(const c of['squint','grey','today','even'])if(q.get(c))B.classList.add(c);
 sync();
 // typed entries (documents): every letter sits a little off its line and takes a little more or less ink (seeded, so stills repeat)
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -360,8 +420,8 @@ window.CHECK=()=>document.fonts.ready.then(()=>{const S=$('#stage').getBoundingC
   for(const e of document.querySelectorAll('.row,.obj,.btn,.h'))if(e.offsetParent&&e.scrollWidth>e.clientWidth+1)out.push('too wide: "'+e.textContent.trim().slice(0,24)+'"');
   // the documents: nothing off the desk, no sheet's content past its own edge, no line wider than its cell
   for(const e of document.querySelectorAll('.D .doc,.D .fo,.D .intray,.D .name'))if(e.offsetParent){const r=e.getBoundingClientRect();if(r.right>S.right+1||r.bottom>S.bottom+1||r.left<S.left-1||r.top<S.top-1)out.push('off the desk: '+e.className+' '+Math.round(r.bottom-S.bottom))}
-  for(const e of document.querySelectorAll('.D .plan,.D .offer,.D .strip'))if(e.offsetParent&&e.scrollHeight>e.clientHeight+(e.matches('.strip')?40:1))out.push('past its sheet: '+e.className+' '+e.scrollHeight+'/'+e.clientHeight);
-  {const p=$('.D .plan'),d=$('.D .dist');if(p.offsetParent)out.push('plan: '+Math.round(p.getBoundingClientRect().bottom-d.getBoundingClientRect().bottom)+' px spare')}
+  for(const e of document.querySelectorAll('.D .plan,.D .offer,.D .strip,.D .ctr'))if(e.offsetParent&&e.scrollHeight>e.clientHeight+(e.matches('.strip')?40:1))out.push('past its sheet: '+e.className+' '+e.scrollHeight+'/'+e.clientHeight);
+  for(const p of document.querySelectorAll('.D .plan')){const d=p.querySelector('.dist');if(p.offsetParent)out.push('sheet: '+Math.round(p.getBoundingClientRect().bottom-d.getBoundingClientRect().bottom)+' px spare')}
   for(const e of document.querySelectorAll('.D .pr>span,.D .ln2,.D .dr,.D .fo,.D .tb,.D .offer,.D .memo,.D .bal'))if(e.offsetParent&&e.scrollWidth>e.clientWidth+5)out.push('too wide: "'+e.textContent.trim().slice(0,24)+'"');
   return out.join(' | ')||'fits'});
 </script>
