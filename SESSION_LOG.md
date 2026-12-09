@@ -8957,3 +8957,25 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Waiting on Caio:** the next tab (the desk's pick: Fleet); a second contract: smaller or a second sheet.
 - Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `DECISIONS.md`; root `ACTIVE_WORK.md`,
   `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `program-contracts*.png`.
+
+## 2026-12-09 — design desk, the Assembly (Fable 5.2, worktree launchpad-d22): launchpad D22, the Assembly mocked on ELEMENTS.md's roles
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio's brief): claim design desk D22; mock the Assembly in the Form dress on today's real parts and
+  numbers: the right pane for legibility (PLAYTEST #172), folds by category (#174), NEW until seen (#173), a picture
+  on every part row (D50); a bar for the options, squint and grey checks; ELEMENTS.md § 6.4; build rows proposed.
+- **Done.** `explorations/launchpad/mockups/kit/assembly.html` and `assembly-data.mjs`, which boots the game
+  headless and writes the page's data (81 parts, three careers, two designs, v1.396). ELEMENTS.md § 6.4 (0.1.14):
+  what was measured and found. Stills in `output/launchpad/mockups/kit/assembly-*.png` (24).
+- **Found** (§ 6.4): a typeset sheet is still three to four screens (1659 to 2140 px in 570), DECISIONS D22's tabs
+  fit; "open the categories the design uses" opens 39 of 41 rows, new rows under shut categories is 18; the Form's
+  navy bars and filled tags compete with the launch button when blurred; an outline cannot tell flat parts apart
+  (26 of 81 read, 30 need a mark, 25 need their mesh).
+- **Decided here, for Caio to overrule:** NEW in outline; seen is a second's hover or a pick-up; pictures stepped, in
+  line art; a fold is a line; one number format; the verdict words are my reading of today's colours.
+- **Open, Caio's:** tabs or sheet; which categories start open; headings as a rule or a bar.
+- **Not checked.** Anything in play; another window size; boosters or five stages; the payload bench; NEW on missions
+  and contracts; a colour-blind simulation; the Assembly as real documents (D54).
+- **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
+  `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio's three picks; then the orchestrator ranks the seven lines under QUEUE *Proposed*.

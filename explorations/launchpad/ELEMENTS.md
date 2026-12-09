@@ -1,7 +1,7 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.13 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.14 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
-follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions and Contracts, 2026-12-09): § 6.3.
+follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions and Contracts, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
 but not definitively... first doing some research on design principles and semiotics of text elements, like what
 should be similar and what different, how to establish similarity and difference and hierarchy." This is the layer
@@ -409,6 +409,115 @@ up" start (`starts/station.js`: Year 2, day 72, funds 511M, 11 flights), read fr
 **Open:** the next tab (the desk's pick: Fleet, the longest list); whether a second contract shrinks both or
 turns the page; what else would make the documents real.
 
+### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
+
+`mockups/kit/assembly.html`, opened as a file. The whole Assembly in the Form dress (D50), printed in IBM Plex Sans
+(D52) and typed in Courier Prime: the parts list folding by category (PLAYTEST #174), a NEW mark until seen (#173), a
+picture on every part row (D50), and the right pane laid out two ways (#172). Stills
+`output/launchpad/mockups/kit/assembly-*.png`, at 1258 × 784 (the game's 1258 × 702 and the page's own bars).
+
+**The content is the game's at v1.396, not typed in.** `node mockups/kit/assembly-data.mjs` boots the game headless
+(`apphost.mjs`), forces a career, loads two presets and writes what the Assembly says into the page: the 81 listed
+parts with their profiles, cards and figures; the palette's ten categories; what is open and what waits, by chapter;
+the right pane's numbers and every caution with its why-card. Three careers (*after the structural test*: 21 parts
+open, 5 new; *after the beeper*: 41 open, 18 new; *everything*: 78 open) and two designs (the *Orbiter*: two cautions;
+the *Satellite*: over budget, a part not open, three cautions). **This page's own, not the game's:** the layout, the
+verdict words (below), the number formats, and the date and funds of a fresh program (the career is forced, not
+played). The background is a still of the Orbiter in either design.
+
+**Bar** (the first value of each is the default and my pick): *Pane* (Tabs, Sheet; keys 1 and 2), *Warnings*
+(Collected, In place: Sheet only), *Career*, *Design*, *Part selected*, *Checks* (Squint, Grey, Today); *Parts open*
+(New rows only, Design + new, All, None), *Fold* (Line, Plate), *Filter*, *New* (Outline, Tag, Margin), *Picture*
+(Stepped, Fit, None), *Line art*, *Headings* (Rule, Bar). Hover a part for its card, a caution for its why-card,
+anything for its role. A NEW mark goes after about a second's hover, or when the part is picked up; clicking the
+career again brings them back.
+
+**The right pane (#172).** Both layouts place the same six blocks, each written once: *Reaches its target, Gets off
+the pad, Holds together, Flies straight, The payload works, Budget and time* (UI.md § 3's board). A block is a
+verdict line, its cautions, and its numbers in tables with the unit in the header.
+- **Tabs** is DECISIONS D22 (2026-10-12) in this dress: the tools on a strip over the view; **Checks** (the aim, one
+  overall stamp with "2 to fix · 3 to watch", then a row a block, one opened at a time), **Stages** (the staging list
+  and the stage figures as one table, the action groups under it), **Part** (the selected part; with none selected,
+  the craft as a whole: SAS, roll, turn times, touchdown).
+- **Sheet** is today's one scroll, typeset: the overall stamp and the cautions at its head, then Build, Staging,
+  Part, and the blocks all open. It needs no new interaction.
+
+| Measured, px | Orbiter | Satellite |
+|---|---|---|
+| Sheet, in a 570 px pane | 1659 | 2140 (2086 with warnings in place) |
+| Tabs: Checks, all rows shut, in 534 | fits | fits |
+| Tabs: Checks, one row open | fits, but *Flies straight* 560 | 551 to 736 |
+| Tabs: Stages, Part | fit | fit |
+
+**The parts list (#174).** Every category is a fold: a marker, the name, how many are new, the count. Measured, the
+list's height in a 577 px pane (rows shown):
+
+| Start open | After the structural test | After the beeper | Everything open |
+|---|---|---|---|
+| All, as today | 687 (21) | 1131 (41) | 1936 (78) |
+| Design + new (PLAYTEST #174's lead) | 625 (18) | 1089 (39) | 1526 (58) |
+| **New rows only** | 363 (5) | 663 (18) | 339 (0) |
+| None | 239 | 264 | 339 |
+
+*New rows only* is: every category shut unless the player opened it (remembered per career), and a shut category
+still shows its new parts until they are seen. *Not open yet* stays one fold, by chapter, as built (Q578). The
+presets, saved and launched designs are three folds under *Designs*, as rows in a well (a saved design is an object,
+§ 3). A *Find* box filters by name across the folds.
+
+**New until seen (#173).** The parts the last mission opened carry NEW: on the row, as a count on their category
+(shut or open) and on the *Parts* heading. The card of a new part says which mission opened it and what it is for
+(`PART_WHY`, the unlock cards' own line).
+
+**Pictures (D50).** Each row draws the part's own `prof`, mirrored: width in three steps by diameter (under 0.75 m,
+to 1.65 m, larger), height on a log scale of its slenderness, capped to the row. The card shows it large, to scale.
+
+**Found.**
+1. **A sheet does not fix the length.** Typeset, with aligned columns and one place for cautions, the pane is still
+   three to four screens (the table). The tabs fit with every row shut; an open row overflows only on a design in
+   trouble, where the cautions take the room.
+2. **"Open the categories the design uses" opens nearly everything.** A rocket uses five of the eight categories, and
+   a family lands in three: after the beeper that rule shows 39 of 41 rows. Showing only the new rows under shut
+   categories is 18.
+3. **The Form's navy bars and filled NEW tags compete with the launch button.** Blurred, a sheet with bars and tags
+   is ten navy blocks and the cobalt button (`assembly-sheet-squint-bars.png`); with headings as printed capitals
+   over a rule and NEW in outline, what survives is the button, the overall stamp and the held choice
+   (`assembly-sheet-squint.png`, `assembly-tabs-squint.png`). This changes the kit's Form heading (a filled bar).
+4. **An outline cannot tell flat parts apart.** Of the 81 listed parts, 26 have a profile that says what they are
+   (pods, engines, cones, spheres, the tanks by length). 30 are plain cylinders: a probe core, a battery, a
+   decoupler and a reaction wheel are the same bar; the page gives 19 of them a small mark by kind, drawn by hand.
+   25 are side-mounted or shells (fins, legs, panels, antennas, the fairing), whose `prof` is a default cylinder:
+   drawn by hand here, and a build needs their mesh's outline. Line art reads better than filled at this size
+   (`assembly-pictures.png`); filling the box loses the tanks' sizes (the 8 t tank is 3 px wide).
+5. **A picture costs a pixel a row** (20 against 19): 75 px over all 78 parts. Two names of 41 wrap.
+6. **Two new roles are needed.** A **fold**: a sub-heading that opens and shuts. It is pressable with no plate, as a
+   term is; its marker is its signifier (*Fold: Plate* shows eleven plates in a list: heavier, 24 px longer). A
+   **new mark**: a status of an object, in the system's ink, never a reserved hue (it is not a caution) and not a
+   stamp (that is a verdict).
+7. **The cautions are today's, word for word**; what changes is where they sit. Amber has a triangle and red a
+   square, so they differ in grey (`assembly-tabs-nogo-grey.png`). The stamps differ in grey only by their word:
+   at 10.5 px GO and NO-GO look alike, and only the large overall stamp reads at a glance.
+8. **"Not open yet" has no line in today's pane**: a design with a closed part is refused at launch and says so
+   nowhere before. Here it is a red row under *Budget and time*.
+9. **Some of the pane is not a check**: the SAS, roll, turn times and touchdown drift judge nothing. In the tabs they
+   are the Part tab with nothing selected; in the sheet, *Handling* under *Flight*.
+10. **Today's figures have three formats**: `5288 m/s` and `5,081 m/s` in one block, `0.0184 t`, `89M`. Here: no
+    separator under 10,000; kilograms under 0.1 t; newtons under 1 kN; a space before a unit. An engine's bracket
+    ("biprop, 440 N") restates its thrust, so the row drops it and the card keeps it.
+
+**Decided here, for Caio to overrule.** NEW in outline; seen means hovered about a second or picked up; pictures
+stepped, in line art; a fold's header is a line, not a plate; the number formats of item 10; the Part tab shows the
+craft when no part is selected. **The verdicts are my reading of today's colours** (the game has no verdicts yet):
+red is NO-GO, anything else GO with its cautions under it, and the Δv row is PROBABLY while its margin is inside the
+bound the study line states (D23). The aim line shows what `orbitNeed` picked; choosing an aim is Q345.
+
+**Open, for Caio:** the pane (tabs or sheet first); which categories start open; the heading (rule or bar).
+
+**Not checked.** Any of it in play. A window other than 1258 × 702. A rocket with boosters or five stages in the
+Stages table; many action groups; the payload bench's pane. NEW on missions and contracts (#173 names them; only
+parts are mocked). A part's outline from its mesh. The toolbar over a tall rocket. A colour-blind simulation. The
+eras. The Assembly as real documents (D54 asked for a second look at its dress: not done, pending the office's
+graphics in § 6.3).
+
 ## 7. If this is adopted: the order
 
 1. ~~Caio picks~~ decided (D50): the roles, the code, Form for the Assembly.
@@ -512,6 +621,7 @@ Jakobson on markedness; Bertin, *Semiology of Graphics*; Norman, *The Design of 
 applied to type). Looked for and not found: Apollo's own panel-lettering rules (NASA TN D-7919 returned a 404).
 
 - 0.1.0 (2026-11-18): first draft, with `mockups/kit/`.
+- 0.1.14 (2026-12-09): § 6.4, the Assembly on the roles (`mockups/kit/assembly.html`, QUEUE D22).
 - 0.1.10 (2026-11-24): the Debrief's commands: folders and a call box against the routing slip.
 - 0.1.9 (2026-11-19): D54, the office is real documents; the graphical pass on the Debrief.
 - 0.1.8 (2026-11-19): § 6.3, the office's look reopened; the Debrief as real documents (A) and as a printed page (B).
