@@ -8978,7 +8978,10 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   and contracts; a colour-blind simulation; the Assembly as real documents (D54).
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
   `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
-- **Next.** Caio's three picks; then the orchestrator ranks the seven lines under QUEUE *Proposed*.
+- **After the picks** (Caio: "go"): D61 folded into ELEMENTS.md (§ 3: a fold and a new mark, 29 roles; § 4; § 5: the
+  Form heading is capitals over a rule; § 8) and `mockups/kit/index.html` (the heading; both roles on the role sheet;
+  stills `form-rule*.png`). Not changed: `office.html` and `debrief-ab.html`, the other desk session's.
+- **Next.** The orchestrator ranks the six build lines under QUEUE *Proposed*.
 
 ## 2026-12-09 — design desk (Fable 5.2, main clone): the Program's Fleet tab as documents; two contracts in hand (ELEMENTS.md 0.1.15)
 
