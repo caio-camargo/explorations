@@ -1324,7 +1324,7 @@ const SHA=new Float32Array(12),VLPR=new Float32Array(32);
 // (Q647) hull: only what turns the flow like a body of revolution, for finding shoulders: no engines (a step down to the
 // bell at the base made a collar round the flame, under the fins) and nothing off the axis (radial fins, pods)
 function lineProfile(parts,lo,hi,ax,az,hull){const dy=(hi-lo)/31;VLPR.fill(0);
-  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=p.d.prof;if(!pr)continue;if(hull&&(p.d.kind==='engine'||off>.05))continue;
+  for(const p of parts){const off=Math.hypot(p.pos[0]-ax,p.pos[2]-az),pr=drawnProf(p.d);if(!pr)continue;if(hull&&(p.d.kind==='engine'||off>.05))continue;
     for(let i=0;i<32;i++){const y=lo+i*dy-p.y0;if(y<-1e-6||y>p.h+1e-6)continue;let r=pr[pr.length-1][0];
       for(let k=1;k<pr.length;k++)if(y<=pr[k][1]){const a=pr[k-1],b=pr[k],t=b[1]>a[1]?(y-a[1])/(b[1]-a[1]):1;r=a[0]+(b[0]-a[0])*t;break}
       VLPR[i]=Math.max(VLPR[i],off+r)}}
@@ -2020,6 +2020,13 @@ let BELL_FX=true;const BELL_RAO={wren:[.55,12],sparrow:[.6,10],petrel:[.72,8],ke
 function raoBell(re,rt,yt,f,te,c0,c1,n=7){const yc=f*yt,rc=re-Math.tan(te*Math.PI/180)*yc,P=[];
   for(let i=0;i<=n;i++){const t=i/n,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;   // the colour (and material) blends lip → throat, as the two-point bell's did
     P.push([a*re+b*rc+c*rt,b*yc+c*yt,[0,1,2,3].map(k=>(c0[k]||0)*(1-t)+(c1[k]||0)*t)])}return P}
+// (Q350) a part's outline as drawn: an engine's straight bell (PARTS prof, the sim's) swapped for the Rao curve `engine`
+// lathes, which bulges up to a few cm past it, so a click on the bell's edge picks it (hitPart) and the vapor's profile
+// sees it. Other parts: their prof. Cached per part definition; the sim's aero keeps prof (its tape is the physics')
+const DRAWN_PR=new Map();
+function drawnProf(d){const pr=d.prof;if(!pr||d.kind!=='engine'||!BELL_FX)return pr;let o=DRAWN_PR.get(d);if(o)return o;
+  let ti=0;for(let i=1;i<pr.length;i++)if(pr[i][0]<pr[ti][0])ti=i;const RB=BELL_RAO[d.base||d.key];
+  o=RB&&ti===1?[...raoBell(pr[0][0],pr[1][0],pr[1][1],RB[0],RB[1],[],[]).map(q=>[q[0],q[1]]),...pr.slice(2).map(q=>[q[0],q[1]])]:pr;DRAWN_PR.set(d,o);return o}
 // (Q638, the rest of BEAUTY B1.5) an engine's plumbing, from its own outline. On the bell, turning with it (kind
 // FIT_K, which MESH_VS's mode 1 moves as it moves the bell): a fuel manifold ring a third of the way up from the lip and
 // two downcomers feeding it from the chamber. On the mount, fixed: two gimbal actuators a quarter turn apart, from the

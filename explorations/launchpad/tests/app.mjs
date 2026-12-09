@@ -163,3 +163,20 @@
     band(lift.cover) && band(climb.cover) && Math.abs(lift.jump) > 3600 && lift.t >= 6 && lift.after > 0 && lift.after <= 4000 * 300 + 60 && !lift.errs && !climb.errs,
     `180: "${lift.r.slice(0, 60)}", tNow jumped ${(lift.jump / 3600).toFixed(0)} h, drawn ${(lift.after / 3600).toFixed(1)} h after the pad's time, ${lift.t.toFixed(1)} s flown; 81: "${climb.r.slice(0, 60)}"`);
 }
+
+// app-7. A click on an engine bell's edge picks it (QUEUE Q350): the drawn bell is Rao's curve (Q315, app/gl.js raoBell),
+// which bulges up to a few cm past the sim's straight outline (PARTS prof). `drawnProf` gives the outline as drawn, and the
+// builder's picking (`hitPart`) and the vapor's profile read it. On the Orbiter's two engines: a ray grazing the bell where
+// the curve stands furthest out (between the straight and the drawn radius) hits it, and missed it with the straight one.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot({}), r = H.run;
+  r('stackDef=JSON.parse(JSON.stringify(PRESETS.Orbiter));editorChanged()');
+  const res = r(`(() => { const out = []; for (const p of S.parts) { if (p.d.kind !== 'engine') continue; const st = p.d.prof, dr = drawnProf(p.d), at = (pr, y) => { for (let i = 0; i < pr.length - 1; i++) { const [r0, y0] = pr[i], [r1, y1] = pr[i + 1]; if (y >= y0 - 1e-9 && y <= y1 + 1e-9 && y1 > y0) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return 0; };
+      let best = null; for (let k = 1; k < 40; k++) { const y = st[1][1] * k / 40, g = at(dr, y) - at(st, y); if (!best || g > best.g) best = { y, g, rs: at(st, y), rd: at(dr, y) }; }
+      const rm = (best.rs + best.rd) / 2, o = [p.pos[0] + 10, p.y0 + best.y, p.pos[2] + rm], d = [-1, 0, 0], now = !!BLD.hitPart(p, o, d);
+      BELL_FX = false; const old = !!BLD.hitPart(p, o, d); BELL_FX = true; out.push({ k: p.d.key, gap: best.g, now, old }); } return out; })()`);
+  check('app-7: a ray grazing an engine bell where its drawn curve stands out past the straight outline picks it, as the bell is drawn (Q350)',
+    res.length === 2 && res.every(x => x.now && !x.old && x.gap > 0.01) && !H.errs.length,
+    res.map(x => `${x.k}: the curve ${(x.gap * 100).toFixed(1)} cm out, hit ${x.now} (straight outline: ${x.old})`).join(' · ') + (H.errs.length ? ' · ' + H.errs[0] : ''));
+}

@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.7 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-11-25
+**Version**: 1.0.8 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3479,3 +3479,17 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   change; nothing stands in a town). Whether a town 7 km off sits oddly beside the pad's painted village.
 - **A mistake of this session:** its first stills ran while another session held the GPU lock (2 minutes old), and
   removed that lock; it was put back as it was. That session's stills from 19:14 to 19:17 may have been slow.
+
+## v1.402 — a click on a bell's edge picks it: the outline as drawn (2026-12-09, quick wins, QUEUE Q350)
+
+- **The gap.** The drawn bell is Rao's curve (v1.150, `raoBell`), which stands out past the sim's straight outline
+  (`PARTS prof`) by up to **6 cm on the Kestrel and 12 cm on the Petrel**, so the builder's picking (`hitPart`, which
+  lathed `prof`) missed a click on the bell's flank.
+- **Fix: `drawnProf(d)`** (app/gl.js, next to `raoBell`): a part's outline as drawn, the bell swapped for the curve,
+  cached per part definition; `BELL_FX = false` gives `prof` back. `hitPart` (builder.js, now on `BLD` for the test)
+  reads it, guarded by `typeof` since the review's app harness loads builder.js without gl.js. The vapor's full profile
+  (`lineProfile`) reads it too; its shoulders already left engines out (Q647), so the collars don't move.
+- **The sim's `prof` stays straight** (the other half of "give `prof` the curve, or leave it"): the aero and its tape
+  fingerprint are physics, and a few cm on the bell's flank, mostly in the base's wake, isn't worth every flight moving.
+- Test `app-7` (both of the Orbiter's engines: a ray grazing the bulge hits it, and missed with the straight outline).
+  Not looked at in the browser: nothing drawn changes.
