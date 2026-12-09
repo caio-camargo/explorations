@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.22 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.23 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -551,8 +551,27 @@ letters opening in the tray; the session stays open.
   fit check); a tray of more than five letters; Take, which should move the letter to its slot on Contracts; an
   offer about to end; hover texts.
 
+**Round 8 (2026-12-09; Caio on round 7's three questions: "defaults ok").** So: **parts not open yet are one line**;
+Take is drawn; the desk's session closes here.
+
+- **Take** (the box on the open letter; `&take=1` or `2`; stills `take-day1-desk.png`, `take-day1-contracts.png`,
+  `take-day1-contracts-2.png`, `take-station-contracts.png`): the letter leaves the tray and is **clipped into the
+  first free slot on Contracts with the ACCEPTED stamp**; the next letter opens in its place and the heads close up;
+  the tray's plate and the *Contracts* tab count down and up; the diary gains "One day left" on the day before it is
+  due; the memo names the contract due soonest. What the diary and the memo then say was read from the game
+  (`acceptOffer` on day 1). The sheet does not turn to Contracts by itself: the tab's count and the memo say where
+  it went.
+- **One contract is a full card with its terms; two are half cards side by side**, terms on hover. On day 1 that
+  leaves 54 px with one and 134 px with two.
+- **Pass** (`&pass=1` to `4`; still `take-day1-tray-empty.png`): the letter leaves and nothing else changes. With
+  the last one gone the tray is bare wood and its plate reads "In · empty".
+- **The diary pushes the memo down** as it grows (four lines on day 1 with two contracts); the memo then ends 60 px
+  above the nameplate. A fifth and sixth line would reach it.
+- **Not checked:** Take with both slots full (here the box does nothing; the game's answer was not read);
+  *Withdraw*; a contract's bonus or penalty; a diary of more than four lines; the take stills in grey or the squint.
+
 **Open:** what else would make the documents real. Still never drawn: a second sheet, a test stand built, the later
-eras, a window narrower than 1258 px.
+eras, a window narrower than 1258 px, Withdraw.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
