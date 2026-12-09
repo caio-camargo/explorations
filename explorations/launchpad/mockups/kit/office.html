@@ -702,7 +702,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 <div id="who"></div>
 <script>
 const $=s=>document.querySelector(s),B=document.body;
-const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. All six tabs are drawn (click the tabs, or the memo; on Fleet a craft&#39;s line opens its record and the price list unfolds; on Industry a hatched cell does not apply, and <i>Bureau busy</i> shows an order placed): a letter in the tray opens when clicked, changing places with the open one. <i>Day 1</i> in the bar is the same desk on a program&#39;s first day. A dotted underline has more on hover.',
+const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. All six tabs are drawn (click the tabs, or the memo; on Fleet a craft&#39;s line opens its record and the price list unfolds; on Industry a hatched cell does not apply, and <i>Bureau busy</i> shows an order placed): a letter in the tray opens when clicked, changing places with the open one; <i>Take</i> clips it into a slot on Contracts and <i>Pass</i> drops it. <i>Day 1</i> in the bar is the same desk on a program&#39;s first day. A dotted underline has more on hover.',
   program:'<b>Before: the Program.</b> Printed (navy Plex) is the form, typed (Courier) is the entry. An offer is one line and opens in place. No green on money, no red on NEXT or the calendar: the only colour is the count in the tray and the launch-side button.',
   debrief:'<b>Before: the Debrief.</b> The stamp is the verdict and the only red; a negative figure has its minus sign, not a colour. The net is the largest figure. The empty photo frame is cut until there is a photo.'};
 function sync(){$('#who').innerHTML=SAY[B.dataset.view];for(const b of document.querySelectorAll('#bar button'))b.classList.toggle('on',b.dataset.view?B.dataset.view===b.dataset.view:b.dataset.hand?$('.D').dataset.hand===b.dataset.hand:b.dataset.day?($('.D').dataset.day||'72')===b.dataset.day:B.classList.contains(b.dataset.cls))}
@@ -723,10 +723,42 @@ for(const e of document.querySelectorAll('.D .ty'))typ(e);
 function openLetter(st){const of=st.parentNode.querySelector('.offer.'+(st.classList.contains('d1')?'d1':'dS')),sT=st.querySelectorAll('.ln2 .ty'),g=e=>e.textContent,put=(e,t)=>{e.textContent=t;typ(e)};
   const oN=of.querySelector('h2 .ty'),oF=of.querySelector('.fee .ty'),oB=of.querySelector(':scope>.ty.bl'),oD=of.querySelector('div[style] .ty'),sC=st.querySelector('.cap'),oC=of.querySelector('.cap');
   const a={cap:g(sC),name:g(sT[0]),fee:g(sT[1]),days:parseInt(g(sT[2])),brief:st.dataset.brief},b={cap:g(oC),name:g(oN),fee:g(oF),days:parseInt(g(oD)),brief:g(oB)};
-  oC.textContent=a.cap;put(oN,a.name);put(oF,a.fee);put(oD,a.days+' days');put(oB,a.brief);oN.style.fontSize=a.name.length>24?'14px':'';oB.style.fontSize=a.brief.length>110?'11.5px':a.brief.length>90?'12px':'';oB.style.lineHeight=a.brief.length>110?'1.2':'';
+  oC.textContent=a.cap;put(oN,a.name);put(oF,a.fee);put(oD,a.days+' days');put(oB,a.brief);oN.style.fontSize=a.name.length>28?'12.5px':a.name.length>24?'14px':'';oB.style.fontSize=a.brief.length>110?'11.5px':a.brief.length>90?'12px':'';oB.style.lineHeight=a.brief.length>110?'1.2':'';
   sC.textContent=b.cap;put(sT[0],b.name);put(sT[1],b.fee);put(sT[2],b.days+' d');st.dataset.brief=b.brief;sT[0].style.fontSize=b.name.length>28?'11px':''}
 DD.addEventListener('click',e=>{const st=e.target.closest('.strip');if(st)openLetter(st)});
 if(q.get('letter')){const v=[...document.querySelectorAll('.D .strip')].filter(e=>e.offsetParent);if(v[q.get('letter')-1])openLetter(v[q.get('letter')-1])}
+// Take and Pass: the open letter leaves the tray; taken, it is clipped into a slot on Contracts, the diary gains its day and the memo names the nearest one
+const DUE={'Sounding experiment':110,'Air sample, 0 to 10 km':97,'Qualify the Interstage decoupler':93,'Recovery demonstration':89,'Biology flight, under 5 g':133,'Biology flight, under 7 g':112,'Satellite to 230 km, 90°':124,'Image Alal':53,'Field station: cold desert':101};
+const HAND={dS:[{cap:'Military · Natovtov',name:'Ballistic test, 304 km downrange',fee:'46 M',brief:'From Dunnzar Cape, an instrument package down at sea within 40 km of a point 304 km away (on the map). Classified.',due:7}],d1:[]};
+const CLIP='<svg class="clipm" viewBox="0 0 46 18"><path d="M42 4H9a5.5 5.5 0 0 0 0 11h27a3.6 3.6 0 0 0 0-7.2H12a1.8 1.8 0 0 0 0 3.6h22" fill="none" stroke="#c3c8cd" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const WD='<button class="do" title="frees the slot; the client asks again in a few months"><i class="bx3"></i>Withdraw</button>',STAMP='<span class="stampK">Accepted<small>Dunnzar Space Agency</small></span>';
+const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const ctrFull=c=>`<div class="slot"><section class="doc ctr grain">${CLIP}<span class="cap">Contract · ${c.cap}</span><h2><span class="ty"${c.name.length>26?' style="font-size:15px"':''}>${esc(c.name)}</span></h2><div class="fee"><span class="cap">Pays</span><span class="ty">${c.fee}</span></div><div class="terms"><span class="ty bl">${esc(c.brief)}</span></div><div class="due"><span class="cap">Due in</span><span class="ty">${c.due} days</span></div>${STAMP}<div class="reply">${WD}<span>frees the slot; the client asks again in a few months</span></div></section></div>`;
+const ctrSm=c=>`<section class="doc ctr sm grain">${CLIP}<span class="cap">Contract · ${c.cap}</span><h2><span class="ty hov" title="${esc(c.brief)}">${esc(c.name)}</span></h2><div class="fee"><span class="cap">Pays</span><span class="ty">${c.fee}</span></div><div class="due"><span class="cap">Due in</span><span class="ty">${c.due} days</span></div>${STAMP}<div class="reply">${WD}</div></section>`;
+function leaveTray(sv){const of=$('.D .offer.'+sv),strips=[...document.querySelectorAll('.D .strip.'+sv)].filter(e=>!e.hidden&&getComputedStyle(e).display!=='none');
+  if(strips.length){const last=strips.pop();openLetter(last);last.remove();strips.forEach((e,i)=>e.style.top=[22,57,92,127][4-strips.length+i]+'px');strips.push(0)}else of.hidden=true;
+  const n=strips.length;$('.D .plate.'+sv).textContent=n?'In · '+n+' offer'+(n>1?'s':''):'In · empty';return n}
+function reply(sv,take){const of=$('.D .offer.'+sv),g=s=>of.querySelector(s).textContent;if(of.hidden)return;
+  if(take){if(HAND[sv].length>1)return;HAND[sv].push({cap:g('.cap').replace(/^Offer · /,''),name:g('h2 .ty'),fee:g('.fee .ty'),brief:g(':scope>.ty.bl'),due:DUE[g('h2 .ty')]||0})}
+  const left=leaveTray(sv),L=HAND[sv],sec=$('.D .plan.'+sv+'[data-tab=contracts]');
+  // the register
+  for(const e of sec.querySelectorAll('.slot,.inhand'))e.remove();for(const e of sec.querySelectorAll('.band'))if(e.firstElementChild.textContent==='In hand')e.remove();
+  const box=document.createElement('div');box.className='inhand';const band=(t)=>`<div class="band"><span>In hand</span><span>${t}</span></div>`,free=t=>`<div class="slot free"><span>${t}</span></div>`;
+  box.innerHTML=L.length===2?band('slots 1 and 2')+`<div class="slot two">${L.map(ctrSm).join('')}</div>`:L.length===1?band('slot 1')+ctrFull(L[0])+band('slot 2')+free('Free. Take an offer from the tray to fill it.'):band('slot 1')+free('Free. Take an offer from the tray to fill it.')+band('slot 2')+free('Free.');
+  [...sec.querySelectorAll('.band')].find(e=>e.firstElementChild.textContent==='Standing with clients').before(box);
+  const bxs=sec.querySelectorAll('.boxes .bx'),setBx=(b,t)=>{b.innerHTML=b.querySelector('.cap').outerHTML+'<span class="ty">'+t+'</span>'};setBx(bxs[0],L.length+' of 2');setBx(bxs[1],left?left+', in the tray':'none');
+  for(const e of sec.querySelectorAll('.ty'))if(!e.querySelector('.w'))typ(e);
+  for(const e of document.querySelectorAll('.D .plan.'+sv+' .tb[data-tab=contracts] small'))e.textContent=L.length+'/2';
+  if(!take)return;const c=L[L.length-1];
+  // the diary: the day before it is due
+  const di=$('.D .diary.'+sv),row=document.createElement('div');row.className='dr';row.innerHTML=`<span><span class="ty">${c.due-1}</span></span><span><span class="ty">One day left: ${esc(c.name)}</span></span><button class="do"><i class="bx3"></i>Wait</button>`;
+  ([...di.querySelectorAll('.dr')].find(r=>parseInt(r.textContent)>c.due-1)||di.lastElementChild).before(row);for(const e of row.querySelectorAll('.ty'))typ(e);
+  // the memo: the contract due soonest
+  const m=$('.D .memo.'+sv),s=[...L].sort((a,b)=>a.due-b.due)[0],bl=m.querySelectorAll('.ty.bl');m.querySelector('h2').lastElementChild.textContent='contract in hand';
+  bl[0].textContent=s.name+'.';bl[1].textContent='Accepted, pays '+s.fee+': '+s.due+' days left.';typ(bl[0]);typ(bl[1]);const b=m.querySelector('.do');b.dataset.tab='contracts';b.innerHTML='See Contracts &#9656;';m.style.top=Math.max(m.offsetTop,di.offsetTop+di.offsetHeight+16)+'px'}
+DD.addEventListener('click',e=>{const b=e.target.closest('.offer .reply .do');if(b)reply(b.closest('.offer').classList.contains('d1')?'d1':'dS',/Take/.test(b.textContent))});
+if(q.get('take'))for(let i=0;i<+q.get('take');i++)reply(DD.dataset.day==='1'?'d1':'dS',true);
+if(q.get('pass'))for(let i=0;i<+q.get('pass');i++)reply(DD.dataset.day==='1'?'d1':'dS',false);
 window.CHECK=()=>document.fonts.ready.then(()=>{const S=$('#stage').getBoundingClientRect(),out=[];
   for(const o of document.querySelectorAll('.D .offer'))if(o.offsetParent){const r=o.querySelector('.reply').getBoundingClientRect(),d=o.querySelector('div[style]').getBoundingClientRect();out.push('letter: '+Math.round(r.top-d.bottom)+' px above the reply')}
   for(const e of document.querySelectorAll('.pp'))if(e.offsetParent){const r=e.getBoundingClientRect();if(r.right>S.right+1||r.bottom>S.bottom+1||r.left<S.left-1)out.push('off screen: '+e.className);if(e.scrollHeight>e.clientHeight+1)out.push('cut off: '+e.className+' '+e.scrollHeight+'/'+e.clientHeight)}

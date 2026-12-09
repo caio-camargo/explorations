@@ -9110,3 +9110,24 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md` (§ 6.3 round 7), `mockups/README.md`, `QUEUE.md`;
   root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills `day1-*.png`, `letter-*.png`.
 - **Next:** Caio's call. The claim stays open.
+
+## 2026-12-09 — design desk (Fable 5.2): the Program as documents, round 8 (Take) and closing
+
+- **Caio on round 7's questions: "defaults ok".** Parts not open yet are one line; draw Take; close after it.
+- **Take and Pass drawn** in `mockups/kit/office.html`: a taken letter is clipped into the first free slot on
+  Contracts with the ACCEPTED stamp, the next letter opens, the counts move, the diary gains "One day left" and the
+  memo names the contract due soonest (read from the game with `acceptOffer` on day 1). Pass only removes the
+  letter. Every state fits at 1258 x 644.
+- **The session, in one place.** D59 (folders for the ways out, tick boxes inside a document). The Program as real
+  documents in `office.html`, ELEMENTS.md § 6.3 rounds 1 to 8: the desk, Missions, Contracts, Fleet, World, Industry
+  and Company on the First station start; the same on a program's first day; the bureau busy; letters opening;
+  Take and Pass. Eight build lines under launchpad QUEUE *Proposed*; Caio: the Program is ready to build, the
+  Industry line (one row per part) now.
+- **Never drawn:** a second sheet, a test stand built, the later eras, a window narrower than 1258 px, Withdraw,
+  Take with both slots full, a tray of more than five letters. Hover texts were never checked.
+- **Left for others:** `check_docs.mjs` fails on ten "waits on" lines in QUEUE (other sessions' rows, all ✓).
+  `check_numbers.mjs` does not watch DECISIONS' D-numbers, which is how D56 was taken twice on 2026-12-09.
+- **Files:** launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `mockups/README.md`, `QUEUE.md`; root
+  `ACTIVE_WORK.md` (claim cleared), `SESSION_LOG.md`. No file created, renamed or deleted, so `INDEX.md` is
+  unchanged. Stills in `output/launchpad/mockups/kit/` (`program-*`, `day1-*`, `letter-*`, `take-*`).
+- **Next:** the orchestrator ranks the eight lines; flow builds the document kit first, then the desk.
