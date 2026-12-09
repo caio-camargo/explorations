@@ -515,7 +515,7 @@ Open design questions get a D row here (**next: D23**); answered ones go to [`DE
 
 | # | Item | M | Size | Load | State |
 |---|---|---|---|---|---|
-| D22 | **The Assembly on the roles, mock-up first** (D50: "the Assembly first"; ELEMENTS.md § 3, § 4, § 7; the Form dress): the design table's right pane laid out for legibility (PLAYTEST #172: headings, spacing, aligned numbers, one place for warnings), the parts list folding by category (#174), a NEW mark until seen (#173), a picture on every part row (D50). A mock-up in `mockups/kit/` on today's real numbers, then Caio's look; the build rows come after | M2 | M | 📝 | ready |
+| D22 | **The Assembly on the roles, mock-up first** (D50: "the Assembly first"; ELEMENTS.md § 3, § 4, § 7; the Form dress): the design table's right pane laid out for legibility (PLAYTEST #172: headings, spacing, aligned numbers, one place for warnings), the parts list folding by category (#174), a NEW mark until seen (#173), a picture on every part row (D50). A mock-up in `mockups/kit/` on today's real numbers, then Caio's look; the build rows come after | M2 | M | 📝 | → design desk (Assembly) 2026-12-09 |
 | D21 | **PROBES § 6.4 from Caio's try of the bench mock-up** (2026-11-13, Q605): defaults (a), (b) and (d) stand as tried; add the bracket under a tilted part, balance weights built in, the sphere and several frames; the frame is the bus (D49). Docs only, no question left for Caio | M2 | S | 📝 | ready |
 
 ---
