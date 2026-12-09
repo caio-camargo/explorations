@@ -269,6 +269,12 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 .D .cw .pw{font-size:14.5px}.D .cw .kd{display:block;font-size:11px;color:#33323a;white-space:nowrap}.D .cw .kd .ty{font-size:11px;transform:none!important}
 .D .cw .x{cursor:help}.D .cw .x .ty{font-size:17px;line-height:1}.D .cw .do{padding:3px 2px;font-size:10px}
 .D .rst{margin-top:14px;display:flex;align-items:center;gap:10px;border:1px solid var(--pr);padding:4px 8px;color:var(--pr);font:400 11px/1.3 'IBM Plex Sans',sans-serif}.D .rst span{flex:1}
+/* the two saves: the First station start (dS) and a program on its first day (d1) */
+.D[data-day="1"] .dS{display:none!important}.D:not([data-day="1"]) .d1{display:none!important}
+.D .blank{border:1px solid var(--pr);border-top:0;height:27px}.D .blank.say{display:flex;align-items:center;padding:0 8px}
+.D .ir .why.w4{grid-column:3/7;justify-content:flex-start}
+.D .fr .short{color:var(--dim);white-space:nowrap}.D .fr .short .ty{font-size:10px}
+.D .rc.r3{grid-template-columns:1fr 1.5fr}
 .D .flag2 svg{vertical-align:-3px;margin-right:7px;mix-blend-mode:multiply;opacity:.92}
 </style>
 </head>
@@ -276,6 +282,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 <div id="bar">
   <a href="index.html">← kit</a>
   <b>Documents (D54)</b><button data-view="docs">Program</button><a href="debrief-ab.html">Debrief</a>
+  <b>Save</b><button data-day="72" title="the First station start: Year 2, day 72">Station</button><button data-day="1" title="a program founded today: Year 1, day 1, 80 M, no flights">Day 1</button>
   <b>Contracts in hand</b><button data-hand="1">1</button><button data-hand="2" title="as it would stand with the Satellite offer taken (read from the game: 124 days)">2</button>
   <b>Before (turned down)</b><button data-view="program">Program</button><button data-view="debrief">Debrief</button>
   <b>Checks</b><button data-cls="squint">Squint</button><button data-cls="grey">Grey</button><button data-cls="busy" title="Industry only: an order placed with the design bureau (an example; the days are not from the save)">Bureau busy</button><button data-cls="even" title="documents only: the typed letters set evenly, to weigh the look against the reading">Even type</button><button data-cls="today" title="the two before views only: the game's own screen at v1.370, same content">Today</button>
@@ -369,11 +376,11 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 
     <!-- the in-tray: five offers. Four show their heads; the top one is open -->
     <div class="intray">
-      <button class="doc strip grain s1" style="top:22px;transform:rotate(.7deg);--stock:#f3efe4;z-index:1"><span class="cap">Offer &middot; Science &middot; Asaro</span><span class="ln2"><span class="ty">Field station: cold desert</span><i></i><span class="ty">17 M</span><span class="ty">44 d</span></span></button>
-      <button class="doc strip grain s2" style="top:57px;transform:rotate(-.8deg);--stock:#efe6cd;z-index:2"><span class="cap">Offer &middot; Commercial &middot; Asaro</span><span class="ln2"><span class="ty">Image Alal</span><i></i><span class="ty">14 M</span><span class="ty">42 d</span></span></button>
-      <button class="doc strip grain h1" style="top:92px;transform:rotate(.5deg);--stock:#e9e2d2;z-index:3"><span class="cap">Offer &middot; Commercial &middot; Natovtov</span><span class="ln2"><span class="ty">Satellite to 230 km, 90°</span><i></i><span class="ty">81 M</span><span class="ty">39 d</span></span></button>
-      <button class="doc strip grain" style="top:127px;transform:rotate(-.4deg);--stock:#e7e9df;z-index:4"><span class="cap">Offer &middot; Government &middot; Dunnzar</span><span class="ln2"><span class="ty">Biology flight, under 7 g</span><i></i><span class="ty">34 M</span><span class="ty">28 d</span></span></button>
-      <section class="doc offer grain" style="z-index:5">
+      <button data-brief="An instrument package landed on cold desert (the nearest ~460 km away) and recovered." class="dS doc strip grain s1" style="top:22px;transform:rotate(.7deg);--stock:#f3efe4;z-index:1"><span class="cap">Offer &middot; Science &middot; Asaro</span><span class="ln2"><span class="ty">Field station: cold desert</span><i></i><span class="ty">17 M</span><span class="ty">44 d</span></span></button>
+      <button data-brief="Photograph Alal at 8 m or better, in clear daylight, and downlink it: a camera and an antenna passing over." class="dS doc strip grain s2" style="top:57px;transform:rotate(-.8deg);--stock:#efe6cd;z-index:2"><span class="cap">Offer &middot; Commercial &middot; Asaro</span><span class="ln2"><span class="ty">Image Alal</span><i></i><span class="ty">14 M</span><span class="ty">42 d</span></span></button>
+      <button data-brief="An instrument package in orbit with periapsis and apoapsis within 230&plusmn;25 km, inclination 90&plusmn;3°. Bonus up to 30% for precision." class="dS doc strip grain h1" style="top:92px;transform:rotate(.5deg);--stock:#e9e2d2;z-index:3"><span class="cap">Offer &middot; Commercial &middot; Natovtov</span><span class="ln2"><span class="ty">Satellite to 230 km, 90°</span><i></i><span class="ty">81 M</span><span class="ty">39 d</span></span></button>
+      <button data-brief="A biocapsule to space and home safe, never over 7 g (1 s average)." class="dS doc strip grain" style="top:127px;transform:rotate(-.4deg);--stock:#e7e9df;z-index:4"><span class="cap">Offer &middot; Government &middot; Dunnzar</span><span class="ln2"><span class="ty">Biology flight, under 7 g</span><i></i><span class="ty">34 M</span><span class="ty">28 d</span></span></button>
+      <section class="dS doc offer grain" style="z-index:5">
         <span class="cap">Offer &middot; Government &middot; Dunnzar</span>
         <h2><span class="ty">Biology flight, under 5 g</span></h2>
         <div class="fee"><span class="cap">Fee</span><span class="ty">43 M</span></div>
@@ -381,18 +388,29 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
         <div style="margin-top:5px"><span class="cap">This offer ends in</span><span class="ty">27 days</span></div>
         <div class="reply"><span class="cap">Reply</span><button class="do"><i class="bx3"></i>Take</button><button class="do"><i class="bx3"></i>Pass</button></div>
       </section>
-      <span class="plate"><span class="h1">In &middot; 5 offers</span><span class="h2">In &middot; 4 offers</span></span>
+      <button data-brief="Above 20 km, and whatever comes back lands within 60 km of the pad." class="d1 doc strip grain" style="top:57px;transform:rotate(-0.8deg);--stock:#efe6cd;z-index:2"><span class="cap">Offer &middot; Government &middot; Dunnzar</span><span class="ln2"><span class="ty">Recovery demonstration</span><i></i><span class="ty">12 M</span><span class="ty">50 d</span></span></button>
+      <button data-brief="The Interstage decoupler through max-q of 30 kPa or more, an instrument package aboard." class="d1 doc strip grain" style="top:92px;transform:rotate(0.5deg);--stock:#e9e2d2;z-index:3"><span class="cap">Offer &middot; Commercial &middot; Dunnzar</span><span class="ln2"><span class="ty" style="font-size:11px">Qualify the Interstage decoupler</span><i></i><span class="ty">25 M</span><span class="ty">50 d</span></span></button>
+      <button data-brief="Bring home an instrument package that flew through the 0 to 10 km band." class="d1 doc strip grain" style="top:127px;transform:rotate(-0.4deg);--stock:#e7e9df;z-index:4"><span class="cap">Offer &middot; Science &middot; Natovtov</span><span class="ln2"><span class="ty">Air sample, 0 to 10 km</span><i></i><span class="ty">12 M</span><span class="ty">50 d</span></span></button>
+      <section class="d1 doc offer grain" style="z-index:5">
+        <span class="cap">Offer &middot; Science &middot; Asaro</span>
+        <h2><span class="ty">Sounding experiment</span></h2>
+        <div class="fee"><span class="cap">Fee</span><span class="ty">12 M</span></div>
+        <span class="ty bl">An instrument package with an apex between 50 and 65 km, recovered.</span>
+        <div style="margin-top:5px"><span class="cap">This offer ends in</span><span class="ty">50 days</span></div>
+        <div class="reply"><span class="cap">Reply</span><button class="do"><i class="bx3"></i>Take</button><button class="do"><i class="bx3"></i>Pass</button></div>
+      </section>
+      <span class="plate d1">In &middot; 4 offers</span><span class="plate dS"><span class="h1">In &middot; 5 offers</span><span class="h2">In &middot; 4 offers</span></span>
     </div>
 
     <!-- the ways out: folders, as on the Debrief -->
     <div class="c-fold">
       <button class="fo"><span class="tab">Logbook</span><b>Open the logbook</b><small>what the program has measured</small><span class="kbd">F</span></button>
-      <button class="fo"><span class="tab">Mission control</span><b>Go to mission control</b><small>4 in orbit, the ground stations</small></button>
+      <button class="fo dS"><span class="tab">Mission control</span><b>Go to mission control</b><small>4 in orbit, the ground stations</small></button>
       <button class="fo usual"><span class="tab">Design table</span><b>Build a rocket</b><small>to the design table, then the pad</small><span class="kbd">B</span></button>
     </div>
 
     <!-- the open divider: the program of flights -->
-    <section class="doc plan grain" data-tab="missions">
+    <section class="doc plan grain dS" data-tab="missions">
       <nav class="tabs2"><button class="tb on" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Program of flights</h1><small>Dunnzar Space Agency<br>Form PD-2 &middot; sheet 1 of 1</small></div>
@@ -417,7 +435,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </section>
 
     <!-- the Contracts divider: the register, the contract in hand clipped to it, the clients' standing, the race -->
-    <section class="doc plan grain" data-tab="contracts">
+    <section class="doc plan grain dS" data-tab="contracts">
       <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb on" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Register of contracts</h1><small>Dunnzar Space Agency<br>Form PD-5 &middot; sheet 1 of 1</small></div>
@@ -454,7 +472,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </section>
 
     <!-- the Fleet divider: the register of spacecraft, the ground stations, the price list tucked behind -->
-    <section class="doc plan grain" data-tab="fleet">
+    <section class="doc plan grain dS" data-tab="fleet">
       <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb on" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Register of spacecraft</h1><small>Dunnzar Space Agency<br>Form PD-7 &middot; sheet 1 of 1</small></div>
@@ -483,7 +501,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </section>
 
     <!-- the World divider: the home power's brief, the other powers on a scale -->
-    <section class="doc plan grain" data-tab="world">
+    <section class="doc plan grain dS" data-tab="world">
       <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb on" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>The world</h1><small>Dunnzar Space Agency<br>Form PD-9 &middot; sheet 1 of 1</small></div>
@@ -503,7 +521,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </section>
 
     <!-- the Industry divider: one line per part (know-how, the three development orders), the works, the computing and what is known -->
-    <section class="doc plan grain" data-tab="industry">
+    <section class="doc plan grain dS" data-tab="industry">
       <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb on" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Works and know-how</h1><small>Dunnzar Space Agency<br>Form PD-11 &middot; sheet 1 of 1</small></div>
@@ -533,7 +551,7 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
     </section>
 
     <!-- the Company divider: who owns the agency, the astronauts' training record -->
-    <section class="doc plan grain" data-tab="company">
+    <section class="doc plan grain dS" data-tab="company">
       <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small><span class="h1">1/2</span><span class="h2">2/2</span></small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb on" data-tab="company">Company</button></nav>
       <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
       <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Establishment</h1><small>Dunnzar Space Agency<br>Form PD-13 &middot; sheet 1 of 1</small></div>
@@ -550,17 +568,130 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
       <div class="dist"><span>PD-13</span><span>Corrected to Year 2, day 72</span></div>
     </section>
 
+    <!-- ===== a program on its first day (the game at v1.399, founded headless: Year 1, day 1, 80 M) ===== -->
+    <section class="doc plan grain d1" data-tab="missions">
+      <nav class="tabs2"><button class="tb on" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Program of flights</h1><small>Dunnzar Space Agency<br>Form PD-2 &middot; sheet 1 of 1</small></div>
+      <div class="pr hd"><span><span class="cap">No.</span></span><span><span class="cap">Mission and object</span></span><span><span class="cap">Pays, M</span></span><span><span class="cap">Status</span></span></div>
+      <div class="pr ch"><span><span class="ty">1</span></span><span><span class="ty">Sounding rockets</span><span class="q"><span class="ty">Can we reach space and bring it back?</span></span></span><span></span><span><span class="ty">0 of 5</span></span></div>
+      <div class="pr"><span><span class="ty">1.1</span></span><span><span class="ty hov" title="Opens 1 kind of contract (ballistic tests), 4 parts (Biocapsule, Tank 4 t, Steerable fin ring, Steerable fin).">Above the weather</span><span class="sub"><span class="ty bl">An instrument package above 10 km, home under a parachute.</span></span></span><span><span class="ty">15</span></span><span><span class="ty">OPEN</span></span></div>
+      <div class="pr"><span><span class="ty">1.2</span></span><span><span class="ty">Measure the air</span><span class="sub"><span class="ty bl">Recover instrument packages from every 10 km band up to 40 km.</span></span></span><span><span class="ty">25</span></span><span><span class="ty">0 of 4 bands</span></span></div>
+      <div class="pr"><span><span class="ty">1.3</span></span><span><span class="ty hov" title="Opens 5 parts (Kestrel booster, Tank 8 t, Petrel vacuum, Interstage decoupler, Reaction wheel). Finishing the chapter: the orbital kit, tighter impact predictions.">Structural test flight</span><i class="fin" title="the chapter's finish">&#9670;</i><span class="sub"><span class="ty bl">An instrument package through max-q of 20 kPa or more.</span></span></span><span><span class="ty">20</span></span><span><span class="ty">OPEN</span></span></div>
+      <div class="pr"><span><span class="ty">1.4</span></span><span><span class="ty hov" title="Opens 1 part (Radial decoupler).">Range certification</span><span class="sub"><span class="ty bl">Three flights in a row that drop stages, all clear of towns.</span></span></span><span><span class="ty">30</span></span><span><span class="ty">0 of 3 clean</span></span></div>
+      <div class="pr lk"><span><span class="ty">1.5</span></span><span><span class="ty">Passenger: the hop</span><span class="aft"><span class="ty">after 1.1 and 1.3</span></span></span><span></span><span><span class="ty">not open</span></span></div>
+      <div class="pr ch lk"><span><span class="ty">2</span></span><span><span class="ty">Once around</span><span class="q" style="color:inherit"><span class="ty">once chapter 1 is under way</span></span></span><span></span><span><span class="ty">4 missions</span></span></div>
+      <div class="pr ch lk"><span><span class="ty">3</span></span><span><span class="ty">Satellites that work</span><span class="q" style="color:inherit"><span class="ty">once chapter 2 is under way</span></span></span><span></span><span><span class="ty">4 missions</span></span></div>
+      <div class="pr ch lk"><span><span class="ty">4a</span></span><span><span class="ty">A house in the sky</span><span class="q" style="color:inherit"><span class="ty">once chapter 3 is under way</span></span></span><span></span><span><span class="ty">6 missions</span></span></div>
+      <div class="pr ch lk"><span><span class="ty">4b</span></span><span><span class="ty">Selene</span><span class="q" style="color:inherit"><span class="ty">once chapter 4a is under way</span></span></span><span></span><span><span class="ty">6 missions</span></span></div>
+      <div class="pr ch lk"><span><span class="ty">5</span></span><span><span class="ty">Nyx</span><span class="q" style="color:inherit"><span class="ty">once chapter 4b is under way</span></span></span><span></span><span><span class="ty">4 missions</span></span></div>
+      <div class="dist"><span>PD-2 &middot; <span style="font-size:10px">&#9670;</span> the chapter's finish</span><span>Corrected to Year 1, day 1</span></div>
+    </section>
+    <section class="doc plan grain d1" data-tab="contracts">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb on" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Register of contracts</h1><small>Dunnzar Space Agency<br>Form PD-5 &middot; sheet 1 of 1</small></div>
+      <div class="boxes"><div class="bx" style="grid-column:span 3"><span class="cap">In hand</span><span class="ty">0 of 2</span></div><div class="bx" style="grid-column:span 3"><span class="cap">Offers waiting</span><span class="ty">4, in the tray</span></div><div class="bx" style="grid-column:span 3"><span class="cap">The economy</span><span class="ty">steady</span></div><div class="bx" style="grid-column:span 3"><span class="cap">Corrected to</span><span class="ty">Year 1, day 1</span></div></div>
+      <div class="band"><span>In hand</span><span>slot 1</span></div>
+      <div class="slot free"><span>Free. Take an offer from the tray to fill it.</span></div>
+      <div class="band"><span>In hand</span><span>slot 2</span></div>
+      <div class="slot free"><span>Free.</span></div>
+      <div class="band"><span>Standing with clients</span><span>out of 100</span></div>
+      <div class="boxes"><div class="bx st" style="grid-column:span 2"><span class="cap">Science</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 2"><span class="cap">Commercial</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 3"><span class="cap">Government</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 2"><span class="cap">Tourism</span><span class="ty">50</span></div><div class="bx st" style="grid-column:span 3"><span class="cap">Military</span><span class="ty">50</span></div></div>
+      <div class="band"><span>The race</span><span>firsts nobody has flown yet</span></div>
+      <div class="rc r3 hd"><span><span class="cap">First</span></span><span><span class="cap">Expected to get there first</span></span></div>
+      <div class="rc r3"><span><span class="ty">The beeper</span></span><span><svg class="flag" width="18" height="12.0" viewBox="0 0 30 20" role="img" aria-label="flag of Mirtov Federation"><rect x="0" y="0" width="30" height="20" fill="hsl(295,70%,42%)"/><polygon points="7.00,2.30 8.04,5.07 10.99,5.20 8.68,7.05 9.47,9.90 7.00,8.26 4.53,9.90 5.32,7.05 3.01,5.20 5.96,5.07" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg><span class="ty">Mirtov, around day 75</span></span></div>
+      <div class="rc r3"><span><span class="ty">Passenger, the hop</span></span><span><svg class="flag" width="18" height="12.0" viewBox="0 0 30 20" role="img" aria-label="flag of Mirtov Federation"><rect x="0" y="0" width="30" height="20" fill="hsl(295,70%,42%)"/><polygon points="7.00,2.30 8.04,5.07 10.99,5.20 8.68,7.05 9.47,9.90 7.00,8.26 4.53,9.90 5.32,7.05 3.01,5.20 5.96,5.07" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg><span class="ty">Mirtov, around day 152</span></span></div>
+      <div class="rc r3"><span><span class="ty">Passenger, one orbit</span></span><span><svg class="flag" width="18" height="12.0" viewBox="0 0 30 20" role="img" aria-label="flag of Mirtov Federation"><rect x="0" y="0" width="30" height="20" fill="hsl(295,70%,42%)"/><polygon points="7.00,2.30 8.04,5.07 10.99,5.20 8.68,7.05 9.47,9.90 7.00,8.26 4.53,9.90 5.32,7.05 3.01,5.20 5.96,5.07" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg><span class="ty">Mirtov, around day 229</span></span></div>
+      <div class="dist"><span>PD-5</span><span>White: director &middot; Green: accounts &middot; Copy: file</span></div>
+    </section>
+    <section class="doc plan grain d1" data-tab="fleet">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb on" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Register of spacecraft</h1><small>Dunnzar Space Agency<br>Form PD-7 &middot; sheet 1 of 1</small></div>
+      <div class="band"><span>In orbit</span><span>no craft</span></div>
+      <div class="rl hd"><span></span><span><span class="cap">Craft</span></span><span><span class="cap">Orbit, km &middot; inclination</span></span><span><span class="cap">Carries</span></span><span><span class="cap">Control</span></span></div>
+      <div class="blank say"><span class="ty">Nothing here yet.</span></div><div class="blank"></div><div class="blank"></div><div class="blank"></div>
+      <div class="dist"><span>PD-7</span><span>Corrected to Year 1, day 1</span></div>
+    </section>
+    <section class="doc plan grain d1" data-tab="world">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb on" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>The world</h1><small>Dunnzar Space Agency<br>Form PD-9 &middot; sheet 1 of 1</small></div>
+      <div class="band"><span>Home</span><span>the power we answer to</span></div>
+      <div class="boxes">
+        <div class="bx" style="grid-column:span 6"><span class="cap">Power</span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Dunnzar Republic"><rect x="0" y="0" width="30" height="20" fill="hsl(170,50%,26%)"/><polygon points="0,0 8,10 0,20 4,20 12,10 4,0" fill="hsl(20,70%,42%)"/><polygon points="6,0 14,10 6,20 10,20 18,10 10,0" fill="#f2efe6"/><circle cx="21" cy="10" r="4.5" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty">Dunnzar Republic</span></div><div class="bx" style="grid-column:span 3"><span class="cap">Kind</span><span class="ty">Rising power</span></div><div class="bx" style="grid-column:span 3"><span class="cap">Opinion of us</span><span class="ty">55</span></div>
+        <div class="bx" style="grid-column:span 4"><span class="cap">Answers to</span><span class="ty">the leadership</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Money</span><span class="ty">taxes, growing</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Nationalism</span><span class="ty">high</span></div>
+        <div class="bx" style="grid-column:span 4"><span class="cap">Wants</span><span class="ty">prestige, commerce</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Industry makes</span><span class="ty" style="font-size:12px">structure and tanks, small engines</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Imports</span><span class="ty" style="font-size:12px">big engines and avionics, from Mirtov</span></div>
+      </div>
+      <div class="band"><span>The other powers</span><span>relations with home &middot; opinion of us, out of 100</span></div>
+      <div class="wr hd"><span><span class="cap">Power and kind</span></span><span><span class="cap">hostile</span></span><span><span class="cap">tense</span></span><span><span class="cap">neutral</span></span><span><span class="cap">friendly</span></span><span><span class="cap">allied</span></span><span><span class="cap">Opinion</span></span></div>
+      <div class="wr"><span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Asaro Commonwealth"><rect x="0" y="0" width="10" height="20" fill="hsl(158,70%,42%)"/><rect x="10" y="0" width="10" height="20" fill="#f2efe6"/><rect x="20" y="0" width="10" height="20" fill="hsl(308,50%,26%)"/><circle cx="15" cy="10" r="3.4" fill="hsl(158,70%,42%)"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty pw">Asaro Commonwealth</span><span class="kd"><span class="ty">open superpower</span></span></span><span class="x"></span><span class="x"><span class="ty">X</span></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="op2"><span class="ty">43</span></span></div>
+      <div class="wr"><span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Mirtov Federation"><rect x="0" y="0" width="30" height="20" fill="hsl(295,70%,42%)"/><polygon points="7.00,2.30 8.04,5.07 10.99,5.20 8.68,7.05 9.47,9.90 7.00,8.26 4.53,9.90 5.32,7.05 3.01,5.20 5.96,5.07" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty pw">Mirtov Federation</span><span class="kd"><span class="ty">closed superpower</span></span></span><span class="x"></span><span class="x"></span><span class="x"><span class="ty">X</span></span><span class="x"></span><span class="x"></span><span class="op2"><span class="ty">48</span></span></div>
+      <div class="wr"><span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Republic of Dunndag"><rect x="0" y="0" width="30" height="20" fill="hsl(223,50%,26%)"/><polygon points="0,0 8,10 0,20 4,20 12,10 4,0" fill="hsl(73,70%,42%)"/><circle cx="21" cy="10" r="4.5" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty pw">Republic of Dunndag</span><span class="kd"><span class="ty">rising power</span></span></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"><span class="ty">X</span></span><span class="op2"><span class="ty">59</span></span></div>
+      <div class="wr"><span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Sultanate of Natovtov"><rect x="0" y="0" width="30" height="20" fill="hsl(210,70%,42%)"/><rect x="0" y="0" width="7" height="20" fill="#f2efe6"/><circle cx="16" cy="10" r="6" fill="#f2efe6"/><circle cx="18.2" cy="10" r="5" fill="hsl(210,70%,42%)"/><polygon points="21.20,8.00 21.69,9.32 23.10,9.38 22.00,10.26 22.38,11.62 21.20,10.84 20.02,11.62 20.40,10.26 19.30,9.38 20.71,9.32" fill="#f2efe6"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty pw">Sultanate of Natovtov</span><span class="kd"><span class="ty">resource state</span></span></span><span class="x"></span><span class="x"></span><span class="x"></span><span class="x"><span class="ty">X</span></span><span class="x"></span><span class="op2"><span class="ty">51</span></span></div>
+      <div class="dist"><span>PD-9</span><span>Corrected to Year 1, day 1</span></div>
+    </section>
+    <section class="doc plan grain d1" data-tab="industry">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb on" data-tab="industry">Industry</button><button class="tb" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Works and know-how</h1><small>Dunnzar Space Agency<br>Form PD-11 &middot; sheet 1 of 1</small></div>
+      <div class="band"><span>Parts</span><span>5 parts open &middot; one order at a time</span></div>
+      <div class="ir hd"><span><span class="cap" style="text-align:left">Part</span></span><span><span class="cap">Know-how</span></span><span><span class="cap">Order costs</span></span><span><span class="cap">Cheaper</span></span><span><span class="cap">More reliable</span></span><span><span class="cap">More durable</span></span></div>
+      <div class="ir"><span><span class="ty">Fin ring</span></span><span><span class="kh" title="no know-how recorded yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span><span class="ty">4.5 M, 30 d</span></span><span><button class="do"><i class="bx3"></i></button></span><span class="na" title="reliability only matters for engines (for now)"></span><span><button class="do"><i class="bx3"></i></button></span></div>
+      <div class="ir"><span><span class="ty">Decoupler</span></span><span><span class="kh" title="no know-how recorded yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span><span class="ty">3.0 M, 30 d</span></span><span><button class="do"><i class="bx3"></i></button></span><span class="na" title="reliability only matters for engines (for now)"></span><span><button class="do"><i class="bx3"></i></button></span></div>
+      <div class="ir"><span><span class="ty">Tank 1 t</span></span><span><span class="kh" title="no know-how recorded yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span><span class="ty">4.5 M, 30 d</span></span><span><button class="do"><i class="bx3"></i></button></span><span class="na" title="reliability only matters for engines (for now)"></span><span><button class="do"><i class="bx3"></i></button></span></div>
+      <div class="ir"><span><span class="ty">Tank 2 t</span></span><span><span class="kh" title="no know-how recorded yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span><span class="ty">7.5 M, 30 d</span></span><span><button class="do"><i class="bx3"></i></button></span><span class="na" title="reliability only matters for engines (for now)"></span><span><button class="do"><i class="bx3"></i></button></span></div>
+      <div class="ir"><span><span class="ty">Parachute</span></span><span><span class="kh" title="no know-how recorded yet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span><span class="ty">6.0 M, 30 d</span></span><span><button class="do"><i class="bx3"></i></button></span><span class="na" title="reliability only matters for engines (for now)"></span><span><button class="do"><i class="bx3"></i></button></span></div>
+      <div class="more"><span class="ty">Kestrel booster, Tank 8 t, Petrel vacuum: open with Structural test flight.</span></div>
+      <div class="band" style="border-top:1px solid var(--pr);margin-top:5px"><span>Works and production lines</span><span>the next level &middot; cost in M &middot; days</span></div>
+      <div class="fr hd"><span><span class="cap">Works &middot; now &middot; next level</span></span><span><span class="cap">M</span></span><span><span class="cap">Days</span></span><span><span class="cap">Order</span></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Test stand</span></span><span class="now"><span class="ty">none</span></span><span class="nx"><span class="ty">ground tests: know-how and certification without flying</span></span></span><span><span class="ty">40</span></span><span><span class="ty">60</span></span><span><button class="do"><i class="bx3"></i>Build</button></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Integration hall</span></span><span class="now"><span class="ty">level 0, stacking &times;1</span></span><span class="nx"><span class="ty">stacking &times;0.8</span></span></span><span><span class="ty">90</span></span><span><span class="ty">60</span></span><span class="short"><span class="ty">funds short</span></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Recovery fleet</span></span><span class="now"><span class="ty">level 0, none</span></span><span class="nx"><span class="ty">salvages stages at sea within 800 km, 35% of value</span></span></span><span><span class="ty">50</span></span><span><span class="ty">90</span></span><span><button class="do"><i class="bx3"></i>Build</button></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Launch pads</span></span><span class="now"><span class="ty">level 0, 1 pad</span></span><span class="nx"><span class="ty">2 pads: launches in parallel</span></span></span><span><span class="ty">80</span></span><span><span class="ty">120</span></span><span><button class="do"><i class="bx3"></i>Build</button></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Computing centre</span></span><span class="now"><span class="ty">level 0, none</span></span><span class="nx"><span class="ty">studies &times;0.6 time, 1 yr ahead of our power</span></span></span><span><span class="ty">40</span></span><span><span class="ty">90</span></span><span><button class="do"><i class="bx3"></i>Build</button></span></div>
+      <div class="fr"><span><span class="nm4"><span class="ty">Command pod</span></span><span class="now"><span class="ty">bought abroad</span></span><span class="nx"><span class="ty">own line 144 M, 100 d, or a licence from Mirtov 86 M, 70 d</span></span></span><span></span><span></span><span class="na" title="not open yet: it opens with Passenger: the hop"></span></div>
+      <div class="band" style="border-top:1px solid var(--pr);margin-top:5px"><span>Computing &middot; what we know</span><span>no flights yet</span></div>
+      <div class="boxes sm2">
+        <div class="bx" style="grid-column:span 3"><span class="cap">Our machines</span><span class="ty">Human computers</span></div><div class="bx" style="grid-column:span 3"><span class="cap">The world&#39;s</span><span class="ty">human computers</span></div><div class="bx" style="grid-column:span 2"><span class="cap">Price index</span><span class="ty">100</span></div><div class="bx" style="grid-column:span 2"><span class="cap">Our power</span><span class="ty">1.5 yr behind</span></div><div class="bx" style="grid-column:span 2"><span class="cap">Studied</span><span class="ty">0 designs</span></div>
+        <div class="bx" style="grid-column:span 4"><span class="cap">Predictions are within</span><span class="ty bl">30% unstudied,</span><span class="ty bl">10% studied</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Atmosphere sampled, 0 to 100 km</span><span class="kh" title="0 of 10 bands"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> <span class="ty">0 of 10</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Parts of 84</span><span class="ty bl">0 with flight data,</span><span class="ty bl">0 fully proven</span></div>
+      </div>
+      <div class="dist"><span>PD-11</span><span>Corrected to Year 1, day 1</span></div>
+    </section>
+    <section class="doc plan grain d1" data-tab="company">
+      <nav class="tabs2"><button class="tb" data-tab="missions">Missions</button><button class="tb" data-tab="contracts">Contracts<small>0/2</small></button><button class="tb" data-tab="fleet">Fleet</button><button class="tb" data-tab="world">World</button><button class="tb" data-tab="industry">Industry</button><button class="tb on" data-tab="company">Company</button></nav>
+      <i class="hole" style="top:112px"></i><i class="hole" style="top:470px"></i><i class="fold" style="top:296px"></i>
+      <div class="fhead"><h1><svg width="32" height="22" viewBox="0 0 54 36"><rect width="54" height="36" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M6 0l14 18L6 36M14 0l14 18L14 36" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="18" r="7" fill="currentColor"/></svg>Establishment</h1><small>Dunnzar Space Agency<br>Form PD-13 &middot; sheet 1 of 1</small></div>
+      <div class="band"><span>The agency</span><span>who owns it</span></div>
+      <div class="boxes"><div class="bx" style="grid-column:span 4"><span class="cap">Name</span><span class="ty" style="font-size:13px">Dunnzar Space Agency</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Kind</span><span class="ty">national agency</span></div><div class="bx" style="grid-column:span 4"><span class="cap">Owned by</span><span class="flag2"><svg class="flag" width="22" height="14.7" viewBox="0 0 30 20" role="img" aria-label="flag of Dunnzar Republic"><rect x="0" y="0" width="30" height="20" fill="hsl(170,50%,26%)"/><polygon points="0,0 8,10 0,20 4,20 12,10 4,0" fill="hsl(20,70%,42%)"/><polygon points="6,0 14,10 6,20 10,20 18,10 10,0" fill="#f2efe6"/><circle cx="21" cy="10" r="4.5" fill="#e8c33a"/><rect x=".25" y=".25" width="29.5" height="19.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".5"/></svg></span><span class="ty">Dunnzar, 100%</span></div></div>
+      <div class="rst"><span>Closes this program and starts another.</span><button class="do"><i class="bx3"></i>Reset program</button></div>
+      <div class="dist"><span>PD-13</span><span>Corrected to Year 1, day 1</span></div>
+    </section>
+
+    <div class="doc cal grain d1"><span>Year 1</span><b>1</b><span>day</span></div>
+    <section class="doc bal grain d1"><span class="cap">Funds &middot; treasury account</span><span class="ty">80 M</span><span class="of"><span class="ty">no flights yet</span></span></section>
+    <section class="doc diary grain d1">
+      <h2><span>Coming up</span><span>in days</span></h2>
+      <div class="dr"><span><span class="ty">100</span></span><span><span class="ty">Budget day</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
+      <div class="dr" style="border:0"><span><span class="ty">1820</span></span><span><span class="ty">Mainframes reach the program</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
+    </section>
+    <section class="doc memo grain d1" style="top:300px"><i class="gum"></i>
+      <h2><span>Memo &middot; next</span><span>first mission</span></h2>
+      <span class="ty bl">Above the weather. Pays 15 M, opens The beeper and Passenger: the hop.</span><span class="ty bl">Try the Sounding preset.</span>
+      <button class="do" data-tab="missions">See Missions &#9656;</button>
+    </section>
     <!-- the date, the money, what is coming, what to do next -->
-    <div class="doc cal grain"><span>Year 2</span><b>72</b><span>day</span></div>
-    <section class="doc bal grain"><span class="cap">Funds &middot; treasury account</span><span class="ty">511 M</span><span class="of"><span class="ty">11 flights to date</span></span></section>
-    <section class="doc diary grain">
+    <div class="doc cal grain dS"><span>Year 2</span><b>72</b><span>day</span></div>
+    <section class="doc bal grain dS"><span class="cap">Funds &middot; treasury account</span><span class="ty">511 M</span><span class="of"><span class="ty">11 flights to date</span></span></section>
+    <section class="doc diary grain dS">
       <h2><span>Coming up</span><span>in days</span></h2>
       <div class="dr"><span><span class="ty">6</span></span><span><span class="ty">One day left: Ballistic test, 304 km downrange</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
       <div class="dr"><span><span class="ty">29</span></span><span><span class="ty">Budget day</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
       <div class="dr h2"><span><span class="ty">123</span></span><span><span class="ty">One day left: Satellite to 230 km, 90°</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
       <div class="dr" style="border:0"><span><span class="ty">1027</span></span><span><span class="ty">Mainframes reach the program</span></span><button class="do"><i class="bx3"></i>Wait</button></div>
     </section>
-    <section class="doc memo grain"><i class="gum"></i>
+    <section class="doc memo grain dS"><i class="gum"></i>
       <h2><span>Memo &middot; next</span><span>contract in hand</span></h2>
       <span class="ty bl">Ballistic test, 304 km downrange.</span><span class="ty bl">Accepted, pays 46 M: 7 days left.</span>
       <button class="do" data-tab="contracts">See Contracts &#9656;</button>
@@ -571,23 +702,33 @@ body.even .D .c{transform:none!important;opacity:1!important;text-shadow:none!im
 <div id="who"></div>
 <script>
 const $=s=>document.querySelector(s),B=document.body;
-const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. All six tabs are drawn (click the tabs, or the memo; on Fleet a craft&#39;s line opens its record and the price list unfolds; on Industry a hatched cell does not apply, and <i>Bureau busy</i> shows an order placed): the letters in the tray do not open here. A dotted underline has more on hover.',
+const SAY={docs:'<b>The Program as real documents (D54).</b> The game at v1.396, the First station start (Year 2, day 72). Six tabs are index dividers behind the open sheet; offers are letters in the tray, the top one open; the ways out are folders, as on the Debrief. All six tabs are drawn (click the tabs, or the memo; on Fleet a craft&#39;s line opens its record and the price list unfolds; on Industry a hatched cell does not apply, and <i>Bureau busy</i> shows an order placed): a letter in the tray opens when clicked, changing places with the open one. <i>Day 1</i> in the bar is the same desk on a program&#39;s first day. A dotted underline has more on hover.',
   program:'<b>Before: the Program.</b> Printed (navy Plex) is the form, typed (Courier) is the entry. An offer is one line and opens in place. No green on money, no red on NEXT or the calendar: the only colour is the count in the tray and the launch-side button.',
   debrief:'<b>Before: the Debrief.</b> The stamp is the verdict and the only red; a negative figure has its minus sign, not a colour. The net is the largest figure. The empty photo frame is cut until there is a photo.'};
-function sync(){$('#who').innerHTML=SAY[B.dataset.view];for(const b of document.querySelectorAll('#bar button'))b.classList.toggle('on',b.dataset.view?B.dataset.view===b.dataset.view:b.dataset.hand?$('.D').dataset.hand===b.dataset.hand:B.classList.contains(b.dataset.cls))}
-$('#bar').onclick=e=>{const d=e.target.dataset;if(!d||e.target.tagName!=='BUTTON')return;if(d.view)B.dataset.view=d.view;if(d.hand)$('.D').dataset.hand=d.hand;if(d.cls)B.classList.toggle(d.cls);sync()};
+function sync(){$('#who').innerHTML=SAY[B.dataset.view];for(const b of document.querySelectorAll('#bar button'))b.classList.toggle('on',b.dataset.view?B.dataset.view===b.dataset.view:b.dataset.hand?$('.D').dataset.hand===b.dataset.hand:b.dataset.day?($('.D').dataset.day||'72')===b.dataset.day:B.classList.contains(b.dataset.cls))}
+$('#bar').onclick=e=>{const d=e.target.dataset;if(!d||e.target.tagName!=='BUTTON')return;if(d.view)B.dataset.view=d.view;if(d.hand)$('.D').dataset.hand=d.hand;if(d.day)$('.D').dataset.day=d.day;if(d.cls)B.classList.toggle(d.cls);sync()};
 const q=new URLSearchParams(location.search);if(q.get('view'))B.dataset.view=q.get('view');
-const DD=$('.D');if(q.get('tab'))DD.dataset.tab=q.get('tab');if(q.get('hand'))DD.dataset.hand=q.get('hand');
+const DD=$('.D');if(q.get('tab'))DD.dataset.tab=q.get('tab');if(q.get('hand'))DD.dataset.hand=q.get('hand');if(q.get('day'))DD.dataset.day=q.get('day');
 if(q.get('open')!=null)document.querySelectorAll('.D .rec').forEach((r,i)=>r.classList.toggle('op',q.get('open').split(',').includes(String(i+1))));if(q.get('sites'))$('.D .tuck').classList.add('op');
 DD.addEventListener('click',e=>{if(e.target.closest('.un')){$('.D .tuck').classList.toggle('op');return}const l=e.target.closest('.rl:not(.hd)');if(l&&!e.target.closest('.do'))l.parentNode.classList.toggle('op')});DD.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b&&b!==DD)DD.dataset.tab=b.dataset.tab});for(const c of['squint','grey','today','even','busy'])if(q.get(c))B.classList.add(c);
 sync();
 // typed entries (documents): every letter sits a little off its line and takes a little more or less ink (seeded, so stills repeat)
 let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-for(const e of document.querySelectorAll('.D .ty')){const t=e.textContent;e.textContent='';
+function typ(e){const t=e.textContent;e.textContent='';
   for(const word of t.split(/( +)/)){if(/^ +$/.test(word)||!word){e.append(word);continue}const w=document.createElement('span');w.className='w';
     for(const ch of word){const c=document.createElement('span');c.className='c';c.textContent=ch;c.style.cssText=`transform:translateY(${(rnd()*1.5-.75).toFixed(2)}px) rotate(${(rnd()*1.6-.8).toFixed(2)}deg);opacity:${(.68+rnd()*.32).toFixed(2)};text-shadow:0 0 ${(rnd()*.9).toFixed(2)}px currentColor`;w.append(c)}e.append(w)}
   e.style.transform=`translate(${(rnd()*3-1).toFixed(1)}px,${(rnd()*2-.8).toFixed(1)}px) rotate(${(rnd()*.5-.25).toFixed(2)}deg)`}
+for(const e of document.querySelectorAll('.D .ty'))typ(e);
+// a letter in the tray opens: it changes places with the open one
+function openLetter(st){const of=st.parentNode.querySelector('.offer.'+(st.classList.contains('d1')?'d1':'dS')),sT=st.querySelectorAll('.ln2 .ty'),g=e=>e.textContent,put=(e,t)=>{e.textContent=t;typ(e)};
+  const oN=of.querySelector('h2 .ty'),oF=of.querySelector('.fee .ty'),oB=of.querySelector(':scope>.ty.bl'),oD=of.querySelector('div[style] .ty'),sC=st.querySelector('.cap'),oC=of.querySelector('.cap');
+  const a={cap:g(sC),name:g(sT[0]),fee:g(sT[1]),days:parseInt(g(sT[2])),brief:st.dataset.brief},b={cap:g(oC),name:g(oN),fee:g(oF),days:parseInt(g(oD)),brief:g(oB)};
+  oC.textContent=a.cap;put(oN,a.name);put(oF,a.fee);put(oD,a.days+' days');put(oB,a.brief);oN.style.fontSize=a.name.length>24?'14px':'';oB.style.fontSize=a.brief.length>110?'11.5px':a.brief.length>90?'12px':'';oB.style.lineHeight=a.brief.length>110?'1.2':'';
+  sC.textContent=b.cap;put(sT[0],b.name);put(sT[1],b.fee);put(sT[2],b.days+' d');st.dataset.brief=b.brief;sT[0].style.fontSize=b.name.length>28?'11px':''}
+DD.addEventListener('click',e=>{const st=e.target.closest('.strip');if(st)openLetter(st)});
+if(q.get('letter')){const v=[...document.querySelectorAll('.D .strip')].filter(e=>e.offsetParent);if(v[q.get('letter')-1])openLetter(v[q.get('letter')-1])}
 window.CHECK=()=>document.fonts.ready.then(()=>{const S=$('#stage').getBoundingClientRect(),out=[];
+  for(const o of document.querySelectorAll('.D .offer'))if(o.offsetParent){const r=o.querySelector('.reply').getBoundingClientRect(),d=o.querySelector('div[style]').getBoundingClientRect();out.push('letter: '+Math.round(r.top-d.bottom)+' px above the reply')}
   for(const e of document.querySelectorAll('.pp'))if(e.offsetParent){const r=e.getBoundingClientRect();if(r.right>S.right+1||r.bottom>S.bottom+1||r.left<S.left-1)out.push('off screen: '+e.className);if(e.scrollHeight>e.clientHeight+1)out.push('cut off: '+e.className+' '+e.scrollHeight+'/'+e.clientHeight)}
   for(const e of document.querySelectorAll('.row,.obj,.btn,.h'))if(e.offsetParent&&e.scrollWidth>e.clientWidth+1)out.push('too wide: "'+e.textContent.trim().slice(0,24)+'"');
   // the documents: nothing off the desk, no sheet's content past its own edge, no line wider than its cell
