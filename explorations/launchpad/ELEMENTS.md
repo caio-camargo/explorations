@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.21 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.22 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -73,7 +73,8 @@ Sources in § 9, each marked as read this session or recalled.
 
 ## 3. The roles
 
-Twenty-seven kinds of text and text-holder, found by going through the Assembly, the part card and the flight HUD.
+Twenty-nine kinds of text and text-holder, found by going through the Assembly, the part card and the flight HUD
+(the fold and the new mark came from the Assembly's mock-up, § 6.4, D61).
 The mock-up's *Role sheet* shows each one live in every dress, and its footer names the role under the pointer.
 
 | Group | Role | What it is | Alike with | Differs from, and by what |
@@ -81,6 +82,7 @@ The mock-up's *Role sheet* shows each one live in every dress, and its footer na
 | Structure | **Place title** | where you are; one per screen | every screen's title | a group heading: one size up |
 | | **Group heading** | names a functional group | the same rank on every panel | the title: one size down. A name: it starts a block, with space above |
 | | **Sub-heading** | a category inside a group | every category line | a group heading: one size down, quiet, capitals |
+| | **Fold** (D61) | a sub-heading that opens and shuts what is under it | every list that folds | a sub-heading: a marker that turns. A command: no plate; it shows or hides, it does not act |
 | Data | **Label** | names a value; the system speaking | every label and column header | its value: weight and tone |
 | | **Value** | the data: figures of one width, fixed decimals | every figure on every screen | its label: weight and tone (in a dress, also the hand that wrote it) |
 | | **Unit** | belongs to its value; in a table, said once in the header | every unit | its value: tone and weight |
@@ -103,6 +105,7 @@ The mock-up's *Role sheet* shows each one live in every dress, and its footer na
 | | **Object** | a thing you pick up (a part, a saved design) | tokens, crew, anything picked up | a command: a row in a well, no plate of its own |
 | | **Token** | an object in a sequence (a staging event) | objects | a command: a grip edge, inside a well |
 | | **Picture** (D50) | a part's side silhouette | every part, wherever it is listed | another kind: shape. Another size: scale, in three steps. One tone, never colour |
+| | **New mark** (D61) | a status of an object: just opened, not yet looked at; gone once seen | every thing just opened | a count: outlined, a word. A verdict or a caution: in the ink, never a reserved hue, never a stamp |
 | Judgement | **Lamp** (cockpit only) | a caution as a tile outside any readout, dark until it matters | the master caution and its tiles | a key: no raised edge. A verdict: it lights and goes dark |
 | Data | **Gauge** (D55, cockpit) | a value drawn as a pointer on a scale against a limit | every gauge (fuel, heat, load, throttle) | a value: a length, not a figure. A lamp: never a filled block in the phosphor's colour |
 
@@ -117,6 +120,7 @@ available** = faint, with its reason one hover away; **hover** = a tint, never a
 | Label or value | weight and tone; in a dress, the hand | 2 | size, colour |
 | Data or the system's words | typeface (where the dress has two) | 2 | colour |
 | Pressable or not | the plate | 2 | colour, an underline |
+| Opens or shuts | a marker that turns, on a sub-heading (no plate: like a term, it changes what you see, not the design) | 2 | a plate (eleven in one list), hiding the heading |
 | Which kind of control | one added feature on the plate (indicator, joined edge, arrow) | 4 | a different shape per control |
 | Object or control | the well | 2 | |
 | Held, chosen, on | inversion | 2 | hue |
@@ -152,7 +156,7 @@ A dress may change every surface, but it must supply every variable in § 4. Tes
 | Dress | What it is | Passes | Fails or strains |
 |---|---|---|---|
 | **Plain** | no costume: one DIN face, dark neutral, no hue | all six | says nothing about the era; it is the control case |
-| **Form** | a printed form filled in on a typewriter: section bars, small printed labels, typed entries, dot leaders from a part to its figure, checkboxes, rubber stamps | 1–5. The printed/typed split is principle 9 for free, and stamps are a native verdict | 6 strains: Courier is wide, so the body drops to 12.5 px and long part names run close to their figures |
+| **Form** | a printed form filled in on a typewriter: section headings in printed capitals over a rule (D61; first a filled bar, which competed with the primary command when blurred: § 6.4), small printed labels, typed entries, dot leaders from a part to its figure, checkboxes, rubber stamps | 1–5. The printed/typed split is principle 9 for free, and stamps are a native verdict | 6 strains: Courier is wide, so the body drops to 12.5 px and long part names run close to their figures |
 | **Drawing** | an engineering drawing: lettered capitals, a parts list with item numbers, ruled tables, headings in a break in the line | 1–6 | drafting lettering has one weight, so label and value differ only by case and tone: the weakest pair of the four. Dark blue prints were already old by the 1950s (recalled, not checked) |
 | **Panel** | an instrument panel: engraved capitals, groups ringed with the label in the line (MIL's own rule), lit keys, readouts on glass in VT323 | 3, 4 | 1: VT323 has one weight, so emphasis must be reverse video or half brightness. 5: **amber phosphor is the caution colour** (toggle *Amber phosphor* in the mock-up: the Inbox count and PROBABLY vanish into the readouts), and green phosphor would be GO; the mock-up uses white. 6: glass type needs 15–17 px to read, and the six-column table fits with 18 px to spare only at 15. Data outside a readout needs its own little window, which then looks like a plate |
 
@@ -630,7 +634,7 @@ to 1.65 m, larger), height on a log scale of its slenderness, capped to the row.
    drawn by hand here, and a build needs their mesh's outline. Line art reads better than filled at this size
    (`assembly-pictures.png`); filling the box loses the tanks' sizes (the 8 t tank is 3 px wide).
 5. **A picture costs a pixel a row** (20 against 19): 75 px over all 78 parts. Two names of 41 wrap.
-6. **Two new roles are needed.** A **fold**: a sub-heading that opens and shuts. It is pressable with no plate, as a
+6. **Two new roles are needed** (now in § 3, D61). A **fold**: a sub-heading that opens and shuts. It is pressable with no plate, as a
    term is; its marker is its signifier (*Fold: Plate* shows eleven plates in a list: heavier, 24 px longer). A
    **new mark**: a status of an object, in the system's ink, never a reserved hue (it is not a caution) and not a
    stamp (that is a verdict).
@@ -711,6 +715,10 @@ Plex if the missing arrow or the thinner small labels bother Caio on the stills 
 
 ## 8. Decided, and open
 
+**D60, D61 (Caio, 2026-12-09): the Assembly's mock-up (§ 6.4).** "1 ok", then "defaults ok": the right pane is
+three tabs; every category of the parts list starts shut, its new parts showing until seen; a Form heading is
+capitals over a rule; NEW is an outlined mark in the ink; a fold and a new mark are roles (§ 3).
+
 **D59 (Caio, 2026-12-09): the commands that leave a screen are folders.** "go", then "defaults ok" on the Program
 built on them (§ 6.3). A command that acts inside a document is a box to tick on it.
 
@@ -762,6 +770,7 @@ Jakobson on markedness; Bertin, *Semiology of Graphics*; Norman, *The Design of 
 applied to type). Looked for and not found: Apollo's own panel-lettering rules (NASA TN D-7919 returned a 404).
 
 - 0.1.0 (2026-11-18): first draft, with `mockups/kit/`.
+- 0.1.22 (2026-12-09): D61 folded in: two roles (fold, new mark) in § 3 and § 4; the Form heading is capitals over a rule (§ 5); § 8.
 - 0.1.19 (2026-12-09): D61, the parts list starts shut with new rows showing; headings are capitals over a rule.
 - 0.1.17 (2026-12-09): D60, the Assembly's right pane is the tabs.
 - 0.1.14 (2026-12-09): § 6.4, the Assembly on the roles (`mockups/kit/assembly.html`, QUEUE D22).
