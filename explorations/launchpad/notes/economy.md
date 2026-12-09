@@ -4077,7 +4077,7 @@ sites, a new program's relations). The plan said to measure on `career.mjs`; its
 **The whole rule was built, and failed CI: it is narrowed.** With "beyond the ships' reach is not recovered" the
 *Sample return* procedure (bodies-1) lost its sample: the `return` phase aims a perigee, not a splashdown, and the
 capsule came down in deep water. A sample return from Selene cannot choose its ocean today, so that half would make the
-mission luck. It is out, and is a question for Caio (QUEUE W57).
+mission luck. It is out, and was a question for Caio (W57; **decided 2026-12-09**: the fleet sails ahead, see DECISIONS W57, built as Q653).
 
 **Built**
 - **`R.recSci`** (sim/program.js, the Tellus landing in `missionTick`): a package on the land of a hostile power,
@@ -4098,9 +4098,9 @@ mission luck. It is out, and is a question for Caio (QUEUE W57).
 **The numbers are first guesses** (`CREW_HELD`): 30 M is about a twentieth of *Crew on Selene*'s pay.
 
 **Open**
-- W57: the sea beyond the ships. Ways to make it fair before it counts: the return aims at a point; or the fleet is
+- ~~W57: the sea beyond the ships.~~ Decided 2026-12-09 (DECISIONS W57, option c; Q653). Ways to make it fair before it counts: the return aims at a point; or the fleet is
   sent ahead to a planned splashdown; or it stays as it is.
-- A crew capsule in the sea beyond the ships still counts as home safe (the same question).
+- A crew capsule in the sea beyond the ships still counts as home safe (W57: a crew is never written off; found late, at a cost).
 - While held, the crew is not missing from anything: there is no roster yet (Q182). When there is, they should be
   unavailable until released.
 - A passenger flight (tourists, the biocapsule) down abroad has no fallout.
