@@ -1,5 +1,5 @@
 # Launchpad — mock-ups
-**Version**: 0.1.44 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-11-18 · **Status**: for Caio to pick
+**Version**: 0.1.45 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
 
@@ -25,6 +25,16 @@ beside them) for the *Sans* buttons and the *Faces* view. Stills `faces.png`, `f
 button only; pictures on the parts. **D51:** the cockpit's caution is **B**, a lit tile outside the readout (the Cockpit caution view).
 **D52:** the sans is **IBM Plex Sans** on the paper dresses and **B612** on the Panel (the mock-up opens in these;
 stills `form-plex.png`, `drawing-plex.png`, `panel-b612.png`, `caution-b612.png`).
+
+**`kit/assembly.html`** (2026-12-09, QUEUE D22; ELEMENTS.md § 6.4): the whole Assembly in the Form dress with the
+game's own content at v1.396: the parts list folding by category, NEW until seen, a picture a row drawn from each
+part's profile, and the right pane as D22's three tabs or as one typeset sheet (keys 1, 2). The bar holds every option
+weighed (the first of each is the desk's pick), three careers, two designs, and *Checks* (Squint, Grey, Today).
+**Its data block is generated:** `node mockups/kit/assembly-data.mjs` (from `explorations/launchpad`) boots the game
+headless and rewrites it; run it again after parts or the pane's numbers change. Stills `assembly-*.png`
+(`assembly-tabs.png` the pick; `-nogo` the Satellite in trouble; `-squint`, `-grey`; `assembly-folds.png`,
+`assembly-marks.png`, `assembly-pictures.png`, `assembly-sheet-long.png` compare the options).
+**Pick:** _(Caio: tabs or sheet first; which categories start open; headings as a rule or a bar)_
 
 **`kit/flight.html`** (2026-11-19, for Q477; ELEMENTS.md § 6.1): the flight HUD as the instrument panel on the same
 roles, over the game's own climb and orbit. Bar: *State* (Climb all quiet, Caution, Warning, Orbit burn), *Phosphor*
