@@ -886,7 +886,7 @@ ROWS[147] = {title: 'Passenger: one orbit, on the Passenger Orbiter preset', ste
 // 160: two Docking presets, as a player flies them: the first left in orbit (its upper stage, registered), the second's
 // upper stage closes in from 50 m with the robot pilot (Docking SAS + RCS)
 ROWS[160] = {title: 'dock two Docking presets', steps: [...DOCKSTART,
-  `(()=>{ const up = () => { const s = PT.park(newShip(PRESETS.Docking)); for (let k = 0; k < 6 && s.parts.some(p => p.on && p.d.key === 't8'); k++) stage(s); s.throttle = 0; PT.zero(); FLEET.length = 0; return s };
+  `(()=>{ const up = () => { const s = PT.park(newShip(PRESETS.Docking)); for (let k = 0; k < 6 && s.parts.some(p => p.on && (p.d.key === 't8' || p.profF && !p.fj)); k++) stage(s); s.throttle = 0; PT.zero(); FLEET.length = 0; return s };
      PROG.sats = []; PROG.satN = 0; simT = 0; const a = up(), Y = qrot(a.q, [0, 1, 0]); a.q = qmul(qaxis([0, 0, 1], Math.PI), a.q); a.r = add(a.r, mul(Y, 0)); satRegister(a, {day0: PROG.day}); const q = PROG.sats.at(-1);
      const b = up(); b.q = [0, 0, -Math.SQRT1_2, Math.SQRT1_2]; const Yb = qrot(b.q, [0, 1, 0]); b.r = sub(q.r, mul(Yb, b.yTop + 50 + a.yTop)); b.r = add(b.r, [0, 1.5, 0]); b.v = q.v.slice(); HOOK.rebuild(); PT.q = q; S.target = q.id;
      return {target: q.name, parts: b.parts.filter(p => p.on).map(p => p.d.key).join(' '), gas: +(rcsGas(S) * 1000).toFixed(1), hud: PT.hud().split(String.fromCharCode(10)).filter(l => /RCS|Target|Port/.test(l))} })()`,

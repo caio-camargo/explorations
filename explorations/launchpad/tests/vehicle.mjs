@@ -1432,9 +1432,10 @@ return out`);
 // with its wheels the jets stay quiet (they spent 2.2 kg in those 10 minutes holding prograde), and with the wheels taken
 // out it holds the docking attitude, roll included, on a few tens of grams (it emptied all 30 kg in 1.3 minutes).
 {
-  const D = new Function(src + 'return {newShip,placeCraft,physStep,geom,PRESETS,DT,get TEST(){return TEST},HOOK,set t(v){simT=v}};')();
+  const D = new Function(src + 'return {newShip,placeCraft,physStep,geom,rebuildShape,PRESETS,DT,get TEST(){return TEST},HOOK,set t(v){simT=v}};')();
   D.HOOK.msg = () => {}; D.HOOK.news = () => {};
   const hold = (mode, wheels) => { D.t = 0; const s = D.newShip(D.PRESETS.Docking); D.placeCraft(s, { body: 'Tellus', where: 'beside', alt: 300e3, inc: 0, target: 'dummy', T: 0 });
+    for (const p of s.parts) if (p.profF) { p.fj = true; p.xm = 0; } D.geom(s); D.rebuildShape(s);   // the port out of its fairing (Q654)
     s.throttle = 0; s.sas = true; s.sasMode = mode; s.rcs = true;
     if (!wheels) { for (const p of s.parts) if (p.d.torque) p.d = Object.assign({}, p.d, { torque: 0 }); D.geom(s); }
     const gas = () => s.parts.reduce((a, p) => a + (p.on && p.res && p.res.gas || 0), 0) * 1000;
@@ -1540,4 +1541,26 @@ return out`);
   check('vehicle-55: the builder\'s satellite forecast (Q524): the spare is no more than the satellite\'s own stage holds; the tide\'s rate at the stationary height is the mean over the moons\' phases, not one start',
     L.spare <= top + 1e-9 && Math.abs(L.spare - Math.min(top, vac - need)) < 1e-6 && vac - need > top && Math.abs(hold / ref - 1) < 0.25 && Math.abs(one / ref - 1) > 0.25 && ms < 2000,
     `spare ${L.spare.toFixed(0)} m/s (stages less the need: ${(vac - need).toFixed(0)}; the satellite's stage ${top.toFixed(0)}); tide ${hold.toFixed(3)} m/s a day vs ${ref.toFixed(3)} over 24 other starts (one start at epoch 0: ${one.toFixed(3)}); hold ${L.days.toFixed(0)} d, TV ${L.tv ? L.tv.toFixed(0) : '—'} d; ${ms} ms for a new altitude`);
+}
+
+// vehicle-56. A docking port covered on the climb, and a bare one costs (vehicle, QUEUE Q654, D56, PLAYTEST #185). The Docking
+// preset's head (port, core, computer, battery) rides under a 2 m payload fairing dropped in orbit as its last stage, and a
+// port still under the shell can't latch. A bare port's flat face takes the impact pressure a nose would: at Mach 1.5 the
+// craft's drag area and at Mach 4 the port's heating, against the same head covered (the climb's own numbers, 829 K bare and
+// 290 K covered at the port, are in notes/vehicle.md § v1.401: two ascents are too slow for a check).
+{
+  const D = new Function(src + 'return {newShip,PRESETS,shipPorts,dragTable,aeroPass,geom,rebuildShape,SND,HOOK};')(); D.HOOK.msg = () => {};
+  const cov = D.PRESETS.Docking, bareSt = JSON.parse(JSON.stringify(cov)), fd = (n, k) => n.k === k ? n : (n.c || []).map(x => fd(x, k)).find(Boolean);
+  { const par = n => (n.c || []).some(c => c.k === 'fair') ? n : (n.c || []).map(par).find(Boolean), b = par(bareSt.root), f = b.c.find(c => c.k === 'fair'); b.c = b.c.filter(c => c !== f).concat(f.c.map(c => ({ ...c, at: f.at }))); }
+  const s = D.newShip(cov), port = s.parts.find(p => p.d.kind === 'port'), fair = s.parts.find(p => p.profF), last = s.events.at(-1);
+  const covered = !!port.inFair && port.inFair === fair && fair.fl === 2 && last.fair && last.fair.includes(s.parts.indexOf(fair)) && !last.decouple.length && !last.ignite.length;
+  const latchIn = D.shipPorts(s).length; fair.fj = true; fair.xm = 0; D.geom(s); D.rebuildShape(s); const latchOut = D.shipPorts(s).length;
+  const c = D.newShip(cov), b = D.newShip(bareSt), n = D.newShip({ v: 2, root: { k: 'cone', c: [{ ...JSON.parse(JSON.stringify(bareSt.root)), at: 'd' }] } }), cdA = x => D.dragTable(x, 0)[3];   // Mach 1.5; n: a nose cone on the port
+  const heat = x => { for (const p of x.parts) { p.F = [0, 0, 0]; p.L = [0, 0, 0]; p.Q = 0; } const v = 4 * D.SND(30e3); D.aeroPass(x, [0, v, 0], [0, 0, 0], 0.018, 4, false);
+    const top = x.parts.filter(p => p.on && p.Q > 0).sort((p, q) => q.y0 + q.h - p.y0 - p.h)[0], pt = x.parts.find(p => p.d.kind === 'port');
+    return { port: pt.Q / pt.area, top: top.d.kind, flux: top.Q / top.area }; };
+  const hc = heat(c), hb = heat(b), dc = cdA(c), db = cdA(b), dn = cdA(n);
+  check('vehicle-56: the Docking preset\'s port rides under a 2 m fairing dropped in orbit as its last stage and can\'t latch until then; bare, the port is a blunt top: more drag than the wider fairing, three times a nose cone\'s, and over three times the fairing\'s heating (Q654, D56)',
+    covered && latchIn === 0 && latchOut === 1 && hc.port === 0 && hc.top === 'fair' && hb.top === 'port' && hb.port > 1.5 * hc.flux && db > 1.03 * dc && db > 1.2 * dn,
+    `under the fairing ${covered}, ports free ${latchIn} → ${latchOut} after the jettison; drag area at Mach 1.5 bare ${db.toFixed(2)} m², covered ${dc.toFixed(2)} (the fairing is wider), a nose cone on the port ${dn.toFixed(2)}; heating at Mach 4, 30 km: bare port ${(hb.port / 1e3).toFixed(1)} kW/m², the fairing's nose ${(hc.flux / 1e3).toFixed(1)} (the port ${hc.port})`);
 }

@@ -14,7 +14,7 @@ const ONLY=process.env.ONLY;const cases0 = [
 console.log('DT', mk()('DT'));
 for (const [preset, mode, noWheels] of cases) {
   const ev = mk();
-  ev(`simT=0;S=newShip(PRESETS[${JSON.stringify(preset)}]);globalThis.__pl=placeCraft(S,{body:'Tellus',where:'beside',alt:300e3,inc:0,target:'dummy',T:0});
+  ev(`simT=0;S=newShip(PRESETS[${JSON.stringify(preset)}]);globalThis.__pl=placeCraft(S,{body:'Tellus',where:'beside',alt:300e3,inc:0,target:'dummy',T:0});for(const p of S.parts)if(p.profF){p.fj=true;p.xm=0}geom(S);rebuildShape(S);
     S.throttle=0;S.sas=true;S.sasMode=${JSON.stringify(mode)};S.rcs=true;${noWheels ? 'for(const p of S.parts)if(p.d.torque)p.d=Object.assign({},p.d,{torque:0});geom(S);' : ''}
     globalThis.__g=()=>S.parts.reduce((a,p)=>a+(p.on&&p.res&&p.res.gas||0),0)*1000;
     globalThis.__run=(n)=>{let f=0,steps=0,on=0,maxW=0,maxE=0,dry=null;for(let i=0;i<n&&S.alive;i++){physStep(S,DT);f+=S.rcsFire;if(S.rcsFire)on++;steps++;if(dry==null&&__g()<0.05)dry=steps*DT/60;

@@ -148,6 +148,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.328 — thrust on the ground moves the craft: woken by thrust or the keys, a landed craft is a free body on its feet and whole outline (friction, pivoting), so a toppled lander can right itself with wheels or RCS, or wreck itself; damage only from the sim (hull strikes, slides through boulders, joint loads); v1.260's liftoff/drop refusals gone (2026-11-07, vehicle worker, QUEUE Q545, PLAYTEST #151)
 - v1.387 — big plates on a light craft keep a finite roll: the plates' rate damping past c·dt/I = ½ taken implicitly (`plateDamp`), stable flights bit-identical (2026-11-27, quick wins, QUEUE Q598) → [notes/vehicle.md](notes/vehicle.md)
 - v1.398 — the builder's satellite forecast against the flight: the spare at most the satellite's own stage's Δv, the tide's rate the mean over 8 starts (2026-12-09, quick wins, QUEUE Q524) → [notes/vehicle.md](notes/vehicle.md)
+- v1.401 — the docking port covered on the climb: the Docking preset's head under a 2 m fairing (a wheel and a Tank 1 t with it), a port under its fairing can't latch; a bare port's drag and heat measured (2026-12-09, quick wins, QUEUE Q654) → [notes/vehicle.md](notes/vehicle.md)
 - v1.345 — the *Asparagus* preset is *Crossfeed* (D15.6); "on rails" was already out of player text (2026-11-15, worker, QUEUE Q284) → [notes/vehicle.md](notes/vehicle.md)
 
 ## Space: [`notes/space.md`](notes/space.md)

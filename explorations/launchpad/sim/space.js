@@ -622,9 +622,10 @@ function contactStep(s,dt){if(!s.alive||s.landed)return;portLoads(s);if(!s.alive
 // entry stays in PROG.sats flagged `docked` until the flight ends, so a reload mid-flight can't lose it.
 const PORT_GAP=0.15,PORT_LAT=0.1,PORT_COS=Math.cos(10*Math.PI/180),PORT_V=0.5,PORT_F=30e3,PORT_M=20e3,PORT_PUSH=0.3,PORT_COOL=5;
 function satsUp(){return(PROG.sats||[]).filter(q=>!q.docked&&!q.landed&&!q.bodyName&&!q.cruise)}   // in Tellus orbit (landed ones: landedUp; a moon's: moonSats)
-// free ports in a list of parts (vessel parts or shape entries): a port's top face, nothing stacked on it, not in use
+// free ports in a list of parts (vessel parts or shape entries): a port's top face, nothing stacked on it, not in use,
+// not still under a payload fairing's shell (Q654: the Docking preset's head rides in one until it's jettisoned)
 function portsOf(list,used){const P=list.map(o=>({o,d:o.d||shDef(o)})).filter(x=>x.d);
-  return P.filter(x=>x.d.kind==='port'&&!used.has(x.o.i)&&(x.d.radial||!P.some(y=>y!==x&&!y.d.surf&&Math.abs(y.o.y0-(x.o.y0+x.o.h))<1e-3&&Math.hypot(y.o.pos[0]-x.o.pos[0],y.o.pos[2]-x.o.pos[2])<0.3)))
+  return P.filter(x=>x.d.kind==='port'&&!used.has(x.o.i)&&!(x.o.inFair&&x.o.inFair.on&&!x.o.inFair.fj)&&(x.d.radial||!P.some(y=>y!==x&&!y.d.surf&&Math.abs(y.o.y0-(x.o.y0+x.o.h))<1e-3&&Math.hypot(y.o.pos[0]-x.o.pos[0],y.o.pos[2]-x.o.pos[2])<0.3)))
     .map(x=>({i:x.o.i,...portGeom(x.o,x.d)}))}
 const usedPorts=(att,id)=>new Set(att.flatMap(a=>[...(a.host===id?[a.hpi]:[]),...(a.e.id===id?[a.ppi]:[])]));
 // the vessel's free ports (its own and its passengers'), in the vessel frame: face point and outward axis
@@ -1308,7 +1309,9 @@ function placeLand(s,B,lat,lon){const D=Math.PI/180,la=lat*D,lo=lon*D,u=[Math.co
   let yb=s.yBot;const pts=footPoints(s);if(pts.length){yb=Infinity;for(const f of pts)yb=Math.min(yb,f.pt[1]);yb-=s.cm[1]}
   const f=siteFrame(u);Object.assign(s,{body:B,pf:mul(u,B.R+groundAlt(B,mul(u,B.R))-yb),qLocal:qFromBasis(f.e,f.up,f.s),landed:true,throttle:0,restT:0,inContact:false,tipped:null,landedAt:simT});s.foot=null;syncLanded(s)}
 // a docking target for 'beside': the Docking preset minus its first stage, on the orbit asked for, in the register
-function placeDummy(B,alt,inc,lan,u,T){const d=newShip(PRESETS.Docking);placeDrop(d,placeSteps(d.stack).length-1);const[r,v]=placeCirc(B,alt,inc,lan,u);placePose(d,B,r,v);
+function placeDummy(B,alt,inc,lan,u,T){const d=newShip(PRESETS.Docking);placeDrop(d,placeSteps(d.stack).length-1);
+  for(const p of d.parts)if(p.on&&p.profF){p.fj=true;p.xm=0}geom(d);rebuildShape(d);   // its fairing long gone, the port bare (Q654)
+  const[r,v]=placeCirc(B,alt,inc,lan,u);placePose(d,B,r,v);
   const R={T,open0:[],crewed:false},n0=HOOK.news;HOOK.news=()=>{};try{satRegister(d,R)}finally{HOOK.news=n0}
   const q=(PROG.sats||[]).find(x=>x.id===R.satId);if(q)q.name=`Target dummy ${q.id}`;return q||null}
 function placeCraft(s,spec){const B=BODIES.find(b=>b.name===spec.body)||TELLUS,where=spec.where||'orbit',T=spec.T??progT(s),
