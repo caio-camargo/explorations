@@ -1,5 +1,5 @@
 # Launchpad notes — Vehicle
-**Version**: 1.0.33 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.34 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for parts, the construction screen, staging, attitude control and avionics, aero, nodes, legs, power, the pilot's modes.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3234,3 +3234,28 @@ buttons in the existing card, and the overlay's models are flat; the look is you
   (3) `skTilt` reads about half the real tilt rate, as Q520 found, but it only gates whether the tilt is stepped
   (`TILT_MIN`); a TV satellite's trims use `TV_W`. Harmless.
 - Test `vehicle-55`; `space-30`'s builder detail reads the new numbers.
+
+## v1.401 — the docking port covered on the climb, and a bare one's cost (2026-12-09, quick wins, QUEUE Q654; D56, PLAYTEST #185)
+
+- **(b) first, measured: a bare port already costs.** The aero is geometric (`aeroPass`: Newtonian impact on every
+  upstream face, Sutton–Graves heat by the element's angle), so the port's flat 1 m face on top is a blunt top with no
+  new rule. On the tests' climb (`handAscent`) the old preset's port peaked at **829 K** (its limit 1,300); the same
+  head with a nose cone on the port spent **~550 m/s less** on that climb (4,361 against 4,911). Statically (vehicle-56):
+  drag area at Mach 1.5, 2.23 m² bare against 0.75 with a cone on the port; heating at Mach 4 and 30 km, 29 kW/m² on the
+  bare port against 8 on a fairing's nose. So covering a port is the player's choice in their own designs, and it costs
+  what the physics says. No `port` change.
+- **(a) the preset covered.** There is no nose-cap part, and a cone can't be dropped, so the Docking preset's head (port,
+  probe core, computer, battery) rides under the existing **2 m payload fairing**, jettisoned as its last stage (after
+  the upper stage lights): the Satellite's layout, and Soyuz's. The port peaks at 290 K, the fairing's nose at ~520 K.
+  - The fairing up front left the upper stage unstable where it lights (31 km, 15 kPa: 7.2 kN·m to hold 5° off, more than
+    its gimbal), so the builder warned on a stock preset: a **reaction wheel** in the head, as the Beeper's, clears it.
+  - Wheel and fairing cost the upper stage ~340 m/s: 329 m/s left in orbit on the tests' climb, under Q474's 425. It
+    takes the Orbiter's **Tank 1 t** too: 502 m/s left (bare it was 647; vehicle-6 reads 479), **81.1M** (was 72.4M).
+- **A port under its fairing can't latch** (`portsOf`, sim/space.js): the shell is in the way. Everything that puts a
+  Docking preset in orbit without flying it drops the fairing first: the target dummy (`placeDummy`, quietly, no debris),
+  vehicle-52's hold test (its docking-attitude case had been holding plain attitude since the port had no pair: now 0.01°
+  off on the jets), `study_rcshold.mjs`, and the robot's row 160 in `playtest.mjs` (stages until the shell is gone too).
+- **Left:** the tester's start in orbit (`placeCraft`) keeps a fairing on, as before: the player stages it. A real nose cap
+  (stack-width, hinged or dropped, lighter than a fairing) would be a new part for look & sound and the palette: a line
+  under QUEUE *Proposed*. Not run in the browser: the fairing over the head is the standard fairing's drawing.
+- Test `vehicle-56`.

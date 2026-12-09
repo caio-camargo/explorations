@@ -1306,5 +1306,14 @@ function payChecks(d,rocket=null,pid=null){if(!d||!d.root)return{rows:[],mass:0,
 // the Docking preset (vehicle session, Q78): a docking head on the Orbiter's launcher, so the docking rows can be flown from
 // presets. A port on top, a probe core with an onboard computer (Docking SAS needs one on a probe, v1.68) and a battery,
 // two RCS rings and two gas bottles on the upper tank. Launch it twice, one as the target; or chase a satellite with a port.
-PRESETS.Docking=(()=>{const d=toV2(['port','core','ocomp','batt','t2','petrel','dec','t8','fins','kestrel']),f=n=>n.k==='t2'?n:(n.c||[]).map(f).find(Boolean),h=f(d.root);
+// The head rides under a 2 m payload fairing, dropped in orbit as the last stage (vehicle, Q654, D56; PLAYTEST #185): Agena
+// flew its cone under a shroud, Soyuz in a fairing. Bare, the port's flat face took the climb's full impact pressure: on the
+// tests' climb (handAscent) 829 K at the port (its limit 1,300); covered, 290 K, the fairing's nose 520 K. A nose cone on the
+// port (which can't be dropped) spent ~550 m/s less on that climb than bare. So a bare port is the player's choice in their
+// own designs, with its own cost; a port still under its fairing can't latch (portsOf). The fairing up front left the upper
+// stage unstable where it lights (31 km, 15 kPa: 7.2 kN·m to hold 5° off, more than its gimbal): a reaction wheel in the
+// head, as the Beeper's, clears the warning. Wheel and fairing cost the upper stage ~340 m/s (329 m/s left in orbit, under
+// Q474's 425), so it takes the Orbiter's Tank 1 t too: 502 m/s left on the same climb (bare it was 647), 81.1M (was 72.4M)
+PRESETS.Docking=(()=>{const d=toV2(['port','core','ocomp','batt','rwheel','fair','t2','t1','petrel','dec','t8','fins','kestrel']),f=n=>n.k==='t2'?n:(n.c||[]).map(f).find(Boolean),h=f(d.root),
+    fr=n=>n.k==='fair'?n:(n.c||[]).map(fr).find(Boolean);fr(d.root).fl=2;
   for(const y of[0.2,1.8])h.c.push({k:'rcs',at:{y,a:0,n:4,cy:0.1},c:[]});h.c.push({k:'gas',at:{y:1.0,a:Math.PI/4,n:2,cy:0.3},c:[]});return d})();
