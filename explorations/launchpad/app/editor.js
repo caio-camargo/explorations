@@ -97,7 +97,7 @@ const certFrac=p=>p&&p.sk1?p.anaFrac/Math.min(certOf(p.sk1),certOf(p.sk2)):null;
 // the power budget (vehicle session, Q34a): only for a design with something that draws or makes power. The steady state in
 // the orbit the flight is aimed at (an accepted satellite contract's altitude, else low Tellus orbit; Q131), the sun in its
 // plane (the longest shadow): the panels' and RTGs' average against the load, and the battery against one pass through the shadow
-const powerAim=()=>{const a=flightAims().filter(x=>x.alt).sort((x,y)=>y.alt-x.alt)[0];return a?{r:TELLUS.R+a.alt*1000}:{}};
+const powerAim=()=>{const a=aimGoals(aimOf(stackDef,S)).filter(x=>x.alt).sort((x,y)=>y.alt-x.alt)[0];return a?{r:TELLUS.R+a.alt*1000}:{}};
 // the payload bench's Checks (Q416, PROBES § 6.1): payChecks against the rocket it was opened from, if that carries it
 function benchHTML(empty){if(empty)return'<div class="dim">an empty payload: start from a probe core, or a starter below the parts</div>';
   const b=BLD.bench(),C=payChecks(stackDef,b&&b.back&&isV2(b.back.def)?b.back.def:null,b?b.id:null),sym={ok:'✓',warn:'!',bad:'✕'};
@@ -115,7 +115,7 @@ function satPowLine(B){const F=satPowFuture(B),pc=Math.round(F.duty*100);if(F.da
   return`<div class="warn">As a satellite here: ${F.days===Infinity?`its battery runs out in every shadow, so it works ${pc} % of the time`:`its battery lasts ${daysS(F.days)}, ${then}`}</div>`}
 // a satellite's lifetime (vehicle session, Q141): for a design carrying an antenna, a camera or instruments, at the orbit the
 // flight is aimed at (else low Tellus orbit): what holding it costs a day, how long the Δv left pays for it, then what happens
-function lifeLine(s){if(!s.parts.some(p=>['ant','cam','sci'].includes(p.d.kind)))return'';const a=flightAims().filter(x=>x.alt).sort((x,y)=>y.alt-x.alt)[0],
+function lifeLine(s){if(!s.parts.some(p=>['ant','cam','sci'].includes(p.d.kind)))return'';const a=aimGoals(aimOf(stackDef,s)).filter(x=>x.alt).sort((x,y)=>y.alt-x.alt)[0],
     alt=a?a.alt:Math.round((TELLUS.atm+10000)/1000),L=satLife(stackDef,alt),fall=L.fall<Infinity?`the air brings it down in ${daysS(L.fall)}`:null;
   let t;if(!(L.rate>0))t=fall?`nothing worth burning against but the air: it comes down in ${daysS(L.fall)}`:'holds its orbit for good';
   else if(!(L.spare>0))t=`holding it costs ${L.rate.toFixed(2)} m/s a day and it has none to spare: ${fall||'it drifts off its slot (its service pauses)'}`;
@@ -127,11 +127,23 @@ function lifeLine(s){if(!s.parts.some(p=>['ant','cam','sci'].includes(p.d.kind))
 // the Δv budget to orbit (vehicle session, Q475; PLAYTEST #119): what the flight it's aimed at needs flown well and with a
 // pilot's margin (orbitNeed), against the stages' Δv in the air. Aimed nowhere it reads low orbit, and dim when it can't get
 // there (a sounding rocket isn't short of anything)
-function orbitLine(){const O=orbitNeed(stackDef),f=x=>Math.round(x).toLocaleString('en-US'),to=O.goal?O.goal.name:'low orbit',
+function orbitLine(){const O=orbitNeed(stackDef,aimGoals(aimOf(stackDef,S))),f=x=>Math.round(x).toLocaleString('en-US'),to=O.goal?O.goal.name:'low orbit',
     c=O.air>=O.hand?'ok':O.vac>=O.need?'warn':O.goal?'bad':'dim',has=`${f(O.air)} m/s in the air`;
   const W=c==='warn'?{t:`Enough for ${to} flown well, not by hand`,d:`A perfect ascent takes ~${f(O.need)} m/s; flown by hand, ~${f(O.margin)} more.`,fix:['a bigger tank on the upper stage','a lighter payload','fly the ◇ on the navball: it is the well-flown turn']}
     :c==='bad'?{t:`Short of ${to}: ${has} against ~${f(O.need)}`,d:'Even flown perfectly it falls back before it reaches orbital speed.',fix:['more propellant, or another stage','boosters on the side','a lighter payload']}:null;
   return`<div style="margin-top:4px">To ${to} ~${f(O.need)} m/s flown well, ~${f(O.hand)} by hand · ${W?whyMark(c,has,W,'span'):`<span class="${c}">${has}</span>`}</div>`}
+// "This flight is for" (flow, QUEUE Q549; plan slice 3): one row per accepted contract and the next mission, ticked
+// into stackDef.aim (aimOf, sim/next.js): the title and pay, what the design must carry (✓ / ✗), what the flight must do.
+// The Δv line, the power and lifetime lines and the Rollout's checks answer for what is ticked
+function aimHTML(){const a=aimOf(stackDef,S),offers=(PROG.offers||[]).length;
+  if(!a.rows.length)return`<div class="dim">nothing accepted: ${offers?`${offers} offer${offers>1?'s':''} on the Program's contract board`:'take a contract on the Program screen'}</div>`;
+  const chip=n=>`<span class="${n.ok?'ok':'bad'}">${n.t.replace(/^an? /,'')} ${n.ok?'✓':'✗'}</span>`;
+  return a.rows.map(r=>`<label class="aimRow" style="display:block;margin:3px 0;cursor:pointer"><input type="checkbox" data-aim="${r.key}"${r.on?' checked':''} style="vertical-align:-2px;margin:0 5px 0 0">`+
+    `<b>${r.title}</b> <span class="dim">${r.k==='mission'?'mission':'contract'} · ${fmtM(r.pay)}</span>`+
+    `<div class="sub" style="margin-left:19px">${[...r.needs.map(chip),...r.conds.slice(0,2).map(t=>`<span class="dim">${t}</span>`),r.home?'<span class="dim">judged at home</span>':''].filter(Boolean).join(' · ')}`+
+    `${r.on&&r.clash?`<div class="warn">needs a different orbit from ${r.clash.by}: another flight</div>`:''}</div></label>`).join('')+
+    (a.dropped?`<div class="dim">${a.dropped} ticked job${a.dropped>1?'s':''} done or expired since</div>`:'')+
+    (offers?`<div class="dim">${offers} more offer${offers>1?'s':''} on the Program's contract board</div>`:'')}
 function editorChanged(){
   const empty=BLD.isEmpty(stackDef),bench=BLD.bench();
   if(!bench&&isV2(stackDef))paySync(stackDef);   // blocks follow their payload's bench copy (Q416)
@@ -139,6 +151,7 @@ function editorChanged(){
   BLD.panel();
   {const r=$('bRoll');if(r){r.disabled=!!bench;r.style.opacity=bench?.45:'';r.textContent=bench?'ON THE PAYLOAD BENCH':'BUILD AND LAUNCH ▶ [L]';r.title=bench?'on the payload bench: Done goes back to the rocket':'build it for real: the launch site, the checks, then LAUNCH'}
     const h=$('statsHd');if(h)h.style.display=bench?'none':''}
+  {const w=$('aimWrap');if(w){w.style.display=bench||empty?'none':'';if(!bench&&!empty)$('aimBox').innerHTML=aimHTML()}}
   if(bench){$('stats').innerHTML=benchHTML(empty);BLD.frameCam();renderProgram();return}
   if(empty){$('stats').innerHTML='<div class="dim">empty</div>';return}
   const{stages,mass}=stageStats(stackDef);let tot=0,html='';
@@ -178,6 +191,7 @@ function editorChanged(){
     ${Math.min(cal(a.ful),cal(a.emp),cal(a.sup))<0?'<div class="sub">Unstable: it flips unless something steers it.</div>':''}`;
   renderProgram();
   $('stats').innerHTML=html;if(atRoll)renderRollout()}   // (a site picked in the Rollout rebuilds the ship: refresh the checks)
+$('aimBox').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.aim;if(!k)return;aimToggle(stackDef,k,e.target.checked);editorChanged()});   // Q549
 $('stats').addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.bal){BLD.addBalance();return}if(e.target.dataset&&e.target.dataset.study){if(!orderStudy(S))HOOK.msg('Not possible right now');editorChanged()}});   // economy: trajectory studies
 $('launch').onclick=()=>{if(BLD.isEmpty(stackDef))return;BLD.drop();{const fee=siteAccessOf(curSite()).fee||0;if(vesselCost(S.parts).cost+fee>PROG.funds+1e-9){HOOK.msg(`Over budget: this design costs ${fmtM(vesselCost(S.parts).cost)}${fee?` plus ${fmtM(fee)} for the site`:''}, the program has ${fmtM(PROG.funds)}`);return}}
   {const t=curSite(),a=siteAccessOf(t),fz=siteFits(t,S.parts),rv=rvLaunchWhy(S.parts)||partLaunchWhy(S.parts);if(rv){HOOK.msg(rv);return}if(!a.ok){HOOK.msg(a.why);renderSites();return}if(!fz.ok){HOOK.msg(fz.why);renderSites();return}const w=downrangeWarning(t);if(w)HOOK.news(w,'warn')}resetShip();go('flight');cam.dist=Math.max(18,S.len*1.6);cam.pitch=0.12;HOOK.msg('Space to ignite · Z for full throttle')};

@@ -36,7 +36,7 @@ const depNodes=()=>isEmpty(stackDef)?[]:[...new Set(S.parts.filter(p=>p.on&&!p.i
 // ---- design access. A preset stays in the old array format (so its saved autopilot tape still matches) until the
 // first edit; then the tree that the current ship was assembled from becomes the design, so S.parts[].dn are its nodes.
 function design(){
-  if(!isV2(stackDef)){if(isEmpty(stackDef))stackDef={v:2,root:null};else{const r=S.parts.map(p=>p.dn).find(n=>!n.at);stackDef={v:2,root:r}}}
+  if(!isV2(stackDef)){const aim=stackDef.aim;if(isEmpty(stackDef))stackDef={v:2,root:null};else{const r=S.parts.map(p=>p.dn).find(n=>!n.at);stackDef={v:2,root:r}}if(aim)stackDef.aim=aim}   // a preset's ticks (Q549) carry over
   ensureIds(stackDef);return stackDef}
 // the design to read without making it one (Q498, PLAYTEST #132): a preset's nodes as the ship was assembled from them, the
 // array left alone, so drawing the panel doesn't turn a preset into a custom design (its name, its tape); design() in edit()s
@@ -47,7 +47,7 @@ function ensureIds(D){const all=nodes(D.root);let m=0;const seen=new Set();for(c
 const noIds=n=>{delete n.id;kids(n).forEach(noIds);return n};
 // an undo step keeps the design's height over the plate too (Q327): {u, d, gap}; not in the design, whose JSON keys its procedures
 function snapshot(){st.undo.push(JSON.stringify({u:1,d:design(),gap:st.gap||0}));if(st.undo.length>80)st.undo.shift();st.redo.length=0}
-function restore(from,to){if(!from.length)return;to.push(JSON.stringify({u:1,d:stackDef,gap:st.gap||0}));const e=JSON.parse(from.pop());stackDef=e&&e.u?e.d:e;st.hang=e&&e.u?e.gap:null;st.held=null;st.sel=null;st.hover=null;editorChanged()}
+function restore(from,to){if(!from.length)return;to.push(JSON.stringify({u:1,d:stackDef,gap:st.gap||0}));const e=JSON.parse(from.pop()),aim=stackDef.aim;stackDef=e&&e.u?e.d:e;if(aim)stackDef.aim=aim;else delete stackDef.aim;st.hang=e&&e.u?e.gap:null;st.held=null;st.sel=null;st.hover=null;editorChanged()}
 function loadDesign(d){st.held=null;st.sel=null;st.hover=null;stackDef=cl(d);st.reframe=true;editorChanged()}
 // The cant (degrees, −30…30) that balances the thrust: the engines burning when this one fires — this node's copies at
 // cant θ, the rest as they are — push with zero net torque about the centre of mass of what is still attached then (full

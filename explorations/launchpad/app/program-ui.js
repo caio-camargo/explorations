@@ -505,7 +505,7 @@ const impVerdict=()=>impact&&impact.verdict?{v:impact.verdict,t:verdictLine(impa
 const verdictInk=v=>v.recovered?(v.refund<1?'#ffd27a':'#7dffa8'):'#ff8a6a';   // green: home whole; amber: worn; red: lost or kept
 
 // ---- autopilot tapes in browser storage, one per exact design (and sim version: a tape only replays on the sim that made it)
-const tapeKey=()=>'launchpad-tape:'+tapeV()+':'+JSON.stringify(stackDef);
+const tapeKey=()=>'launchpad-tape:'+tapeV()+':'+JSON.stringify(stackDef,(k,v)=>k==='aim'?undefined:v);   // ticking a job (Q549) keeps the tape
 function loadTape(){try{const t=JSON.parse(localStorage.getItem(tapeKey())||'null');return t&&t.v===tapeV()?t:null}catch(e){return null}}
 const procsOf=stack=>{const k=procKey(stack),P=PROG.procs||{};return Object.keys(P).filter(x=>x===k||x.startsWith(k+'|')).map(x=>P[x])};
 // (flow, Q62) the start buttons stay while the craft still sits on the pad unlaunched (time runs there; it used to be simT===0 only,

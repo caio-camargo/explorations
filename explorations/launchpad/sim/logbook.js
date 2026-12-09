@@ -34,7 +34,8 @@ const LOGF=[
   {id:'sepano',sec:'On Selene',label:'Best panorama of the surface',fmt:v=>`${(v.q*100).toFixed(0)} % (sun ${v.el.toFixed(0)}° up, on ${v.unit==='mare'?'mare':'highland'})`,key:v=>v.q,best:'max',hint:'no rover camera has sent a panorama home'},
   {id:'secore',sec:'On Selene',label:"Selene's core (seismic network)",fmt:v=>v.hi!=null&&v.hi<Infinity?`radius ${fmtKm(v.lo)}–${fmtKm(v.hi)} · ${v.n} quake${v.n>1?'s':''} located`:`no S-wave shadow yet${v.lo?`: larger than ${fmtKm(v.lo)}`:''} · ${v.n} quake${v.n>1?'s':''} located`,key:v=>v.n,best:'max',hint:'no seismometers on Selene'},
 ];
-function designName(stack){const j=JSON.stringify(stack);for(const k in PRESETS)if(JSON.stringify(PRESETS[k])===j)return k;
+function designName(stack){const j=JSON.stringify(stack,(k,v)=>k==='aim'?undefined:v);   // what it is for (Q549) doesn't rename it
+  for(const k in PRESETS)if(JSON.stringify(PRESETS[k])===j)return k;
   let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return'Design '+(h>>>0).toString(36).slice(-4).toUpperCase()}
 // s may be null for facts that come from the registry (then by names the reporter); F.key picks the number from an object
 function logNote(s,id,v,by){const F=LOGF.find(f=>f.id===id),L=(PROG.log=PROG.log||{}),cur=L[id],K=x=>F.key?F.key(x):x;
