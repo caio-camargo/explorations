@@ -9177,3 +9177,32 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   - The Mission card should read the ticks (`S.rec.aim` at launch, "also done" for unticked jobs).
   - The guess (slice 4).
   - When Q237's Checks tab is built, `aimHTML` becomes its first line.
+
+## 2026-12-09 — quick wins, second set (Opus 5.5, worktree launchpad-quick): v1.401 Q654, v1.403 Q350; Q481, Q398 parked
+
+- **Q654 ✓ v1.401: the Docking preset's port is covered on the climb** (D56, PLAYTEST #185).
+  - The aero is geometric, so a bare port was already a blunt top: on the tests' climb its face reached 829 K, and a
+    nose cone on it spent ~550 m/s less. Statically, 3× a cone's drag and 3.5× a fairing nose's heating. No rule added.
+  - The head rides under the stock 2 m payload fairing, dropped as the last stage (there is no nose-cap part). The fairing
+    made the upper stage unstable where it lights (a builder warning on a stock preset), so the head gets a reaction
+    wheel; that cost ~340 m/s, so the upper stage takes the Orbiter's Tank 1 t. 502 m/s left in orbit, 81.1M (was 72.4M).
+  - A port under an unjettisoned fairing can't latch (`portsOf`). The target dummy, vehicle-52, `study_rcshold.mjs` and
+    the robot's row 160 drop the fairing first. vehicle-52's docking case had been holding plain attitude (no port pair).
+  - Test vehicle-56. A real stack-width nose cap is a *Proposed* line (a new part).
+- **Q350 ✓ v1.403: a click on an engine bell's edge picks it.** `drawnProf` (app/gl.js) gives the outline as drawn (the
+  Rao bell, up to 6–12 cm past `prof`); `hitPart` (now on `BLD`) and the vapor's `lineProfile` read it, `typeof`-guarded
+  (the review harness and look's aerofx tests load those without gl.js; CI caught the second). The sim's `prof` stays
+  straight. Test app-7.
+- **Parked:**
+  - **Q481** (the pitch programmer): part or gyro-autopilot mode, era, price, whether it stages, and a SAS button on
+    flow's just-rebuilt panel: Caio's calls. TESTING 101 still unanswered.
+  - **Q398** (the Lunar held on the pad, day ~618): not reproduced headless. The Lunar lifts at TWR 1.56 and climbs;
+    nothing in thrust depends on the day. Needs the page's launch path in a browser (`refset.mjs`).
+- **Checks:** CI green on `8600ac3d` (Q654) and `d8a739dc` (Q350). Smoke green for Q654. The Q350 smoke was stopped by
+  Claude Code for low memory and not rerun; CI's full suite was the gate.
+- **Merge notes:** Q477 took v1.400 and Q549 v1.402, so Q654 is v1.401 and Q350 v1.403. `main` moved three times with
+  the design desk's docs while CI ran; merged each time, QUEUE *Proposed* kept both sides.
+- **Files:** launchpad `sim/vessel.js`, `sim/space.js`, `sim/core.js`, `app/gl.js`, `builder.js`, `playtest.mjs`,
+  `study_rcshold.mjs`, `tests/vehicle.mjs`, `tests/app.mjs`, `notes/vehicle.md`, `notes/look.md`, `NOTES.md`,
+  `QUEUE.md`, `PLAYTEST.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next:** Q481's calls; Q398 needs a browser session; the nose-cap part (Proposed).
