@@ -719,13 +719,21 @@ function designSave(name,st){const L=designLib(),nm=String(name||'').trim().slic
 // holding that orbit costs a day (space's holdRate: tides + drag), how long the Δv left after getting there pays for it
 // (the same need as launchWarnings), and when the air brings it down once it can't hold (space's decayLife). Cached per
 // design and altitude: the tide's rate is a 20-day integration.
-const SAT_LIFE=new Map(),SLOT_ALT=new Map();
+// (Q524, v1.397) Two things the flight does that the forecast didn't: (1) the satellite keeps only its own stage's Δv; what
+// a lower stage still holds when it is dropped never reaches it, so the spare is at most the top stage's Δv. (2) The tide's
+// rate is slotRate's 20-day sample, which swings with where the moons are when it starts (at the stationary height 0.02 to
+// 0.42 m/s a day over 48 starts, mean 0.22; the one at epoch 0 and longitude 0 read under 0.1): the builder takes the mean of
+// SLOT_N starts spread over longitude and a Selene month, what a satellite meets on average (each one flown gets its own).
+const SAT_LIFE=new Map(),SLOT_ALT=new Map(),SLOT_N=8;
+function slotMean(r){const vc=Math.sqrt(TELLUS.mu/r),M=2*Math.PI*Math.sqrt(SELENE.orb.a**3/TELLUS.mu);let k=0,w=0;
+  for(let i=0;i<SLOT_N;i++){const lon=i*2.39996,q={r:[r*Math.cos(lon),0,r*Math.sin(lon)],v:[vc*Math.sin(lon),0,-vc*Math.cos(lon)],epoch:(i*.618034%1)*M};k+=slotRate(q);w+=q.skTilt}
+  return{skRate:k/SLOT_N,skTilt:w/SLOT_N}}
 function satLife(stack,alt){const key=JSON.stringify(stack)+'@'+alt+'@'+(PROG.log&&PROG.log.orbit?PROG.log.orbit.v:0);if(SAT_LIFE.has(key))return SAT_LIFE.get(key);
   const s=newShip(stack),root=s.parts.find(p=>!p.parent)||s.parts[0],up=s.parts.filter(p=>p.seg===root.seg),r=TELLUS.R+alt*1000;
   const q={r:[r,0,0],v:[0,0,-Math.sqrt(TELLUS.mu/r)],epoch:0,mass:up.reduce((a,p)=>a+partMass(p),0)*1000,shape:shapeOf(up,false)};
   const st=stageStats(stack).stages,vac=st.reduce((a,x)=>a+x.dvV,0),L=PROG.log&&PROG.log.orbit,need=(L?L.v:DV_ORBIT_EST)+dvToAlt(TELLUS,alt);
-  const sl=SLOT_ALT.get(alt);if(sl)Object.assign(q,sl);   // the tide's rate depends only on the orbit: once per altitude
-  const rate=holdRate(q);if(!sl)SLOT_ALT.set(alt,{skRate:q.skRate,skTilt:q.skTilt});const spare=up.some(p=>p.d.kind==='engine')?Math.max(0,vac-need):0,days=rate>0?spare/rate:Infinity;
+  let sl=SLOT_ALT.get(alt);if(!sl)SLOT_ALT.set(alt,sl=slotMean(r));Object.assign(q,sl);   // the tide's rate depends only on the orbit: once per altitude
+  const rate=holdRate(q),top=st.length?st[st.length-1].dvV:0,spare=up.some(p=>p.d.kind==='engine')?Math.max(0,Math.min(top,vac-need)):0,days=rate>0?spare/rate:Infinity;
   const o={alt,rate,spare,days,fall:days<20*YEAR_D?decayLife(q):Infinity};   // the fall only matters if holding ends within 20 years (decayLife is the slow part)
   if(up.some(p=>p.d.kind==='ant')&&rate>0&&statSlot(q))o.tv=tvLife(spare,rate,0);   // TV over the capital: the tilt trims spend propellant too (space, Q520)
   if(SAT_LIFE.size>64)SAT_LIFE.clear();SAT_LIFE.set(key,o);return o}

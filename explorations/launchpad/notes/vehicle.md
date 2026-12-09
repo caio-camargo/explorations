@@ -1,5 +1,5 @@
 # Launchpad notes — Vehicle
-**Version**: 1.0.32 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-11-25
+**Version**: 1.0.33 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for parts, the construction screen, staging, attitude control and avionics, aero, nodes, legs, power, the pilot's modes.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3205,3 +3205,30 @@ buttons in the existing card, and the overlay's models are flat; the look is you
   the old divisor. Pitch and yaw use the same divisor (each axis its own c).
 - **Not covered:** the diagonal of the damping only (a plate's cross terms between axes are left explicit; they were
   never the instability), and drag-surface damping on the hull (`aeroForces`' ring elements), which is far smaller.
+
+## v1.397 — the builder's satellite forecast against the flight (2026-12-09, quick wins, QUEUE Q524; Q520's report)
+
+- **The report** (v1.258, notes/space.md): for the TV Satellite preset at the stationary height the builder read
+  ~1,850 m/s spare and a hold of 0.10 m/s a day (TV 6,932 days, plain hold 18,208), while the flown satellite arrives
+  with less and holds at ~0.226.
+- **Measured.** The preset flown as vehicle-30 flies it (phase by phase, `dvRemaining` before and after): ascent to
+  110 km 4,402 m/s (the forecast's 4,500), the transfer 991 and the circularisation 642 (the forecast's Hohmann 1,629).
+  The burns match. The gap is the release: the transfer stage is dropped at the transfer's top with **761 m/s still in
+  it**, and the forecast (every stage's Δv summed, less the need) had counted that as the satellite's. As flown today
+  it arrives with 1,184 m/s (the 380 of the report was v1.257's preset).
+  The tide's rate is slotRate's 20-day sample, which depends on where the moons are when it starts: over 48 starts at
+  the stationary height it reads 0.021 to 0.418 m/s a day, mean 0.221, sd 0.099 (3,000 km: mean 0.031, 0 to 0.062).
+  The builder sampled one start, epoch 0 at longitude 0, which happens to read under 0.1.
+- **Fix (`satLife`, sim/vessel.js).** The spare is at most the top stage's own Δv (1,825 for this preset: what it keeps
+  if the transfer stage does the circularising too). The rate is `slotMean`: the mean of 8 starts spread over longitude
+  and a Selene month (0.233; 24 other starts: 0.233). A new altitude costs ~70 ms once at the stationary height (8 × ~6
+  ms), up to ~250 ms at 1,000 km where an orbit is short; cached per altitude as before.
+- **After:** TV Satellite at 5,668 km: 1,825 m/s spare, hold 7,826 days, TV 4,957 days (was 1,850, 18,208, 6,932).
+- **Left as it is:** (1) the preset's own procedure still drops 761 m/s with the transfer stage; flown that way it holds
+  1,184 m/s, a third short of the forecast, which assumes the lower stage is used up first. Whether the builder should
+  model where a player releases is a call; the line could also say so. (2) Each satellite flown gets its own sampled
+  rate, 0.02 to 0.42 at the stationary height: two identical satellites can hold for 10× different times. A longer or
+  phase-averaged measure in `slotRate` would fix it for every satellite (space; a line under QUEUE *Proposed*).
+  (3) `skTilt` reads about half the real tilt rate, as Q520 found, but it only gates whether the tilt is stepped
+  (`TILT_MIN`); a TV satellite's trims use `TV_W`. Harmless.
+- Test `vehicle-55`; `space-30`'s builder detail reads the new numbers.

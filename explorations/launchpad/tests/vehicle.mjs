@@ -1523,3 +1523,21 @@ return out`);
     !badPts.length && oldNaN === 2 && ringSame && finned && bitSame(a, b),
     `${plateGrid.length - badPts.length}/${plateGrid.length} damped${badPts.length ? ' (' + badPts.slice(0, 3).join('; ') + ')' : ''}; the old divisor NaNs on ${oldNaN} of 2; stock ring at 500 m/s bit-equal ${ringSame}; Sounding (${a.fins.length} fin parts) 40 s bit-equal ${bitSame(a, b)}, alt ${(len(a.r) - A.TELLUS.R).toFixed(0)} m`);
 }
+
+// vehicle-55. The builder's satellite forecast against the flight (vehicle, QUEUE Q524, v1.397; Q520's report). (a) The
+// spare is what the satellite's own stage keeps: the TV Satellite preset flown (vehicle-30) drops its transfer stage with
+// ~760 m/s still in it, which the old forecast (stage Δv summed, less the need) counted as the satellite's. The forecast
+// now caps the spare at the top stage's Δv. (b) The tide's rate: slotRate's 20-day sample swings with where the moons
+// are (0.02 to 0.42 m/s a day at the stationary height), and the builder took one start (0.094); it now takes the mean of
+// eight, within a quarter of the mean over 24 other starts.
+{
+  const T = TELLUS, d = api.PRESETS['TV Satellite'], alt = Math.round((api.STAT_R - T.R) / 1e3), a = T.R + alt * 1e3, vc = Math.sqrt(T.mu / a);
+  const st = api.stageStats(d).stages, vac = st.reduce((s, x) => s + x.dvV, 0), top = st.at(-1).dvV, need = api.DV_ORBIT_EST + api.dvToAlt(T, alt);
+  const t0 = Date.now(), L = api.satLife(d, alt), ms = Date.now() - t0;
+  const at = (lon, ep) => api.slotRate({ r: [a * Math.cos(lon), 0, a * Math.sin(lon)], v: [vc * Math.sin(lon), 0, -vc * Math.cos(lon)], epoch: ep });
+  const M = 2 * Math.PI * Math.sqrt(SELENE.orb.a ** 3 / T.mu), refs = []; for (let i = 100; i < 124; i++) refs.push(at(i * 1.1, (i * 0.7548777 % 1) * M));
+  const ref = refs.reduce((s, x) => s + x, 0) / refs.length, one = at(0, 0), hold = L.rate;   // the tide's, plus 2 m/s a year of east-west keeping
+  check('vehicle-55: the builder\'s satellite forecast (Q524): the spare is no more than the satellite\'s own stage holds; the tide\'s rate at the stationary height is the mean over the moons\' phases, not one start',
+    L.spare <= top + 1e-9 && Math.abs(L.spare - Math.min(top, vac - need)) < 1e-6 && vac - need > top && Math.abs(hold / ref - 1) < 0.25 && Math.abs(one / ref - 1) > 0.25 && ms < 2000,
+    `spare ${L.spare.toFixed(0)} m/s (stages less the need: ${(vac - need).toFixed(0)}; the satellite's stage ${top.toFixed(0)}); tide ${hold.toFixed(3)} m/s a day vs ${ref.toFixed(3)} over 24 other starts (one start at epoch 0: ${one.toFixed(3)}); hold ${L.days.toFixed(0)} d, TV ${L.tv ? L.tv.toFixed(0) : '—'} d; ${ms} ms for a new altitude`);
+}
