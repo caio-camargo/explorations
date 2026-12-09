@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.20 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.21 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -514,7 +514,41 @@ with one or two in hand, Fleet about fourteen craft closed (arithmetic), World 1
 drawn: a day-1 program, a second sheet, a letter in the tray other than the top one opened, a save with imports, a
 test stand built, Production, the later eras.
 
-**Open:** what else would make the documents real; the states above that were never drawn.
+**Round 7 (2026-12-09; Caio on round 6's three questions: "defaults ok").** So: **the Industry line is ready to
+build now, and the rest of the Program is ready once a day-1 program is drawn**; the desk draws day 1, then the
+letters opening in the tray; the session stays open.
+
+- **Day 1** (`?day=1`, or *Day 1* in the bar; stills `day1-missions.png`, `-contracts`, `-fleet`, `-world`,
+  `-industry`, `-company`, `-missions-squint`): the same desk on a program founded that day, read from the game
+  at v1.399 (Year 1, day 1, 80 M, no flights). All six sheets fit.
+- **What day 1 changes on the desk.** Four letters in the tray. **Two folders, not three:** the game hides mission
+  control until there is something to control, and so does the desk. The memo names the first mission and what to
+  try ("Try the Sounding preset"). The balance slip says "no flights yet".
+- **Missions** is chapter 1's five missions, four open with their briefs, and five chapters each one grey line.
+  It leaves 180 px: the first sheet a new player sees is the emptiest that tab will ever be.
+- **Contracts** has two free slots, standing at 50 across, and the race as three firsts nobody has flown, each with
+  the flag of the power expected there first and the day.
+- **An empty tab is the blank form.** Fleet in the game says "Nothing here yet."; here it is the register with its
+  ruled lines empty and that sentence typed on the first. Company is the agency's three boxes and the reset strip:
+  the game has no astronauts section until there are astronauts.
+- **World** shows two states the station save lacked: a **tense** power (the X one box left of neutral, and nothing
+  else changes) and **imports** ("big engines and avionics, from Mirtov"), a box beside *Industry makes*.
+- **Industry** shows four: know-how boxes all empty; a works the program cannot afford (**"funds short" typed where
+  the box would be**); a production line (the Command pod, bought abroad, a row under the works with its two prices
+  and a hatched cell that says what opens it); and parts not open yet. **The three not-open parts are one line at
+  the foot of the parts** ("Kestrel booster, Tank 8 t, Petrel vacuum: open with Structural test flight"), where the
+  game gives each a row of three dead buttons. With a row each the sheet ran 21 px over; with one line it has 29.
+- **A letter opens** (click any letter head; `&letter=1` to `4`; stills `letter-satellite.png`, `letter-image.png`,
+  `letter-field.png`, `letter-bio7.png`, `day1-letter-*.png`): it changes places with the open one, so the tray
+  always has one letter open and the rest as heads. The longest brief in either save (the satellite's, 125
+  characters) fits at 11.5 px with 8 px above the reply line; a title over 24 characters is set at 14 px, and a head
+  over 28 characters at 11 px. A longer brief than that would need a taller letter.
+- **Not checked:** the day-1 stills in grey; the letter stills other than the satellite's by eye (each passed the
+  fit check); a tray of more than five letters; Take, which should move the letter to its slot on Contracts; an
+  offer about to end; hover texts.
+
+**Open:** what else would make the documents real. Still never drawn: a second sheet, a test stand built, the later
+eras, a window narrower than 1258 px.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
