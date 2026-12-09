@@ -1,7 +1,7 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.15 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.16 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
-follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D56), and the Program is mocked as documents (Missions, Contracts and Fleet, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
+follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
 but not definitively... first doing some research on design principles and semiotics of text elements, like what
 should be similar and what different, how to establish similarity and difference and hierarchy." This is the layer
@@ -344,7 +344,7 @@ the lightest thing on the desk, and they are the only things that act. Two heavi
 Both name the place as well as the act, which the slip did not. Not checked: neither in grey or squint by eye;
 more than three commands; the Program, where commands are many and sit inside documents.
 
-**D56 (Caio, 2026-12-09): folders.** Asked for slip, folders or call box with folders as the desk's pick, he
+**D59 (Caio, 2026-12-09): folders.** Asked for slip, folders or call box with folders as the desk's pick, he
 answered "go", and on round 1 of the Program, built on them, "defaults ok".
 
 **The Program as documents, round 1 (2026-12-09).** `mockups/kit/office.html` opens on it (`?view=docs`; the
@@ -424,15 +424,44 @@ are both made smaller; the race keeps a flag.
     list tucked under the register with an Unfold box, as the game folds them under "build another…".
   - Four craft and one station leave 34 px. **A fifth craft does not fit** (a record is 80 to 110 px), and a
     mid-game fleet passes four soon: the register needs a second sheet, or a record of one line that opens.
-- **Fly breaks D56 as worded.** It leaves the screen for the flight, and here it is a box on the craft's record,
+- **Fly breaks D59 as worded.** It leaves the screen for the flight, and here it is a box on the craft's record,
   not a folder: a folder per craft would bury the list. The desk's reading: folders are a screen's standing ways
   out; a way out that belongs to one row stays a box on that row. Caio's call.
 - **Not checked:** the price list unfolded (ten rows, three of them refused); craft in flight, on the surface,
   rovers and routines (this save has none); junk; five craft or more; the hover texts by eye; World, Industry,
   Company; a day-1 program; the eras.
 
-**Open:** Fly as a box or a folder; a long fleet: second sheet or one-line records; the next tab (the desk's pick:
-World, where the powers' colours and flags meet the form's one ink); what else would make the documents real.
+**Round 4 (2026-12-09; Caio on round 3's three questions: "defaults ok").** So: Fly is a box on the craft's
+record (D59 now says so; the decision was first numbered D56, which the docking-port decision also took); a long
+fleet is one-line records that open; World next.
+- **Fleet, redone** (stills `program-fleet.png`, `-closed`, `-sites`, `-squint`, `-grey`, `-even`): a craft is one
+  ruled line (name, orbit and inclination, what it carries, the Fly box) that opens to its remarks and how long it
+  holds its orbit. The amber signal tab sits on the line, so a caution shows with every record closed. Lookout 1
+  opens by itself here because it carries one: the desk's choice, not asked. All closed, a craft costs 27 px:
+  **about fourteen fit** on the sheet with the ground stations (286 px spare with four); open, a record adds 60 to
+  75 px.
+- **The price list unfolds** (`?sites=1`): ten ruled rows (site, country, build, upkeep, a Build box). A site a
+  power refuses is grey with "Asaro won't allow it" where the box would be, and the reason on hover. With it
+  unfolded and one record open the sheet has 6 px left; unfolded with all four open it runs 129 px over. So the
+  list is the thing that turns the page first, not the craft.
+- **World** (`?tab=world`; stills `program-world.png`, `-grey`, `-squint`): *The world* (form PD-9). Home is a boxed
+  brief (power, kind, opinion of us, who it answers to, its money, nationalism, what it wants, what its industry
+  makes). The other four powers are a table with **relations as a printed scale** (hostile, tense, neutral,
+  friendly, allied) **and an X typed in one box**, then the opinion as a figure.
+- **Colour on World: the flag is the only one.** Today each power's name is in its own hue and relations are green
+  or red. Here names are typed in black, the scale's position says good or bad, and the flag carries identity. In
+  the grey still the flags still differ by shape; the X column reads without any colour. Lost: the power's hue as a
+  thread through other tabs (a ground site's name, a client's). The desk's reading is that the flag does that job
+  wherever a power is named, as on the race.
+- **Left out on World:** "The leadership expects a spectacular within N days" and "Next election in N days" (this
+  save has neither; each would be a line in the home brief and a row in the diary); imports and the grey market
+  under *Industry makes*.
+- **Not checked:** fourteen craft drawn (the count is arithmetic); a tense or hostile power; craft in flight, on
+  the surface, rovers, routines; Industry and Company (Industry is the longest tab in the game: know-how, the test
+  stand, facilities, compute, development with 24 buttons, what we know); a day-1 program; the eras; hover texts.
+
+**Open:** the next tab (the desk's pick: Industry); whether a record with a caution should open by itself; what
+else would make the documents real.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
@@ -595,7 +624,7 @@ Plex if the missing arrow or the thinner small labels bother Caio on the stills 
 
 ## 8. Decided, and open
 
-**D56 (Caio, 2026-12-09): the commands that leave a screen are folders.** "go", then "defaults ok" on the Program
+**D59 (Caio, 2026-12-09): the commands that leave a screen are folders.** "go", then "defaults ok" on the Program
 built on them (§ 6.3). A command that acts inside a document is a box to tick on it.
 
 **D55 (Caio, 2026-11-25):** on the flight HUD's round 2, the recommendations: amber phosphor, pointer gauges, legend

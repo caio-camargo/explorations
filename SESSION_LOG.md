@@ -8942,10 +8942,10 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Files: launchpad `mockups/kit/office.html`, `mockups/kit/debrief-ab.html` (a link), `ELEMENTS.md`; root
   `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `debrief-docs.png`.
 
-## 2026-12-09 — design desk (Fable 5.2, main clone): D56, folders; the Program's Contracts tab as documents (ELEMENTS.md 0.1.13)
+## 2026-12-09 — design desk (Fable 5.2, main clone): D59 (written as D56), folders; the Program's Contracts tab as documents (ELEMENTS.md 0.1.13)
 
 - **Asked:** Caio, on round 1: "defaults ok, contracts next ok".
-- **Done:** D56 in DECISIONS.md (a command that leaves the screen is a folder). In `mockups/kit/office.html`: what
+- **Done:** D59 in DECISIONS.md (a command that leaves the screen is a folder; numbered D56 until round 4). In `mockups/kit/office.html`: what
   a mission opens moved to hover and the briefs set at 12 px; the Contracts tab as a register with the contract in
   hand clipped into its slot, Withdraw as a box on the contract, the clients' standing, the race. The tabs switch
   (`?tab=contracts`). ELEMENTS.md § 6.3 has it.
@@ -8994,6 +8994,24 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   (the Assembly session had taken 0.1.14 meanwhile) and the commit ran anyway. The docs are in the commit after it,
   as 0.1.15.
 - **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
-- **Waiting on Caio:** Fly as a box on the record or a folder (D56's wording); a long fleet; the next tab (World).
+- **Waiting on Caio:** Fly as a box on the record or a folder (D59's wording); a long fleet; the next tab (World).
 - Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills:
   `output/launchpad/mockups/kit/program-fleet*.png`, `program-contracts-2.png`.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): D59 amended; Fleet as lines that open; the World tab as documents (ELEMENTS.md 0.1.16)
+
+- **Asked:** Caio, on round 3's questions (Fly a box on the record; one-line records; World next): "defaults ok".
+- **Done** (`mockups/kit/office.html`, ELEMENTS.md § 6.3 round 4): Fleet's craft are one line each and open; the
+  price list unfolds (`?sites=1`); the World tab (home as a boxed brief, the other powers on a printed scale with
+  an X, flags the only colour). DECISIONS.md: the folder decision says a way out belonging to one row is a box.
+- **A number collision:** my folder decision was D56 and the docking-port decision took D56 the same day (QUEUE
+  and PLAYTEST cite that one). Mine is now **D59**, in DECISIONS.md, ELEMENTS.md, the claim row and my two earlier
+  entries here. `node check_numbers.mjs` does not watch DECISIONS.md's numbers: a line for the orchestrator.
+- **Checked:** `CHECK()` at 1258 x 644 on every state; the Fleet with the list unfolded and the World grey still
+  looked at.
+- **Not checked:** fourteen craft drawn; a tense or hostile power; the other Fleet and World stills by eye;
+  Industry and Company.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
+- **Waiting on Caio:** the next tab (Industry); should a record with a caution open by itself.
+- Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `DECISIONS.md`; root `ACTIVE_WORK.md`,
+  `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-fleet*.png`, `program-world*.png`.
