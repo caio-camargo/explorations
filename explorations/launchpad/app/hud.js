@@ -6,13 +6,8 @@
 //   HUD_CARDS.push({id, title, when: () => bool (optional: shown whenever it has rows), rows: () => [[label, html], …]})
 // test.mjs flow-5 fails if updateHUD's core gains a row.
 'use strict';
-// the rows that used to be the core's (same text), now the Ascent and Descent cards'
+// (Q477) the air's line, for Readout + (updateHUD's core) in the air
 function aeroRow(){const b=S.body,h=len(S.r)-b.R;return['Aero',b.atm&&h<b.atm?`M ${S.mach.toFixed(2)} · AoA ${(S.aoa*57.3).toFixed(1)}° · q ${(S.qdyn/1000).toFixed(1)} kPa`:'—']}
-function heatRow(){return['Heat',S.hot?`<span class="${S.hot.T>S.hot.d.Tmax*.9?'bad':S.hot.T>S.hot.d.Tmax*.7?'warn':'ok'}">${S.hot.T.toFixed(0)} / ${S.hot.d.Tmax} K</span> <span class="dim">${S.hot.d.name}${S.parts.some(p=>p.on&&p.cap.ablator)?` · ablator ${(100*S.parts.filter(p=>p.on&&p.cap.ablator).reduce((a,p)=>a+p.res.ablator/p.cap.ablator,0)/S.parts.filter(p=>p.on&&p.cap.ablator).length).toFixed(0)}%`:''}</span>`:'—']}
-function structRow(){return['Structure',S.maxLoadP&&S.maxLoadP.on&&S.maxLoadP.sk1?(c=>`<span class="${c>1?'bad':c>.7?'warn':'ok'}">${(c*100).toFixed(0)}% ${S.maxLoadKind}</span>`)(S.maxLoad/Math.min(certOf(S.maxLoadP.sk1),certOf(S.maxLoadP.sk2)))+` <span class="dim">${S.maxLoadP.d.name} / ${S.maxLoadP.parent.d.name}</span>`:'—']}
-function impactRow(){return['Impact',!toolOK('impact')?'<span class="dim">no trajectory data yet</span>':impact?`in ${fmtT(impact.t-simT)} · ${impact.v.toFixed(0)} m/s${impact.v<12?' <span class="ok">(safe)</span>':''}${impSpread&&impSpread.km>0.5?` <span class="warn">± ${impSpread.km.toFixed(0)} km</span>`:''}${S.rangeWarn?` <span class="bad">over ${S.rangeWarn.city.name}!</span>`:''}`:'—']}
-// (flow, Q488; PLAYTEST #123) where it comes down and who brings it back: the map X's verdict, one line (impVerdict)
-function landRow(){const V=toolOK('impact')&&impVerdict();return V?[['Landing',`<span style="color:${verdictInk(V.v)}">${tipEsc(V.t)}</span>`]]:[]}
 const inAir=()=>!!S.body.atm&&!S.landed&&len(S.r)-S.body.R<S.body.atm;
 // (slice 4b) the Ascent condition: in the air with q over 1 kPa or below 20 km (the climb's start, a landing's radar tape),
 // low over an airless body, or the skin above 30 % of its limit. Held 3 s after it ends, so the cluster doesn't flicker.
@@ -20,23 +15,20 @@ function ascentNow(){if(!S||!S.alive||S.landed)return false;const b=S.body,h=len
   return inAir()&&((S.qdyn||0)>1000||h<20000)||!b.atm&&h<20000||!!S.hot&&S.hot.T>S.hot.d.Tmax*.3}
 let ascentT=-1e9;function ascentOn(){const now=performance.now();if(ascentNow())ascentT=now;return now-ascentT<3000}
 // the gauges' slot (#gslot, read by gl.js's gaugeRect): shown in flight while the Ascent condition holds and the gauges are on
-function gaugeSlot(){const g=$('gslot');if(!g)return;const on=GAUGES&&mode==='flight'&&view!=='map'&&!!S&&ascentOn();if(g.classList.contains('hidden')===on)g.classList.toggle('hidden',!on)}
+// (Q477) behind Readout +, just under the clock's bezel (outside it: the gauges are drawn on the overlay canvas, under the HUD)
+function gaugeSlot(){const g=$('gslot');if(!g)return;const on=GAUGES&&readPlus&&mode==='flight'&&view!=='map'&&!!S&&ascentOn();if(g.classList.contains('hidden')===on)g.classList.toggle('hidden',!on);
+  if(on){const t=document.querySelector('#hud .tl'),y=t?Math.round(t.getBoundingClientRect().bottom+6)+'px':'';if(g.style.top!==y)g.style.top=y}}
+// (flow, Q477; ELEMENTS.md § 6.1) Readout +: the lines cut from the standing panel (the flight's situation and the link, Ap and
+// Pe with their times, Δv in all and TWR, the air's line, and the gauges in the climb), under the clock. Remembered per browser
+let readPlus=(()=>{try{return localStorage.getItem('launchpad-readout-plus')==='1'}catch(e){return false}})();
+function readPlusSet(on){readPlus=on;try{localStorage.setItem('launchpad-readout-plus',on?'1':'0')}catch(e){}const t=document.querySelector('#hud .tl'),b=$('bRead');
+  if(t)t.classList.toggle('plus',on);if(b)b.classList.toggle('on',on);if(mode==='flight'&&S){gaugeSlot();hudLayout()}}
+document.addEventListener('click',e=>{if(e.target.id==='bRead'){e.target.blur();readPlusSet(!readPlus)}});
 // the design's action groups (Q329): a button each (its key), what it moves and whether that is out now
 function agRows(){if(!S.alive)return[];const O={out:'extend',in:'retract',tog:'toggle'};
   return(S.ag||[]).map(g=>{const P=agParts(S,g),n=P.filter(p=>agOut(S,p)).length;
     return[`<button data-agfire="${g.id}" title="${O[g.op]} (${g.key.toUpperCase()})"${P.length?'':' disabled'}>${g.key.toUpperCase()}</button>`,`${tipEsc(g.name)} <span class="dim">${P.length?`${n} of ${P.length} out`:'nothing left'}</span>`]})}
 document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.agfire;if(id==null||mode!=='flight'||!S)return;e.target.blur();tapeAg(recTape,S,id)});
-// (flow, Q495; PLAYTEST #130) the Δv card: the stage burning now, from what's left in its tanks at this air's exhaust speed
-// (the core's line is vacuum), with its burn at full throttle; the stages after it (in vacuum: they burn high); and, past the climb, what the ◇'s burn to
-// orbit needs (Q485's turnGuide), against all that's left
-function dvRows(){if(!S.alive)return[];const b=S.body,pr=b.atm&&b.rho0?density(b,len(S.r)-b.R)/b.rho0:0,P=dvPlan(S,pr);
-  const V=pr>0.01?dvPlan(S,0):P,c=P[0],rest=V.slice(1).filter(x=>x.dv>0.5),tot=(c?c.dv:0)+rest.reduce((a,x)=>a+x.dv,0);if(!c||tot<0.5)return[];
-  const R=c.dv>0.5?[['This stage',`<span title="at this air's exhaust speed">${c.dv.toFixed(0)} m/s</span>${V!==P&&V[0]?` <span class="dim">(${V[0].dv.toFixed(0)} vac)</span>`:''}`],['Full burn',fmtT(c.burn)]]:[['This stage','<span class="dim">empty: stage (Space)</span>']];
-  if(rest.length)R.push(['Then',`<span title="the stages after this one, in vacuum">${rest.map(x=>x.dv.toFixed(0)).join(' · ')} m/s</span>`]);
-  const g=S.rec&&S.rec.launched?turnGuide(S):null;
-  if(g&&g.ph!=='climb')R.push(['To orbit',`${g.dv.toFixed(0)} m/s · ${fmtT(g.tb)} <span class="dim">burn</span> · <span class="${tot>=g.dv?'ok':'bad'}" title="${tot>=g.dv?'left over after it':'short of it'}">${tot>=g.dv?'+':'−'}${Math.abs(tot-g.dv).toFixed(0)}</span>`]);
-  return R}
-const aoaRow=()=>['AoA',inAir()?`${(S.aoa*57.3).toFixed(1)}°`:'—'];
 // (flow, Q548; PLAYTEST #145) the Mission card: what this flight is doing for whom (cardJobs, sim/next.js), each job's
 // conditions (Q547's conds) live: ✓ met, ✗ lost, ○ open with the reading now, ◐ waiting; the conds that bring it home
 // read, while it flies, Q488's verdict (who brings it back). A job done folds to one line with its pay. The first row says
@@ -121,11 +113,7 @@ function rcsCardRows(){const L=rcsLeft();if(!L)return[];const V=HOOK.view&&HOOK.
 const rcsNear=()=>{const T=tgtOf(S);return!!T&&len(T.dr)<RCS_NEAR};
 const HUD_CARDS=[
   {id:'mission',title:'Mission',rows:missionRows},   // (Q548) first: what the flight is for. (Q600) In CP_CARDS: on screen the whole flight, short in a critical phase
-  // Ascent: shown with the gauges (ascentOn)
-  {id:'ascent',title:'Ascent',when:ascentOn,rows:()=>[GAUGES?aoaRow():aeroRow(),heatRow(),structRow()]},   // with the gauges on, only what they don't draw (Mach and q are on the dials)
-  // Descent: coming down with an impact predicted; or, any time, the range safety warning (impact point over a city)
-  {id:'descent',title:'Descent',when:()=>S.alive&&!S.landed&&(!!S.rangeWarn||dot(S.v,S.r)<0&&(!!impact||!toolOK('impact'))),rows:()=>[impactRow(),...landRow()]},
-  {id:'dv',title:'<span style="text-transform:none">Δv</span>',rows:dvRows},   // (Q495) shown in the dark cockpit too: a burn is when it matters
+  // (Q477) the Ascent, Descent and Δv cards are now the phase card (app/cockpit.js phaseCard), the lamps and the stage boxes
   {id:'target',title:'Target',rows:()=>[...tgtRows(),...dockRows()]},
   {id:'approach',title:'Approach',when:()=>approachOn(),rows:()=>approachRows()},   // (Q630) inside 20 km: the path in the target's frame; under 200 m the docking rows
   {id:'stat',title:'Stationary orbit',rows:statRows},   // (vehicle, Q454) when to start the transfer, app/program-ui.js; on the Map too

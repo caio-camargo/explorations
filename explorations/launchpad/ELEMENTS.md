@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.18 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.21 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -245,6 +245,8 @@ carry more information than a single word or phrase". Round 2 is what the file s
 **Decided (D55, Caio 2026-11-25: "let's go with the recommendations"):** amber phosphor; pointer gauges; legend
 keys; the gauge joins the roles of § 3. ~~Open: the phosphor (amber, white); bar or pointer gauges; legend or plate keys; the gauge as a role.~~
 
+**Built (v1.400, flow, Q477):** the panel and the Rollout in the game, notes/flow.md § v1.400. Departures from the mock-up: a sixth tile, PATH (the flat-turn and range-safety cautions); the waiting stages' TWR in vacuum; the site picker as it was, restyled.
+
 **Not checked.** A landing, the map, the Rollout and the rover yard; the eras; a window narrower than about 1215 px, where
 the three bottom bezels (284 + 628 + 262 px) would meet; a rocket of five or more stages (the stack of boxes grows
 by 55 px a stage); the hold keys' symbols (placeholders, not Q436's); the
@@ -489,8 +491,64 @@ describes `office.html` as it is.
   parts (the game also cuts at eight; 27 others have know-how); a works at level 1 or higher; too little money for
   an order; Company; a day-1 program; hover texts.
 
-**Open:** whether one line per part should go to the game's Industry tab whatever the dress; Company, the last tab;
-what else would make the documents real.
+**Round 6 (2026-12-09; Caio on round 5's three questions: "defaults ok, go on").** So: **one line per part goes to
+the game's Industry tab whatever the dress**; Company is drawn, and with it all six tabs; the Program is written up
+as build lines under QUEUE *Proposed* (design desk 2026-12-09).
+
+- **Company** (`?tab=company`; stills `program-company.png`, `-grey`): *Establishment* (form PD-13). The agency is
+  three boxes (name, kind, owned by, with the owner's flag). **The astronauts are a training record:** a line per
+  astronaut (name, then role, class, status and flights typed small), five printed columns (capsule, rendezvous,
+  docking, landing, field geology) with **an X typed where the qualification is held**, and a *Send* box for the
+  geology course, whose cost and time are in the column's heading once. Today each astronaut carries five badges
+  and a priced button. What an empty cell needs ("0 of 2 in the simulator, or one real") is on hover.
+- **Reset program** is a box in a ruled strip at the foot of the sheet, apart from the record. It leaves 262 px.
+- **The bureau busy** (`&busy=1`, or *Bureau busy* in the bar; still `program-industry-busy.png`): the order placed
+  is **an X typed in its box**, its cost cell reads the days left, the band says the bureau is busy, and every other
+  order box is gone. The hatching stays. "43 days left" is an example, not from the save.
+- **Not checked:** an astronaut in orbit, in training, lost (the memorial) or with flights; a private company or one
+  with shareholders (several owners in *Owned by*); a second class; the Company and busy stills in the squint; hover
+  texts.
+
+**Where the six sheets stand** (all at 1258 x 644, the First station start): Missions 41 px spare, Contracts fits
+with one or two in hand, Fleet about fourteen craft closed (arithmetic), World 182, Industry 20, Company 262. Never
+drawn: a day-1 program, a second sheet, a letter in the tray other than the top one opened, a save with imports, a
+test stand built, Production, the later eras.
+
+**Round 7 (2026-12-09; Caio on round 6's three questions: "defaults ok").** So: **the Industry line is ready to
+build now, and the rest of the Program is ready once a day-1 program is drawn**; the desk draws day 1, then the
+letters opening in the tray; the session stays open.
+
+- **Day 1** (`?day=1`, or *Day 1* in the bar; stills `day1-missions.png`, `-contracts`, `-fleet`, `-world`,
+  `-industry`, `-company`, `-missions-squint`): the same desk on a program founded that day, read from the game
+  at v1.399 (Year 1, day 1, 80 M, no flights). All six sheets fit.
+- **What day 1 changes on the desk.** Four letters in the tray. **Two folders, not three:** the game hides mission
+  control until there is something to control, and so does the desk. The memo names the first mission and what to
+  try ("Try the Sounding preset"). The balance slip says "no flights yet".
+- **Missions** is chapter 1's five missions, four open with their briefs, and five chapters each one grey line.
+  It leaves 180 px: the first sheet a new player sees is the emptiest that tab will ever be.
+- **Contracts** has two free slots, standing at 50 across, and the race as three firsts nobody has flown, each with
+  the flag of the power expected there first and the day.
+- **An empty tab is the blank form.** Fleet in the game says "Nothing here yet."; here it is the register with its
+  ruled lines empty and that sentence typed on the first. Company is the agency's three boxes and the reset strip:
+  the game has no astronauts section until there are astronauts.
+- **World** shows two states the station save lacked: a **tense** power (the X one box left of neutral, and nothing
+  else changes) and **imports** ("big engines and avionics, from Mirtov"), a box beside *Industry makes*.
+- **Industry** shows four: know-how boxes all empty; a works the program cannot afford (**"funds short" typed where
+  the box would be**); a production line (the Command pod, bought abroad, a row under the works with its two prices
+  and a hatched cell that says what opens it); and parts not open yet. **The three not-open parts are one line at
+  the foot of the parts** ("Kestrel booster, Tank 8 t, Petrel vacuum: open with Structural test flight"), where the
+  game gives each a row of three dead buttons. With a row each the sheet ran 21 px over; with one line it has 29.
+- **A letter opens** (click any letter head; `&letter=1` to `4`; stills `letter-satellite.png`, `letter-image.png`,
+  `letter-field.png`, `letter-bio7.png`, `day1-letter-*.png`): it changes places with the open one, so the tray
+  always has one letter open and the rest as heads. The longest brief in either save (the satellite's, 125
+  characters) fits at 11.5 px with 8 px above the reply line; a title over 24 characters is set at 14 px, and a head
+  over 28 characters at 11 px. A longer brief than that would need a taller letter.
+- **Not checked:** the day-1 stills in grey; the letter stills other than the satellite's by eye (each passed the
+  fit check); a tray of more than five letters; Take, which should move the letter to its slot on Contracts; an
+  offer about to end; hover texts.
+
+**Open:** what else would make the documents real. Still never drawn: a second sheet, a test stand built, the later
+eras, a window narrower than 1258 px.
 
 ### 6.4 The Assembly on the roles (2026-12-09, QUEUE D22)
 
@@ -593,7 +651,7 @@ craft when no part is selected. **The verdicts are my reading of today's colours
 red is NO-GO, anything else GO with its cautions under it, and the Δv row is PROBABLY while its margin is inside the
 bound the study line states (D23). The aim line shows what `orbitNeed` picked; choosing an aim is Q345.
 
-**Pick (D60, Caio 2026-12-09): the pane is the tabs** ("1 ok"). **Open, for Caio:** which categories start open; the heading (rule or bar).
+**Pick (D60, Caio 2026-12-09): the pane is the tabs** ("1 ok"). **Pick (D61, Caio 2026-12-09: "defaults ok"):** every category starts shut, with its new parts showing until seen; a group heading is capitals over a rule, not a filled bar (this changes § 5's Form heading); and what this section decided for him to overrule stands. Nothing is open.
 
 **Not checked.** Any of it in play. A window other than 1258 × 702. A rocket with boosters or five stages in the
 Stages table; many action groups; the payload bench's pane. NEW on missions and contracts (#173 names them; only
@@ -704,6 +762,7 @@ Jakobson on markedness; Bertin, *Semiology of Graphics*; Norman, *The Design of 
 applied to type). Looked for and not found: Apollo's own panel-lettering rules (NASA TN D-7919 returned a 404).
 
 - 0.1.0 (2026-11-18): first draft, with `mockups/kit/`.
+- 0.1.19 (2026-12-09): D61, the parts list starts shut with new rows showing; headings are capitals over a rule.
 - 0.1.17 (2026-12-09): D60, the Assembly's right pane is the tabs.
 - 0.1.14 (2026-12-09): § 6.4, the Assembly on the roles (`mockups/kit/assembly.html`, QUEUE D22).
 - 0.1.10 (2026-11-24): the Debrief's commands: folders and a call box against the routing slip.

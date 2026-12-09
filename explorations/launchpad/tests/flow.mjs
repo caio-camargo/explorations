@@ -129,7 +129,7 @@
 // and every card but Target hide.
 {
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
-  const css = /body\.mapv #nav\{width:130px/.test(H) && /body\.mapv #navtxt\{position:static/.test(H);   // (Q254, v1.128) the ball shows on the map again, smaller, with its heading line
+  const css = !/body\.mapv #(nav|navwrap|navtxt)\{display:none/.test(H) && /#navtxt\{position:absolute;left:50%;bottom:170px/.test(H);   // (Q477) the panel stays on the map, the ball with its heading tab over it
   const tog = /const mv=mode==='flight'&&view==='map';[^\n]*toggle\('mapv',mv\)/.test(page), thr = /view==='map'\?`  THR /.test(page);
   const cards = /view!=='map'\|\|c\.id==='target'/.test(page), gauges = /function gaugeSlot\(\)[^\n]*view!=='map'/.test(page);
   check('flow-7: in the map the navball is a heading line with the throttle, the gauges hide and only the Target card shows',
@@ -219,8 +219,8 @@
   const ring = /rr=moons<2\.5\*cam\.mDist\?Math\.max\(cam\.mDist\*\.3,moons\)/.test(page) && /not to scale/.test(page);
   const named = /assembly:'Design table'/.test(page) && /<button id="bEditor">Design table<\/button>/.test(H) && !/>Assembly \[B\]</.test(H) && /TO THE DESIGN TABLE/.test(H);
   const crisp = /octx\.setTransform\(OV_K,0,0,ov\.height\/H,0,0\)/.test(page) && /shadowBlur=6\*k\*OV_K/.test(page);
-  const plate = /#hud button\{background:rgba\(9,15,24,\.86\)/.test(H);
-  const nav = /body\.mapv #nav\{width:130px/.test(H) && /\['N',f\.n,'#ff4a3a'\]/.test(page);
+  const plate = /#hud button,#roll button\{[^}]*background:linear-gradient\(#474b51,#303337\)/.test(H);   // (Q477) a key's raised plate, opaque
+  const nav = /#nav\{position:absolute;left:0;bottom:0;width:164px/.test(H) && !/body\.mapv #(nav|navwrap)\{display:none/.test(H) && /\['N',f\.n,'#ff4a3a'\]/.test(page);   // (Q477) the same ball, in the panel, on the map
   check('flow-12: small fixes: node Delete, Recover vessel, one arc and one impact, no decay round the planet, the planets ring, Design table, crisp overlay, toolbar plate, navball on the map',
     del && rec && arcs && ring && named && crisp && plate && nav, `delete ${del} · recover ${rec} · arcs ${arcs} · ring ${ring} · named ${named} · crisp ${crisp} · plate ${plate} · navball ${nav}`);
 }
@@ -498,26 +498,30 @@
 }
 
 // flow-24. The dark cockpit (flow session, QUEUE Q286 slice 1; UI.md § 3 Flight row, D16): the phase (the climb, a burn, a
-// landing, or quiet) holds the news and folds every card that isn't the phase's unless pinned; one MASTER CAUTION names
-// what's red (heat over 90 %, a joint over its rating, the impact point over a town); hold modes the vessel can't fly
+// landing, or quiet) holds the news and folds every card that isn't the phase's unless pinned; the lamps (Q477, once one
+// MASTER CAUTION line) light what needs action (heat from 80 %, red from 90 %; a joint from 80 % of its rating, red over it;
+// the impact point over a town, red); hold modes the vessel can't fly
 // aren't shown (SAS's title says when they come); Ap · Pe isn't shown landed and reads "under the surface" below it.
 {
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
-  const src = page.slice(page.indexOf('function cpPhase'), page.indexOf('function cockpit'));
-  const mk = (S, low) => new Function('mode', 'S', 'ascentOn', 'certOf', 'dot', 'turnFlat', src + 'return {cpPhase, cautions, CP_CARDS};')('flight', S, () => low, () => 1, (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], () => null);   // (Q483's flat warning: flow-41)
+  const src = page.slice(page.indexOf('function cpPhase'), page.indexOf('let mcAck'));
+  const mk = (S, low) => new Function('mode', 'S', 'ascentOn', 'certOf', 'dot', 'turnFlat', "const TELLUS={},linkOf=()=>({ok:true}),spentStage=()=>null,dryKey='';" + src + 'return {cpPhase, lampsNow, CP_CARDS};')('flight', S, () => low, () => 1, (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], () => null);   // (Q483's flat warning: flow-41)
   const ship = o => ({ alive: true, landed: false, rec: { launched: true }, thrust: 0, v: [0, 0, 1], r: [0, 0, 7e6], ...o });
   const ph = [mk(ship({ rec: { launched: false } }), true), mk(ship({ thrust: 1e5 }), true), mk(ship({ thrust: 1e5 }), false), mk(ship({}), false), mk(ship({ v: [0, 0, -50] }), true), mk(ship({ landed: true }), true)].map(x => x.cpPhase());
   const phases = JSON.stringify(ph) === JSON.stringify([null, 'ascent', 'burn', null, 'landing', null]);
-  const hot = mk(ship({ hot: { T: 950, d: { Tmax: 1000, name: 'Nose cone' } } }), false).cautions(), cool = mk(ship({ hot: { T: 500, d: { Tmax: 1000, name: 'Nose cone' } } }), false).cautions();
-  const load = mk(ship({ maxLoadP: { on: true, sk1: 'a', sk2: 'b', d: { name: 'Kestrel' }, parent: { d: { name: 'Tank 8' } } }, maxLoad: 1.2 }), false).cautions();
-  const range = mk(ship({ rangeWarn: { city: { name: 'Kaos Beach' } } }), false).cautions();
-  const caut = hot.length === 1 && hot[0].includes('95%') && !cool.length && load[0].includes('Kestrel / Tank 8 at 120%') && range[0].includes('Kaos Beach');
+  const lamp = o => mk(ship(o), false).lampsNow(), say = L => Object.entries(L).map(([k, x]) => `${k} ${x.lv}: ${x.row.fix}`).join(' / ');
+  const hot = lamp({ hot: { T: 950, d: { Tmax: 1000, name: 'Nose cone' } } }), warm = lamp({ hot: { T: 850, d: { Tmax: 1000, name: 'Nose cone' } } }), cool = lamp({ hot: { T: 500, d: { Tmax: 1000, name: 'Nose cone' } } });
+  const jt = { on: true, sk1: 'a', sk2: 'b', d: { name: 'Kestrel booster' }, parent: { d: { name: 'Tank 8' } } }, load = lamp({ maxLoadP: jt, maxLoad: 1.2 }), near = lamp({ maxLoadP: jt, maxLoad: 0.85 });
+  const range = lamp({ rangeWarn: { city: { name: 'Kaos Beach' } } });
+  const caut = hot.Heat && hot.Heat.lv === 'red' && hot.Heat.row.fix.startsWith('Nose cone is hottest') && warm.Heat.lv === 'amber' && !Object.keys(cool).length
+    && load.Structure.lv === 'red' && load.Structure.row.v === '120' && load.Structure.row.fix === 'At the kestrel joint: throttle down' && near.Structure.lv === 'amber'
+    && range.Path.lv === 'red' && range.Path.row.fix.includes('Kaos Beach');
   const wired = page.includes("cpPhase()&&!CP_CARDS.includes(c.id)") && page.includes("if(typeof cockpit==='function')cockpit();") && H.includes('#news.held{display:none}')
     && page.indexOf('function cpPhase') > page.indexOf('const HUD_CARDS');   // (loaded after hud.js: the page source inlines the scripts in order)
   const sas = page.slice(page.indexOf('function renderSAS'), page.indexOf('function renderStages')), modes = !sas.includes('b.disabled=true') && sas.includes('continue}') && sas.includes('Not yet: ');
   const hud = page.slice(page.indexOf('function updateHUD'), page.indexOf('let rangeWarned')), apPe = hud.includes("...(S.landed?[]:[[`${term('ap','Ap')}") && hud.includes('under the surface');
-  check('flow-24: the dark cockpit: the phase (climb, burn, landing, quiet) holds the news and the off-phase cards; a master caution names what is red; unflyable hold modes hidden; Ap · Pe not landed, no underground number',
-    phases && caut && wired && modes && apPe, `phases ${JSON.stringify(ph)} · cautions ${[...hot, ...load, ...range].join(' | ')} · wired ${wired} · modes ${modes} · Ap/Pe ${apPe}`);
+  check('flow-24: the dark cockpit: the phase (climb, burn, landing, quiet) holds the news and the off-phase cards; the lamps light what needs action, amber or red; unflyable hold modes hidden; Ap · Pe not landed, no underground number',
+    phases && caut && wired && modes && apPe, `phases ${JSON.stringify(ph)} · lamps ${[hot, warm, load, near, range].map(say).join(' | ')} · wired ${wired} · modes ${modes} · Ap/Pe ${apPe}`);
 }
 
 // flow-25. The declutter, the Program and the map (flow session, QUEUE Q286 slice 2; UI.md § 3 Program and Map rows):
@@ -601,20 +605,22 @@
     same && ortho && cont && clamp && tkey, `same ${same} · orthonormal at the pole ${ortho} · continuous ${cont} · clamp ${clamp} · T ${tkey}`);
 }
 
-// flow-29. Heat and load you notice (flow session, QUEUE Q271, PLAYTEST #71; W36's default): HEAT and LOAD beside the
-// navball in every phase, the hottest part against its limit and the most loaded joint against its certified rating;
-// faint under 50 %, amber from 50 %, red from 90 %; the master caution blinks when its reasons change.
+// flow-29. Heat and load you notice (flow session, QUEUE Q271, PLAYTEST #71; W36's default): the hottest part against its
+// limit and the most loaded joint against its certified rating (hlFracs). Since Q477 (D51, D55) they are the HEAT and
+// STRUCTURE lamps on the main bezel's strip and the Structure gauge on the Ascent card, the master first; the master blinks
+// on a new lamp until it is pressed.
 {
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
-  const src = page.slice(page.indexOf('function hlFracs'), page.indexOf('function hlGauges'));
-  const X = S => new Function('mode', 'S', 'certOf', src + 'return {hlFracs, hlCls};')('flight', S, () => 2);
+  const src = page.slice(page.indexOf('function hlFracs'), page.indexOf('const LAMPS='));
+  const X = S => new Function('mode', 'S', 'certOf', src + 'return {hlFracs};')('flight', S, () => 2);
   const S = { alive: true, hot: { T: 700, d: { Tmax: 1000, name: 'Nose cone' } }, maxLoadP: { on: true, sk1: 'a', sk2: 'b', d: { name: 'Kestrel' }, parent: { d: { name: 'Tank 8' } } }, maxLoad: 1.9 };
-  const f = X(S).hlFracs(), c = X(S).hlCls, none = X({ alive: true }).hlFracs();
-  const fr = Math.abs(f.heat - 0.7) < 1e-9 && Math.abs(f.load - 0.95) < 1e-9 && f.hp === 'Nose cone' && f.lp === 'Kestrel / Tank 8' && none.heat === 0 && none.load === 0;
-  const cls = c(0.3) === '' && c(0.5) === 'warn' && c(0.89) === 'warn' && c(0.9) === 'bad';
-  const wired = H.includes('<div id="hlg"><div class="g" id="gHeat">') && H.includes('<b>H</b>') && H.includes('id="gLoad"') && page.includes('depHint();turnHint();circHint();hlGauges();') && H.includes('#mcau.new{animation') && page.includes("m.classList.add('new')");
-  check('flow-29: heat and load you notice: HEAT and LOAD by the navball in every phase (part vs limit, joint vs rating), faint, amber from 50 %, red from 90 %; the master caution blinks on a new reason',
-    fr && cls && wired, `fracs ${fr} (${f.heat.toFixed(2)}, ${f.load.toFixed(2)}) · classes ${cls} · wired ${wired}`);
+  const f = X(S).hlFracs(), none = X({ alive: true }).hlFracs();
+  const fr = Math.abs(f.heat - 0.7) < 1e-9 && Math.abs(f.load - 0.95) < 1e-9 && f.hp === 'Nose cone' && f.lp === 'Kestrel / Tank 8' && f.lj === 'kestrel joint' && none.heat === 0 && none.load === 0;
+  const wired = H.includes('<div class="strip" id="lamps"></div>') && page.includes("const LAMPS=['Heat','Structure','Path','Link','Power','Fuel'];") && page.includes('circHint();dryHint();missionWatch();')
+    && H.includes('.lamp.master.new{animation:mcblink') && page.includes("${key&&key!==mcAck?' new':''}") && page.includes("rows.push({l:'Structure',v:(F.load*100).toFixed(0),u:'%',g:Math.min(1,F.load),t:.8})")
+    && !H.includes('id="hlg"') && !page.includes("$('mcau')");
+  check('flow-29: heat and load you notice: the hottest part against its limit, the most loaded joint against its rating; the HEAT and STRUCTURE lamps and the Ascent card\'s gauge (Q477); the master blinks on a new lamp',
+    fr && wired, `fracs ${fr} (${f.heat.toFixed(2)}, ${f.load.toFixed(2)}, ${f.lj}) · wired ${wired}`);
 }
 
 // flow-30. The model's scale in the Assembly strip (flow session, QUEUE Q277): "model 1:48 · 14.5 m" beside the program's
@@ -734,7 +740,7 @@
   const c = api.controls(s); s.navRef = null; api.setControls(s, c); const back = s.navRef === 'orb';
   s.navRef = null; const c0 = api.controls(s), plain = !('ref' in c0); s.navRef = 'srf'; api.setControls(s, c0); const cleared = s.navRef === null;
   const tapeV = /procStep,speedRef,sasTarget,velFrame[,\]]/.test(html);   // Q544 appends sasNearGround
-  const ui = html.includes('<span id="navref"') && html.includes("$('navref').onclick=()=>navRefNext()") && html.includes('rt=navRefLabel(S,sr)');
+  const ui = html.includes('<span class="choice" id="navref"') && html.includes("navRefSet(S.navRef===k?null:k)") && html.includes('rt=navRefLabel(S,sr)') && html.includes("k.classList.toggle('on',k.dataset.ref===fr)");   // (Q477) two keys, the frame in use lit
   check('flow-35: the navball blends surface → orbit speed over 40–60 km (prograde slides, SAS follows), the label holds either frame, the tape carries it',
     step < 0.6 && mono && ends && sasOK && hsOK && hoOK && back && plain && cleared && tapeV && ui,
     `largest step per 100 m ${step.toFixed(2)}° (the old switch: ${old.toFixed(1)}° at once) · w monotonic ${mono} · ends ${ends} · SAS on the blend ${sasOK} · held surface ${hsOK} / orbit ${hoOK} · tape ${back} ${plain} ${cleared} ${tapeV} · UI ${ui}`);
@@ -858,35 +864,34 @@
     `alive ${s.alive} · apoapsis out ${done} · largest q·α past Mach 3 ${maxA.toFixed(0)} kPa·° at ${at} (the flip: ~1,500) · the ◇ at ${(worst * 100).toFixed(0)} % of its budget over ${fast} fast steps · its largest step ${jump.toFixed(2)}°`);
 }
 
-// flow-40. The current stage's Δv in flight (flow session 2, QUEUE Q495, PLAYTEST #130: "it would be nice to have"). A Δv
-// card: the stage burning now at this air's exhaust speed (the core's line is vacuum) with its burn at full throttle, the
-// stages after it, and past the climb what the ◇'s burn to orbit needs against all that's left. Kept in the dark cockpit.
+// flow-40. The current stage's Δv in flight (flow session 2, QUEUE Q495, PLAYTEST #130: "it would be nice to have"). Since
+// Q477 the stage boxes say it (stageBoxes, app/editor.js): the stage flying at this air's exhaust speed with its burn, each
+// waiting stage in vacuum (with its TWR there), and past the climb the phase card's Ascent has the burn to orbit.
 {
   const T = api.TELLUS;
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
   const cut = (t, a, b) => { const i = t.indexOf(a); return i < 0 ? '' : t.slice(i, t.indexOf(b, i + a.length)); };
-  const fmtT = new Function(cut(page, 'function fmtT(', "+x+'s'}") + "+x+'s'};return fmtT")();
-  const mk = new Function('S', 'density', 'dvPlan', 'len', 'fmtT', 'turnGuide', cut(page, 'function dvRows(', '\nconst aoaRow') + ';return dvRows()');
-  const rows = s => { s.rec = { launched: true }; try { return mk(s, api.density, api.dvPlan, len, fmtT, api.turnGuide); } finally { delete s.rec; } };   // a recorded flight makes advPhys tick a mission
-  const txt = R => R.map(r => `${r[0]}: ${r[1].replace(/<[^>]+>/g, '')}`).join(' | ');
+  const mk = new Function('density', 'len', 'dvPlan', 'groupFuel', 'spentStage', 'engineMdot', "let dryKey='';const tipEsc=x=>x;" + cut(page, 'function stageEvTok(', '\nfunction renderStages(') + ';return stageBoxes')(api.density, len, api.dvPlan, api.groupFuel, api.spentStage, api.engineMdot);
+  const boxes = s => { s.rec = { launched: true }; try { return mk(s); } finally { delete s.rec; } };   // a recorded flight makes advPhys tick a mission
+  const txt = B => B.map(x => x.cur ? `${x.n} flying ${x.fly ? `${x.fly.name} ${x.fly.dv.toFixed(0)} m/s, ${x.fly.burn.toFixed(0)} s, fuel ${(x.fly.fuel * 100).toFixed(0)} %` : 'nothing lit'}` : `${x.n} ${x.tok.map(t => t[1]).join(' + ')}${x.dv != null ? ` ${x.dv.toFixed(0)} m/s TWR ${x.twr.toFixed(2)}` : ''}`).join(' | ');
   api.t = 0; const s = api.newShip(api.PRESETS.Orbiter); api.S = s;
-  const pad = rows(s);
+  const pad = boxes(s);
   s.sas = false; s.throttle = 1; api.stage(s);
   const aim = u => { const f = api.localFrame(s.r), Y = norm(u), X = norm(cross(Y, f.n)); s.q = api.qFromBasis(X, Y, cross(X, Y)); s.w = [0, 0, 0]; };
-  let low = null, coast = null, n = 0;
+  let low = null, lowVac = 0, coast = null, n = 0;
   while (s.alive && n++ < 200000) { const g = api.turnGuide(s), h = len(s.r) - T.R;
-    if (!low && h > 1000) low = rows(s);
-    if (g && g.ph === 'coast' && !coast) { coast = rows(s); break; }
+    if (!low && h > 1000) { low = boxes(s); lowVac = api.dvPlan(s, 0)[0].dv; }
+    if (g && g.ph === 'coast' && !coast) { coast = g; break; }
     if (g) aim(g.u); s.throttle = 1;
     if (s.evIdx < s.events.length && api.activeEngines(s).length === 0) api.stage(s);
     api.advPhys(s); }
-  const num = (R, k, re) => { const r = R && R.find(x => x[0] === k); const m = r && r[1].replace(/<[^>]+>/g, '').match(re); return m ? m.slice(1).map(Number) : null; };
-  const padOK = pad.length >= 2 && num(pad, 'This stage', /^(\d+) m\/s \((\d+) vac\)/) && pad.some(r => r[0] === 'Then');
-  const hv = num(low, 'This stage', /^(\d+) m\/s \((\d+) vac\)/), lowOK = hv && hv[0] < hv[1] && low.some(r => r[0] === 'Full burn');
-  const orb = num(coast, 'To orbit', /^(\d+) m\/s · .* burn · \+(\d+)$/), orbOK = !!orb && orb[0] > 0;
-  const wired = page.includes("title:'<span style=\"text-transform:none\">Δv</span>',rows:dvRows}") && /const CP_CARDS=\[[^\]]*'dv'/.test(page);
-  check('flow-40: a Δv card in flight: this stage at this air\'s exhaust speed with its burn time, the stages after it, and the burn to orbit against what\'s left; kept in the dark cockpit',
-    padOK && lowOK && orbOK && wired, `pad: ${txt(pad)} · 1 km: ${low ? txt(low) : '—'} · coasting: ${coast ? txt(coast) : '—'} · wired ${wired}`);
+  const padOK = pad.length >= 2 && !pad.some(x => x.cur) && pad[0].next && pad[0].dv > 0 && pad.slice(1).some(x => x.later && x.dv > 0);
+  const fl = low && low.find(x => x.cur), lowOK = !!fl && !!fl.fly && fl.fly.dv < lowVac && fl.fly.burn > 0 && fl.fly.fuel > 0.5 && fl.fly.fuel <= 1 && low.some(x => x.next);
+  const orbOK = !!coast && coast.dv > 0 && coast.tb > 0;
+  const wired = page.includes("if(g&&g.ph!=='climb')rows.push({l:'To orbit',term:'dv',v:g.dv.toFixed(0),u:'m/s'}") && page.includes('const box=stageBoxes(S).map(')
+    && !/const CP_CARDS=\[[^\]]*'dv'/.test(page) && !page.includes("{id:'dv',");
+  check('flow-40: Δv in flight: the stage flying at this air\'s exhaust speed with its burn time, the stages after it in vacuum, and the burn to orbit on the phase card (the stage boxes, Q477)',
+    padOK && lowOK && orbOK && wired, `pad: ${txt(pad)} · 1 km: ${low ? txt(low) : '—'} (vacuum ${lowVac.toFixed(0)}) · coasting: to orbit ${coast ? `${coast.dv.toFixed(0)} m/s, ${coast.tb.toFixed(0)} s` : '—'} · wired ${wired}`);
 }
 
 // flow-41. Warn before the turn goes flat into the heat (flow session 2, QUEUE Q483; PLAYTEST #119, Q474's sweep: flat by
@@ -916,7 +921,7 @@
   const quiet = ['Orbiter 54', 'Lunar 54', 'Heavy 54', 'Orbiter 51'].every(k => !R[k].w && R[k].out === 'orbit');
   // unheeded it's lost, or (since Q515's burn hold, which can save the flat-by-46 Orbiter flown on the ◇ past the climb) the pod reaches its limit
   const early = [46, 40].every(k => R[`Orbiter ${k}`].w && R[`Orbiter ${k}`].w.heat < 0.9 && (R[`Orbiter ${k}`].out !== 'orbit' || R[`Orbiter ${k}`].peak >= 0.99) && R[`Orbiter ${k}, obeyed`].out === 'orbit');
-  const H = html, ui = H.includes('const F=S.proc?null:turnFlat(S);if(F)L.push(') && H.includes("fl=tg&&!S.proc&&turnFlat(S),gc=fl?'#ff5a3a':'#fff1c8'") && H.includes("${fl?' ▲':''}");
+  const H = html, ui = H.includes('const R=S.rangeWarn&&S.rangeWarn.city,T=S.proc?null:turnFlat(S);') && H.includes("else if(T)out.Path={lv:'amber'") && H.includes("fl=tg&&!S.proc&&turnFlat(S),gc=fl?'#ff5a3a':'#fff1c8'") && H.includes("${fl?' ▲':''}");
   check('flow-41: too flat, too low: quiet on the standard climb (Orbiter, Lunar, Heavy) and flat by 51 km; flat by 46 and 40 km the master caution and a red ◇ fire with the pod under 90 % of its limit, and obeyed the Orbiter makes orbit',
     quiet && early && ui,
     Object.entries(R).map(([k, r]) => `${k}: ${r.out}, ${r.w ? `${r.w.why} at ${(r.w.h / 1e3).toFixed(0)} km, pod ${(r.w.heat * 100).toFixed(0)} %` : 'quiet'} (peak ${(r.peak * 100).toFixed(0)} %)`).join(' · ') + ` · wired ${ui}`);
@@ -1011,9 +1016,9 @@
   check('flow-44: a Sounding flight\'s landing verdict, predicted at 30 km on the way down, is the recovery it gets',
     !!pv && !!got && pv.kind === got.kind && pv.refund === got.factor, `predicted: ${pv ? pv.text : 'none'} · landed: ${got ? `${got.kind} ${got.why}` : 'not landed'} · reach ${(api.recoveryReach() / 1e3).toFixed(0)} km`);
   P.fac = keepFac; for (const k of Object.keys(P)) if (!(k in keepProg)) delete P[k]; Object.assign(P, keepProg); api.S = keepS; api.t = keepT;
-  // the readers: the map's X (and the node's), the Descent card, the Rollout's check and the Recovery layer all go through it
+  // the readers: the map's X (and the node's), the phase card's Descent (Q477), the Rollout's check and the Recovery layer all go through it
   const has = (...a) => a.every(x => html.indexOf(x) >= 0);
-  const readers = has('impact.verdict=fallVerdict(impact,S)', "t2:V?V.t:''", 'function landRow()', 'impactRow(),...landRow()', 'ok(recoveryRule())', 'planImp.v.text', "['recovery','Recovery zones", 'recoveryZone(atlasU(x,y)');
+  const readers = has('impact.verdict=fallVerdict(impact,S)', "t2:V?V.t:''", "const V=toolOK('impact')&&impVerdict();if(V)pmt=V.t", 'ok(recoveryRule())', 'planImp.v.text', "['recovery','Recovery zones", 'recoveryZone(atlasU(x,y)');
   check('flow-44: the map X, the node\'s landing, the Descent card, the Rollout check and the Recovery zones layer read the verdict', readers, api.recoveryRule());
 }
 
@@ -1207,7 +1212,7 @@
   const designed = S0.out === 'orbit' && S0.longest <= 2 && S0.says === 0 && S0.auto === 0;
   const H = html, ui = H.includes('function dryHint(){const c=S&&mode===\'flight\'?spentCue(S):null') && H.includes('empty — Space drops ${c.many?\'them\':\'it\'} (stage ${c.i+1})')
     && H.includes('else if(!g.flamed&&!g.dryNote&&next&&next.decouple.includes(k)') && one
-    && H.includes('<div class="dryc">empty: drop ${dry.many?\'them\':\'it\'} (Space)</div>') && /\.stg\.dry\{[^}]*var\(--warn\)/.test(H) && H.includes('hlGauges();dryHint();');
+    && H.includes('<div class="ln dryc">empty: drop ${x.dry.many?\'them\':\'it\'} (Space)</div>') && /#stages \.stg\.dry \.tok\.drop\{[^}]*var\(--ph\)/.test(H) && H.includes('circHint();dryHint();') && H.includes("if(dryKey){const d=spentStage(S);if(d)out.Fuel={lv:'amber'");   // (Q477) the box's drop token lit, and the Fuel lamp
   check('flow-49: a spent stage still attached: kept, the Crewed Lunar\'s dry boosters get the cue within ~2 s of burnout (named, once), cleared when staged; staged as designed it never shows; none when the drop takes a burning engine or drops nothing; never auto-stages; wired (the lit row, the message)',
     kept && burn && designed && ui,
     `kept: boosters dry at ${K.raw ? `${K.raw.t.toFixed(1)} s, ${(K.raw.h / 1e3).toFixed(1)} km` : '—'}, cue ${K.cue ? `at ${K.cue.t.toFixed(1)} s ("${K.cue.what}", stage ${K.cue.i + 1})` : 'never'}, said ${K.says}×, staged at ${K.staged ? K.staged.t.toFixed(1) : '—'} s → cleared ${K.cleared ? !K.cleared.cue : '—'}, no-drop event ${K.noDrop === null ? 'quiet' : 'cued'}`
@@ -1429,7 +1434,7 @@
   const s3 = fly('Hopper', true), noSci = !job(s3, 'contract:7');
   const s4 = fly('Sounding', true); D.cardJobs(s4); for (const p of s4.parts) if (p.d.kind === 'sci') p.on = false; const kept = !!job(s4, 'contract:7');
   const CP = page.slice(page.indexOf('const CP_CARDS='), page.indexOf(';', page.indexOf('const CP_CARDS=')));
-  const wired = page.includes("{id:'mission',title:'Mission',rows:missionRows}") && CP.includes("'mission'") && page.includes('hlGauges();dryHint();missionWatch();')
+  const wired = page.includes("{id:'mission',title:'Mission',rows:missionRows}") && CP.includes("'mission'") && page.includes('dryHint();missionWatch();')
     && page.includes("(!S.alive||S.landed&&simT>5||(mcLeft()||{}).k==='done')");
   check('flow-54: the Mission card: a sounding flight\'s apex contract open → ✓ (said once) → bring it home with the landing verdict → done (contract and weather paid, End flight); past 55 km ✗ once and stays; needs from the pad; in the dark cockpit (Q600)',
     open && met && quiet && fin && first && lost && noSci && kept && wired,
@@ -1568,7 +1573,7 @@
     + 'tgtRows=env.none,dockRows=env.none,approachOn=()=>false,approachRows=env.none,tipRows=env.none,bayRows=env.none,armRows=env.none,spinRows=env.none,wheelRows=env.none,rcsRows=env.none,aoaRow=()=>[],aeroRow=()=>[],heatRow=()=>[],structRow=()=>[],impactRow=()=>[],landRow=env.none;'
     + CPc + cards + 'return {on:()=>hudCardsOn().map(x=>x.c.id).join(",")};')({ ph: () => env.phase, some, none });
   env.phase = 'burn'; const burn = K.on(); env.phase = null; const quiet = K.on();
-  const inBurn = burn === 'mission,dv' && quiet === 'mission,dv,payload,fleet';
+  const inBurn = burn === 'mission' && quiet === 'mission,payload,fleet';   // (Q477) the Δv card is the stage boxes and the phase card now
   check('flow-58: the Mission card stays up in flight: kept in a burn (with Δv; the rest fold), short in a critical phase (one line per job, its open condition and reading); a job done turns green in its place with its pay (Q600, D42)',
     shortOK && kept && order && inBurn,
     `short ${shortOK} (${short.length} rows vs ${full.length} full: ${jobRows.map(plain).join(' | ')}) · done in place ${kept} (${after.map(plain).join(' | ')}) · order ${order} (${o1}, ${o2}) · cards in a burn "${burn}", quiet "${quiet}"`);
@@ -1705,4 +1710,33 @@
   const glyphs = /\.g-tri\{[^}]*clip-path:polygon\(50% 0,100% 100%,0 100%\)/.test(H) && /\.g-pr\{[^}]*clip-path:polygon\(0 0,100% 50%,0 100%\)/.test(H);
   check('flow-65: IBM Plex Sans and B612 are bundled (woff2 with their OFL licences), each has an @font-face, --f-paper and --f-panel name them, ▲ and ▸ are drawn (Q652)',
     woff2 && lic && faces && vars && glyphs, `woff2 ${woff2} (${files.map(b => b ? (b.length / 1024).toFixed(0) + ' KB' : 'missing').join(', ')}) · licences ${lic} · @font-face ${faces} · vars ${vars} · glyphs ${glyphs}`);
+}
+
+// flow-66. The phase card (flow, QUEUE Q477; ELEMENTS.md § 6.1, mockups/kit/flight.html round 2): bottom right, what the
+// phase needs, each row one line (label, gauge, figure); a row for each lit lamp, of the lamp's name, with the fix under it;
+// quiet and dark, no card. phaseCard (app/cockpit.js) on stubs: the climb, the climb with the heat lamp, a burn to a node,
+// quiet with the link lamp, quiet and dark; and the panel's layout keeps the three bottom bezels apart (panelLayout).
+{
+  const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
+  const src = page.slice(page.indexOf('function hlFracs'), page.indexOf('let mcAck')) + page.slice(page.indexOf('function phaseCard'), page.indexOf('const phaseRowHTML'));
+  const env = { T: {} };
+  const mk = new Function('env', "const mode='flight',TELLUS=env.T,certOf=()=>1,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=v=>Math.hypot(...v),turnFlat=()=>null,spentStage=()=>null,dryKey='',"
+    + "toolOK=()=>true,impVerdict=()=>null,fmtC=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'),nodeBurnTime=()=>38,nodeLead=()=>19,dvPlan=()=>[];"
+    + "let S,simT=0,impact=null;const cpPhase=()=>env.ph,turnGuide=()=>env.g||null,nodeInfo=s=>s.node?{rem:s.node.dv}:null,linkOf=()=>env.link||{ok:true};"
+    + src + ';return o=>{S=o;return phaseCard()}');
+  const run = (o, e) => { Object.assign(env, { ph: null, g: null, link: null }, e); return mk(env)({ alive: true, landed: false, rec: { launched: true }, thrust: 0, v: [0, 0, 1], r: [0, 0, 7e6], qdyn: 0, ...o }); };
+  const jt = { on: true, sk1: 'a', sk2: 'b', d: { name: 'Petrel' }, parent: { d: { name: 'Tank 8' } } };
+  const climb = run({ qdyn: 35300, maxLoadP: jt, maxLoad: 0.19, thrust: 1e5 }, { ph: 'ascent' });
+  const hot = run({ qdyn: 36100, maxLoadP: jt, maxLoad: 0.96, thrust: 1e5, hot: { T: 870, d: { Tmax: 1000, name: 'Parachute' } } }, { ph: 'ascent' });
+  const burn = run({ node: { t: 72, dv: [124, 0, 0] } }, { ph: null });
+  const link = run({ body: env.T }, { ph: null, link: { ok: false, why: 'no station in view' } });
+  const dark = run({}, { ph: null });
+  const txt = P => P ? `${P.name}: ${P.rows.map(r => `${r.l} ${r.v}${r.u ? ' ' + r.u : ''}${r.g != null ? ` [${r.g.toFixed(2)}${r.t ? '|' + r.t : ''}]` : ''}${r.fix ? ` (${r.fix})` : ''}`).join(', ')}${P.pmt ? ` > ${P.pmt}` : ''}` : 'none';
+  const cOK = climb && climb.name === 'Ascent' && climb.rows.length === 2 && climb.rows[0].v === '35.3' && climb.rows[1].l === 'Structure' && climb.rows[1].v === '19' && climb.rows[1].t === 0.8 && !climb.rows[1].fix;
+  const hOK = hot && hot.rows.map(r => r.l).join() === 'Q,Structure,Heat' && hot.rows[1].fix === 'At the petrel joint: throttle down' && hot.rows[2].v === '870' && /Parachute is hottest/.test(hot.rows[2].fix);
+  const bOK = burn && burn.name === 'Burn' && burn.rows.map(r => `${r.l} ${r.v}`).join() === 'Δv to go 124,Ignition in 0:53,Burn time 0:38';
+  const lOK = link && link.name === 'Caution' && link.rows.length === 1 && link.rows[0].l === 'Link' && /recorder keeps the data/.test(link.rows[0].fix);
+  const lay = page.includes("if(r.left<m.right+2&&r.right>m.left-2)e.style.bottom=Math.round(innerHeight-m.top+8)+'px'") && page.includes('panelLayout();cardsLayout();');
+  check('flow-66: the phase card: the climb (q, the structure against its tick), a lamp\'s row with its fix, a burn to a node (Δv to go, ignition, burn time), a quiet lamp\'s row alone, none when dark; the bottom bezels kept apart',
+    cOK && hOK && bOK && lOK && dark === null && lay, `climb ${txt(climb)} · hot ${txt(hot)} · burn ${txt(burn)} · link ${txt(link)} · dark ${txt(dark)} · layout ${lay}`);
 }

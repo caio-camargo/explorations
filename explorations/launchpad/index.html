@@ -44,22 +44,8 @@ table{border-collapse:collapse;width:100%}td{padding:1px 4px}td:last-child{text-
 .tr{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:calc(100% - 290px)}
 .bl{left:12px;bottom:12px;min-width:190px}
 #info td:first-child{color:var(--dim);padding-right:12px}
-#navwrap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
-#nav{width:180px;height:180px;border-radius:50%;box-shadow:0 0 0 2px #223,0 0 18px #000}
-#gslot{width:318px;height:150px;flex:none}   /* (flow, slice 4b) the gauges' place in the cluster; aerofx's drawGauges draws into it */
-#thr{width:14px;height:150px;border:1px solid var(--line);border-radius:3px;position:relative;background:var(--panel)}
-#thrf{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffcf6b,#ff7a2e)}
-#sas{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;width:118px}
-#sas button{padding:2px 3px;font-size:11px}
-#sas .wide{grid-column:1/-1}
-#sas button.mk{padding:2px 0;line-height:0}.mkl{white-space:nowrap;margin-right:6px}.mkl svg{vertical-align:middle;width:16px;height:16px}#sas button.mk svg{width:18px;height:18px}   /* (Q436) a mark per mode, as on the navball */
-#navtxt{position:absolute;left:0;right:0;bottom:calc(100% + 4px);text-align:center;color:var(--acc);text-shadow:0 0 3px #000,0 1px 2px #000}
-#navref{margin-left:.3em;cursor:pointer;border-bottom:1px dotted currentColor}#navref:hover{color:#fff}   /* (Q435) the frame: click auto / surface / orbit */   /* (Q273) readable on a bright sky */
 #bLay,#mapFocus{display:none}body.mapv #bLay,body.mapv #mapFocus{display:inline-block}#mapFocus{max-width:220px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:4px;padding:3px 4px;font:inherit;font-size:12px}   /* (flow, Q261) the map's layers */
 #mapLay{position:absolute;right:12px;top:52px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 12px;display:flex;flex-direction:column;gap:3px;font-size:12px;width:290px;box-sizing:border-box}#mapLay.hidden,body:not(.mapv) #mapLay{display:none}#mapLay label{cursor:pointer;white-space:nowrap}#mapLay .mlh{font-weight:bold;margin-bottom:3px;display:flex;justify-content:space-between}#mapLay .x{cursor:pointer}#mapLay button{align-self:flex-start;margin-top:4px}
-body.mapv #nav{width:130px;height:130px}body.mapv #thr{height:110px}   /* (flow, Q254; PLAYTEST #53) the navball on the map too, smaller; its heading line (#navtxt) beside it, as in slice 4c */
-body.mapv #navtxt{position:static;white-space:nowrap;padding:5px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;text-shadow:none}
-body.paper.mapv #navtxt{color:var(--acc)}   /* a dark pill like the other panels on the paper */
 #msg{position:fixed;left:50%;top:18%;transform:translateX(-50%);font-size:18px;letter-spacing:.12em;color:#fff;text-shadow:0 0 8px #000,0 0 2px #000;pointer-events:none;transition:opacity .4s;text-align:center}
 #perf{position:fixed;right:12px;bottom:8px;color:var(--fg);font-size:11.5px;pointer-events:none;text-align:right;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 8px}
 .ovl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-height:84vh;overflow:auto;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;box-shadow:0 10px 40px #000a;backdrop-filter:blur(6px)}
@@ -71,10 +57,6 @@ body.noperf #perf{display:none}
 /* over the notebook-era map (cream paper) the HUD's glass buttons and white text vanish: ink instead (flow) */
 /* (flow, Q273; PLAYTEST #73) flight HUD buttons and the warp readout sit on an opaque plate: the base button is light text on
    an 8 % tint, which vanishes against a near-white sky. The notebook map's ink (body.paper, next) still wins there. */
-#hud button{background:rgba(9,15,24,.86);border-color:rgba(127,209,255,.45);color:#e6f2fb}#hud button:hover{background:rgba(30,52,74,.94)}#hud button.on{background:rgba(40,96,140,.95);color:#fff}
-#hud #bEnd.rec{background:#24603a;border-color:#7fdc9a;color:#fff;font-weight:bold}#hud #bEnd.rec:hover{background:#2f7a4a}
-#hud #warp{background:rgba(9,15,24,.86);border:1px solid rgba(127,209,255,.45);border-radius:4px;padding:0 3px;color:#c9d6e0}#hud #warp button{border:0;background:transparent}#hud #warp.on{color:var(--warn)}
-body.paper #hud button{background:#24305a;color:#f6f0de;border-color:#24305a}body.paper #hud button.on{background:#b0362a;border-color:#b0362a}body.paper #warp,body.paper #navtxt{color:#1d2a52}
 body.paper #msg{color:#1d2a52;text-shadow:0 0 6px #f6f0de,0 0 3px #f6f0de}
 /* (flow, Q569) the completion notice: its own lane under #msg, until dismissed (app/notice.js) */
 #done{position:fixed;left:50%;top:calc(18% + 58px);transform:translateX(-50%);z-index:20;min-width:280px;max-width:min(460px,86vw);color:var(--fg);background:var(--panel);border:1px solid var(--ok);border-radius:6px;padding:10px 18px 8px;text-align:center;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.5);backdrop-filter:blur(3px);animation:donein .35s ease-out}
@@ -145,13 +127,7 @@ body.paper #msg{color:#1d2a52;text-shadow:0 0 6px #f6f0de,0 0 3px #f6f0de}
 @media (max-width:1100px){#ttlCharter{left:0;margin-left:230px}}@media (max-width:900px){#ttlMenu{position:static;padding:20px 20px 0}#ttlCharter{margin:16px auto;width:min(620px,94vw);padding:20px 16px 16px}#ttlCharter .seal{width:70px;height:70px;font-size:9px}}
 .term{border-bottom:1px dotted currentColor;cursor:help}   /* (flow, Q287) hover terms: app/terms.js */
 #news.held{display:none}   /* (flow, Q286) the dark cockpit: news held in a critical phase (app/cockpit.js) */
-#hlg{display:flex;gap:4px;align-self:flex-end}#hlg .g{position:relative;width:12px;height:110px;border:1px solid var(--line);border-radius:3px;background:var(--panel);margin-bottom:16px}   /* (flow, Q271) HEAT and LOAD by the navball */
-#hlg .f{position:absolute;left:0;right:0;bottom:0;height:0;background:#56606c;border-radius:2px}#hlg .g.warn .f{background:var(--warn)}#hlg .g.bad .f{background:var(--bad);box-shadow:0 0 8px var(--bad)}
-#hlg i{position:absolute;left:-2px;right:-2px;bottom:50%;border-top:1px solid #7d8a9a}#hlg i.r{bottom:90%;border-top-color:var(--bad)}#hlg b{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--dim);margin-top:2px}
-@media (max-width:1000px),(max-height:620px){#hlg .g{height:90px}}
-#mcau.new{animation:mcblink .5s steps(2,start) 6}@keyframes mcblink{to{visibility:hidden}}
 button.hint{box-shadow:0 0 0 2px var(--warn),0 0 14px var(--warn)}   /* (flow, Q400) the first-time deploy hint lights its button */
-#mcau{position:fixed;z-index:7;box-sizing:border-box;padding:4px 9px;background:#5a0f0a;color:#ffd9d2;border:1px solid #ff6a5a;border-radius:4px;font:12px/1.4 ui-monospace,monospace}#mcau.hidden{display:none}#mcau b{color:#fff;margin-right:6px;letter-spacing:.06em}
 #termTip{position:fixed;z-index:60;max-width:320px;padding:7px 10px;background:#0c1118;color:#dfe6ee;border:1px solid #3a4a5c;border-radius:4px;font:12px/1.4 ui-monospace,monospace;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;text-transform:none;letter-spacing:0;text-shadow:none}#termTip.hidden{display:none}#termTip b{display:block;margin-bottom:3px;color:#ffd27a}#termTip b.warn{color:var(--warn)}#termTip b.bad{color:var(--bad)}#termTip .fix{margin-top:5px;color:#bfe3c4}   /* (Q340) a warning that explains itself: whyMark */
 #prog{position:fixed;inset:0;z-index:2;display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr) minmax(190px,250px);grid-template-rows:auto auto minmax(0,1fr);column-gap:22px;row-gap:12px;padding:0 20px 16px}
 #prog,#deb{--fg:#2a2620;--dim:#6b6252;--acc:#1d4f8f;--ok:#2f6b2f;--warn:#a5521a;--bad:#b3262a;--line:#9c8f78;
@@ -203,8 +179,7 @@ details.ms.of>summary{cursor:pointer;list-style:none}details.ms.of>summary::-web
 #deskExits{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:12px}
 #prog #bBuild{margin:0;padding:9px 10px;font-size:13px;letter-spacing:.06em;background:#2a2620;color:#f3ead4;box-shadow:2px 2px 0 #b3262a}
 #prog #progBody.gate{columns:1}
-#rollPanel{display:flex;flex-direction:column;width:340px}#rollChecks .ri{font-style:normal;color:var(--dim);cursor:help}#rollBody{overflow:auto;flex:1}#rollChecks .rc{margin:2px 0;padding-left:20px;text-indent:-20px}#rollChecks .rc>span:first-child{display:inline-block;width:20px;text-indent:0}#rollChecks .ok>span:first-child{color:var(--ok)}#rollChecks .warn{color:var(--warn)}#rollChecks .bad{color:var(--bad)}#rollBooks table{width:100%}#rollBooks td:last-child{text-align:right}#rollPlay b{color:var(--acc);font-weight:normal}
-#rollFoot{display:flex;gap:8px;align-items:center;margin-top:8px}#rollFoot .big{flex:1;margin:0}
+#rollChecks .glass .ok,#rollChecks .glass .warn,#rollChecks .glass .bad{color:inherit}   /* (Q477) the lamp carries the condition; the reason stays in the ink */
 .netf{width:100%;border-collapse:collapse}.netf td{padding:2px 8px 2px 0;vertical-align:top}
 .cal{margin-top:4px}.crow{display:flex;align-items:center;margin:3px 0}.cl{width:64px;color:var(--dim);font-size:11px}.ctr{position:relative;flex:1;height:22px;background:rgba(127,209,255,.05);border:1px solid var(--line);border-radius:3px}
 .tk{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}.tk b{position:absolute;top:-1px;left:3px;white-space:nowrap;font:normal 9.5px ui-monospace,monospace;color:var(--dim)}.cfree{position:absolute;left:8px;top:3px;color:var(--dim);font-size:11px}
@@ -302,13 +277,8 @@ details.ms.of>summary{cursor:pointer;list-style:none}details.ms.of>summary::-web
 #progNext{margin:10px 0 0;padding:5px 10px;border-left:3px solid var(--acc);background:rgba(127,209,255,.07)}#progNext b{color:var(--acc);font-weight:normal;letter-spacing:.08em}#progNext button{margin-left:6px;padding:0 8px}
 #progBody.gate{columns:1}#progBody.gate .ms{margin:8px 0}#progBody.gate .ms.gc{margin:4px 0;display:grid;grid-template-columns:230px 1fr;align-items:center;column-gap:12px}#progBody.gate .ms.gc button{text-align:left}#progBody.gate .ms.on{border-left-color:var(--acc)}#progBody.gate .gq{margin:-2px 0 6px}#progBody .none{color:var(--dim);padding:20px 0}
 #hqStrip{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;font-size:11px}#hqStrip .ep{margin:0}#hqStrip .n{color:var(--warn)}#hqStrip button{padding:1px 7px}
-.stg{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.stg.cur{color:#fff}.stg.cur b{color:var(--warn)}
 #hud button.no{opacity:.55}
 /* (flow, Q538) a spent stage still attached: the next row lit amber, pulsing for 3 s, then steady until staged */
-.stg.dry{margin:0 -6px;padding:3px 6px;border-left:3px solid var(--warn);background:rgba(255,180,84,.16);animation:drypulse 1s ease-in-out 3}.stg.dry .dryc{color:var(--warn);font-size:11px;letter-spacing:.04em}
-@keyframes drypulse{50%{background:rgba(255,180,84,.42)}}body.paper .stg.dry{background:rgba(176,54,42,.12)}body.paper .stg.dry .dryc{color:#a5521a}
-.bar{height:4px;background:rgba(255,255,255,.08);margin-top:2px}.bar i{display:block;height:100%;background:var(--warn)}
 #warp{display:inline-flex;align-items:center;gap:4px;color:var(--dim);pointer-events:auto}#warp.on{color:var(--warn)}#warp button{padding:0 6px}#warpN{min-width:34px;text-align:center}
 #warpL{display:inline-flex;align-items:flex-end;gap:1px;height:12px}#warpL i{width:3px;background:currentColor;opacity:.4}#warpL i.at{opacity:1}#warpL i.lock{opacity:.12}#warp button.lock{opacity:.35}
 /* (flow, slice 4a) the toolbar keeps Map, warp, End flight and ☰; the rest is in the Esc menu (the buttons stay for it) */
@@ -316,8 +286,6 @@ details.ms.of>summary{cursor:pointer;list-style:none}details.ms.of>summary::-web
 .flag,.rdl{vertical-align:-2px;margin-right:4px;flex:none}.flag{vertical-align:-3px}   /* flags and roundels (app/flags.js, Q104) */
 /* the cards column (app/hud.js): right, under the toolbar; hudLayout sets its top */
 #cards{position:absolute;right:12px;top:52px;width:310px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-#cards .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px 6px;backdrop-filter:blur(3px)}
-#cards .ct{display:flex;align-items:center;justify-content:space-between;color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
 #cards .ct span{cursor:pointer;flex:1}#cards .pin{padding:0 3px;font-size:10px;opacity:.35;background:none;border:none}#cards .pin.on{opacity:1}
 body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bottom:4px}#cards .card.fold table{display:none}#cards td:first-child{color:var(--dim);padding-right:10px;white-space:nowrap;vertical-align:top}
 #cards td.pic{padding:2px 0 0}#cards svg.rcsp{display:block}.rcsp .c{fill:rgba(127,209,255,.07);stroke:var(--dim);stroke-width:1}.rcsp .r{fill:none;stroke:var(--dim);stroke-width:.7;opacity:.6}.rcsp .a,.rcsp .m{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.rcsp .h{fill:var(--dim)}.rcsp .k{fill:var(--fg);font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:central}.rcsp .t{fill:var(--dim);font-size:9.5px;letter-spacing:.08em}.rcsp .a.on,.rcsp .m.on{stroke:var(--acc)}.rcsp .h.on,.rcsp .k.on{fill:var(--acc)}   /* (Q633) the RCS card's picture */
@@ -332,8 +300,8 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 .grp .hd{display:flex;gap:3px;align-items:center;flex-wrap:wrap;color:var(--warn)}.grp .hd button{padding:0 5px}
 #target{color:var(--warn);font-size:11px;margin:-2px 0 6px}
 .jrow{display:flex;gap:6px;align-items:center;font-size:10.5px;padding:0 4px 0 10px;margin:-1px 0;color:var(--dim)}.jrow .jl{color:#5a6574}.jrow button{margin-left:auto;padding:0 5px;font-size:10px}.jrow button.on{background:rgba(255,180,84,.3);color:#fff}#target a{color:var(--acc);cursor:pointer;text-decoration:underline}
-@media (max-width:1000px),(max-height:620px){body{font-size:10.5px}#nav{width:120px;height:120px}#gslot{width:254px;height:120px}#thr{height:100px}#sas{width:100px}#sas button{font-size:9.5px}
- .tl{min-width:0;padding:6px 8px}.bl{padding:6px 8px;min-width:0;max-width:170px}.left,.right{width:210px;padding:8px}#edFoot{bottom:-8px;margin:6px -8px -8px;padding:6px 8px 8px}#navtxt{font-size:9.5px;bottom:calc(100% + 2px)}h2{margin:6px 0 3px}}
+@media (max-width:1000px),(max-height:620px){body{font-size:10.5px}
+ .tl{min-width:0;padding:6px 8px}.bl{padding:6px 8px;min-width:0;max-width:170px}.left,.right{width:210px;padding:8px}#edFoot{bottom:-8px;margin:6px -8px -8px;padding:6px 8px 8px}h2{margin:6px 0 3px}}
 /* the logbook, by era: a handwritten notebook on graph paper; a monochrome phosphor terminal; or plain (modern) */
 #logbook{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:84vh;overflow:auto;z-index:5;padding:18px 22px;border-radius:4px;box-shadow:0 10px 40px #000a}
 #logbook .x{position:absolute;right:10px;top:8px;cursor:pointer;opacity:.7}#logbook .lbrow{margin:10px 0}#logbook .lbv{font-size:1.25em}#logbook s{opacity:.55;margin-right:8px}
@@ -348,6 +316,119 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 .lb-terminal h3{margin:0 0 6px;font-weight:normal;letter-spacing:.2em}.lb-terminal .lbu{color:#1f9a45}.lb-terminal .lbby{color:#1f9a45}
 .lb-terminal button{background:#06210d;border:1px solid #39ff6e;color:#39ff6e;border-radius:0;padding:0 6px}
 .lb-modern{background:var(--panel);color:var(--fg);border:1px solid var(--line);font:13px/1.45 ui-monospace,Consolas,monospace}.lb-modern h3{margin:0 0 6px;color:var(--acc)}.lb-modern .lbu,.lb-modern .lbby{color:var(--dim)}
+/* ===== (flow, Q477) the flight HUD as the instrument panel: mockups/kit/flight.html round 2, ELEMENTS.md § 6.1 (D51, D53,
+   D55). Engraved B612 for the system (labels, headings, key legends); lit VT323 figures on glass for the data, amber
+   phosphor; a caution is a lamp beside the readouts, never coloured text in them; gauges are a pointer on a scale; a key
+   that is on lights its legend and a bar. The Rollout (#roll) is the same panel. ===== */
+#hud,#roll{--power:#2b5ea8;--go:#52d08a;--ink:#e6e1d3;--quiet:#aaa698;--well:#0a0b0a;--amber:#f2b01e;--red:#ff4a3a;--lit:#f3ecd2;--ph:#ffb000;
+  --f-lit:'VT323',ui-monospace,monospace;--l1:18px;--l2:30px;--ok:var(--go);--warn:var(--amber);--bad:var(--red);--dim:var(--quiet);--fg:var(--ink);--acc:var(--ph);
+  font:11px/1.25 'B612','Arial Narrow',sans-serif;color:var(--ink)}
+/* a bezel: the only enclosure for a group */
+#hud .panel,#hud .bz,#hud .tr,#cards .card,#roll .panel{position:absolute;background:linear-gradient(180deg,#303337,#26292c);border:1px solid #111;border-radius:4px;box-shadow:inset 0 1px 0 #50545a,0 8px 26px rgba(0,0,0,.6);padding:8px 9px;backdrop-filter:none}
+#hud h2,#hud .h,#roll h2{font:700 11px/1.25 'B612',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:0 0 5px;display:flex;justify-content:space-between;align-items:baseline}
+/* engraved: a label */
+#hud .lab,#roll .lab{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+#hud .term,#roll .term{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+/* lit on glass: a value, its unit, a name, a sentence */
+#hud .glass,#roll .glass{display:block;background:var(--well);border:1px solid #000;border-radius:3px;box-shadow:inset 0 0 10px rgba(255,176,0,.09),0 1px 0 #4a4e54;color:var(--ph);font:var(--l1)/1.15 var(--f-lit);padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .glass.r,#roll .glass.r{text-align:right}
+#hud .big{font-size:var(--l2);line-height:1}
+#hud .u,#roll .u{opacity:.62;margin-left:.3em}
+#hud .lb,#roll .lb{opacity:.62}
+#hud .kv,#roll .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center}
+/* keys: a raised plate; on: its legend and a bar light (D55), so it stays darker than a lamp and than read 1 */
+#hud button,#roll button{font:11px/1.2 'B612',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:linear-gradient(#474b51,#303337);border:1px solid #15171a;border-top-color:#70757c;border-radius:3px;box-shadow:0 2px 0 #101112;padding:4px 8px;cursor:pointer}
+#hud button:hover,#roll button:hover{background:#484d53}
+#hud button.on,#roll button.on{background:linear-gradient(#3a3d42,#26292c);color:var(--lit);box-shadow:0 2px 0 #101112,inset 0 3px 0 var(--lit);text-shadow:0 0 6px rgba(243,236,210,.7)}
+#hud button:disabled,#hud button.no{opacity:.5;cursor:default}
+#hud .kbd,#roll .kbd{font-size:10px;border:1px solid currentColor;border-radius:3px;padding:0 4px;opacity:.75;letter-spacing:0;margin-left:4px;text-transform:none}
+#hud select{font:11px 'B612',sans-serif;color:var(--ink);background:#1b1c1e;border:1px solid #111;border-radius:3px;padding:3px 4px}
+/* lamp: a caution as a tile, dark until it matters; no raised edge, so it is not a key */
+.lamp{display:block;font:700 10.5px/1.2 'B612',sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:4px 2px;border-radius:2px;background:#1b1c1a;color:#55574f;border:1px solid #000;box-shadow:inset 0 1px 0 #333;white-space:nowrap;overflow:hidden}
+.lamp.amber{background:var(--amber);color:#1a1408;box-shadow:0 0 12px rgba(242,176,30,.55)}
+.lamp.red{background:var(--red);color:#fff;box-shadow:inset 0 0 0 2px #fff,0 0 14px rgba(255,74,58,.7)}
+.lamp.go{background:var(--go);color:#0c1a10;box-shadow:0 0 12px rgba(82,208,138,.5)}
+/* the master is the one lamp that is also a key (click: acknowledge), so it alone has the raised edge */
+.lamp.master{cursor:pointer;border-color:#15171a;border-top-color:#70757c;box-shadow:0 2px 0 #101112}
+.lamp.master.amber{box-shadow:0 2px 0 #101112,0 0 12px rgba(242,176,30,.55)}.lamp.master.red{box-shadow:0 2px 0 #101112,inset 0 0 0 2px #fff,0 0 14px rgba(255,74,58,.7)}
+.lamp.master.new{animation:mcblink .5s steps(2,start) infinite}@keyframes mcblink{to{filter:brightness(.45)}}
+/* gauge: a pointer on a scale against a tick engraved on the bezel; it never changes colour (D51, D55) */
+.gz{position:relative;height:12px;border:1px solid #000;border-radius:2px;box-shadow:0 1px 0 #4a4e54;background:var(--well) repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#3a3d40 0 10%)}
+.gz i{position:absolute;top:2px;bottom:2px;left:2px;max-width:calc(100% - 4px);background:linear-gradient(90deg,transparent calc(100% - 4px),var(--ph) 0)}
+.gz b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);margin-left:-1px}
+/* the clock, top left; Readout + opens the old readout's lines under it */
+#hud .tl{left:12px;top:12px;min-width:0;padding:6px 8px}
+#hud .clk{display:flex;gap:8px;align-items:center}
+#hud #info{display:none;margin-top:6px;width:auto;font:15px/1.1 var(--f-lit);color:var(--ph)}#hud .tl.plus #info{display:table}
+#hud #info td{padding:1px 4px;white-space:nowrap}#hud #info td:first-child{font:11px 'B612',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);padding-right:10px}
+#hud #info .dim{color:var(--ph);opacity:.62}
+/* the bar, top right */
+#hud .tr{right:12px;top:12px;padding:6px 8px;gap:6px;max-width:calc(100% - 290px)}
+#hud #warp{display:inline-flex;align-items:stretch;gap:0;background:none;border:0;padding:0;color:var(--ph)}#hud #warp button{border-radius:3px 0 0 3px;padding:2px 7px}#hud #warp button:last-child{border-radius:0 3px 3px 0}
+#hud #warpN{display:inline-flex;align-items:center;justify-content:center;min-width:3.4em;background:var(--well);border:1px solid #000;font:var(--l1)/1 var(--f-lit);color:var(--ph);padding:0 4px;gap:4px}#hud #warp.on #warpN{color:var(--amber)}
+#hud #warpL{display:inline-flex;align-items:flex-end;gap:1px;background:var(--well);border:1px solid #000;border-left:0;padding:2px 4px}#hud #warpL i{width:2px;background:#3a3d40}#hud #warpL i.at{background:var(--ph)}#hud #warpL i.lock{background:#1b1c1a}
+#hud #bEnd.rec{color:var(--lit);box-shadow:0 2px 0 #101112,inset 0 3px 0 var(--go)}
+/* read 1: one low bezel at the bottom centre; the navball stands on it and rises above its edge */
+#navwrap{left:50%;bottom:12px;transform:translateX(-50%);padding:8px 9px}
+#navwrap .inst{display:flex;gap:10px;align-items:stretch;min-height:94px}
+#navwrap .col{display:flex;flex-direction:column;gap:5px;justify-content:space-between}#navwrap .col.read{width:150px}
+#navwrap .bigrow{display:flex;gap:8px;align-items:center}#navwrap .bigrow .glass{flex:1;padding:2px 7px}
+#sas{display:grid;grid-template-columns:repeat(4,24px);gap:4px;align-content:start}
+#sas button{padding:2px 0;font-size:10.5px;letter-spacing:.06em}#sas .wide{grid-column:1/-1}
+#sas button.mk{line-height:0;height:24px}#sas button.mk svg{width:17px;height:17px}#sas button.mk.on{box-shadow:0 2px 0 #101112,inset 0 3px 0 var(--lit)}
+.mkl{white-space:nowrap;margin-right:6px}.mkl svg{vertical-align:middle;width:16px;height:16px}   /* (Q436) the marks' legend, in Help */
+#hud .choice{display:flex}#hud .choice button{flex:1;padding:3px 0;border-radius:0}#hud .choice button:first-child{border-radius:3px 0 0 3px}#hud .choice button:last-child{border-radius:0 3px 3px 0}
+#thr{position:relative;width:16px;flex:none;border:1px solid #000;border-radius:2px;box-shadow:0 1px 0 #4a4e54;background:var(--well) repeating-linear-gradient(0deg,transparent 0 calc(10% - 1px),#3a3d40 0 10%)}
+#thrf{position:absolute;left:2px;right:2px;bottom:2px;max-height:calc(100% - 4px);background:linear-gradient(0deg,transparent calc(100% - 4px),var(--ph) 0)}
+#navwrap .ballw{position:relative;width:164px;flex:none}
+#nav{position:absolute;left:0;bottom:0;width:164px;height:164px;border-radius:50%;border:5px solid #17191b;box-sizing:border-box;box-shadow:0 0 0 1px #5a5e64,0 0 0 4px #2b2e31,0 0 0 5px #111,inset 0 0 12px #000;background:#0a0b0a}
+#navtxt{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);white-space:nowrap;background:var(--well);border:1px solid #000;border-radius:3px;color:var(--ph);font:16px/1.15 var(--f-lit);padding:0 8px;box-shadow:0 0 0 3px #2b2e31,0 0 0 4px #111}
+#lamps{display:grid;grid-template-columns:1.5fr repeat(6,1fr);gap:5px;margin-top:7px}
+/* the gauges (gl.js's drawGauges on the overlay canvas, which a bezel would cover), behind Readout +, just under its bezel
+   (gaugeSlot sets the top) */
+#gslot{position:absolute;left:12px;width:318px;height:150px}
+/* Stages, bottom left: one box of glass per stage, stacked as the rocket is (the one flying at the bottom) */
+#hud #stages{left:12px;bottom:12px;width:284px;min-width:0}
+#stages .stg{display:grid;grid-template-columns:22px 1fr;gap:0 8px;padding:3px 7px 3px 5px;margin-top:5px;white-space:nowrap}
+#stages .stg .ix{grid-row:1/9;font-size:var(--l2);line-height:1;text-align:center;align-self:center}
+#stages .stg .ln{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:21px;overflow:hidden}
+#stages .stg .gz{flex:1;height:10px;border-color:#5a4a1c;box-shadow:none}
+#stages .stg.cur{border-color:var(--ph)}
+#stages .stg.later{color:#9c6d00}#stages .stg.later .lb{opacity:.85}
+#stages .stg.one{grid-template-columns:22px 1fr}#stages .stg.one .ix{font-size:var(--l1)}
+#stages .tok{display:inline-block;border:1px solid currentColor;border-left-width:4px;padding:0 6px 0 4px;margin-right:4px;line-height:1.05}
+#stages .stg.dry .tok.drop{background:var(--ph);color:#1a1408}
+#stages .none{margin-top:5px}
+/* the phase card, bottom right: what the phase needs, a row for each lit lamp, the one prompt */
+#hud #phase{right:12px;bottom:12px;width:262px}
+#phase .grow{display:grid;grid-template-columns:86px 1fr auto;gap:4px 8px;align-items:center;margin-top:5px}
+#phase .grow .glass{min-width:4.4em;text-align:right}
+#phase .grow .fix{grid-column:1/-1;white-space:normal;text-align:left}
+#phase .pmt{margin-top:5px;white-space:normal}
+/* the cards, right, under the bar: bezels, their rows lit on glass */
+#cards .card{position:relative;padding:6px 9px 7px}
+#cards .ct{display:flex;align-items:center;justify-content:space-between;font:700 11px 'B612',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+#cards table{margin-top:4px;background:var(--well);border:1px solid #000;border-radius:3px;box-shadow:0 1px 0 #4a4e54}
+#cards td{font:16px/1.12 var(--f-lit);color:var(--ph);padding:1px 6px}#cards td:first-child{font:10.5px/1.5 'B612',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet);padding-right:8px}
+#cards td .dim{color:var(--ph);opacity:.62}#cards td b{font-weight:normal;color:var(--lit)}
+#cards td button{font-size:10px;padding:1px 6px}
+/* the side panels on the right (the node, the rover's flight panel) on the same bezel */
+#hud #nodep,#hud #rvFHud{color:var(--ink)}#hud #nodep .ndv,#hud #nodep #nd-sum{font:16px/1.15 var(--f-lit);color:var(--ph)}
+@media (max-width:1240px){#navwrap .col.read{width:128px}#navwrap .bigrow{gap:6px}}   /* (Q477) under ~1215 px the three bottom bezels would meet: the readouts give first; narrower still, panelLayout stands Stages and the phase card on the main bezel's level */
+/* ----- the Rollout: the same panel, the poll as lamps ----- */
+#roll #rollPanel{right:12px;top:12px;width:400px;padding:10px 11px;max-height:calc(100% - 24px);display:flex;flex-direction:column}
+#roll .ttl{font:700 16.5px/1.1 'B612',sans-serif;text-transform:uppercase;letter-spacing:.13em;margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--ink)}
+#roll .sec{margin-top:10px;border-top:1px solid #55584f;padding-top:7px}
+#roll .kv4{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 8px;align-items:center;margin-top:5px}#roll .kv4 .w{grid-column:2/-1;white-space:normal}
+#roll .poll{display:grid;grid-template-columns:58px 80px 1fr;gap:5px 8px;align-items:center}#roll .poll .glass{white-space:normal}
+#roll .poll .lab{white-space:normal}
+#roll #rollBody{overflow:auto;flex:1;min-height:0;margin:0 -4px;padding:0 4px}
+#roll #rollFoot{display:flex;gap:8px;margin-top:11px}
+#roll #launch{flex:1;margin:0;font:700 14px/1 'B612',sans-serif;text-transform:uppercase;letter-spacing:.2em;color:#fff;background:var(--power);border:1px solid var(--power);border-radius:3px;padding:10px;box-shadow:0 2px 0 #101112,0 0 12px rgba(43,94,168,.6)}
+#roll #launch.dark{background:#2e3134;border-color:#222;color:#77746a;box-shadow:none}
+#roll #sitePick{font:16px/1.15 var(--f-lit);color:var(--ph)}#roll #sitePick button{font-size:10.5px}
+#roll .ri{font-style:normal;opacity:.62;cursor:help}#roll #rollPlay .glass{white-space:normal}
+#roll select{width:100%;font:12px 'B612',sans-serif;color:var(--ink);background:#1b1c1e;border:1px solid #111;border-radius:3px;padding:3px 4px}#roll #sitePick .dim{color:var(--ph);opacity:.75}
 </style>
 </head>
 <body>
@@ -378,9 +459,9 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
   <div id="program" class="hidden"></div>
 </div>
 <div id="roll" class="ui hidden"><div class="panel right" id="rollPanel">
-  <h1>ROLLOUT</h1><div class="sub" id="rollDesign"></div>
-  <div id="rollBody"><h2>Launch site</h2><div id="sitePick"></div><h2>Checks</h2><div id="rollChecks"></div><h2>The flight</h2><div id="rollBooks"></div><h2>In play</h2><div id="rollPlay"></div></div>
-  <div id="rollFoot"><button data-go="assembly">← Design table [B]</button><button id="launch" class="big">LAUNCH [L]</button></div>
+  <h1 class="ttl">Rollout <span class="glass" id="rollDesign"></span></h1>
+  <div id="rollBody"><div class="sec"><h2>Launch site</h2><div id="sitePick"></div></div><div class="sec"><h2>Launch poll</h2><div id="rollChecks" class="poll"></div></div><div class="sec"><h2>This launch</h2><div id="rollBooks"></div></div><div class="sec"><h2>In play</h2><div id="rollPlay"></div></div></div>
+  <div id="rollFoot"><button data-go="assembly">Design table<span class="kbd">B</span></button><button id="launch" class="big">Launch<span class="kbd">L</span></button></div>
 </div></div>
 <div id="mc" class="hidden">
   <div id="mcTop"><button data-go="program">◀ Office [P]</button><h1>Mission control</h1><span id="mcDate"></span><span class="sp"></span><span id="mcNext"></span></div>
@@ -398,17 +479,22 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
   </div>
 </div>
 <div id="hud" class="ui hidden">
-  <div class="panel tl"><table id="info"></table></div>
+  <div class="panel tl"><div class="clk"><span class="lab">Clock</span><span class="glass" id="clock">T+ 0:00</span><button id="bRead" title="more lines in the readout: the flight's situation, the link, Δv in all and TWR, Ap and Pe with their times, and the gauges in the climb">Readout +</button></div><table id="info"></table></div>
+  <div id="gslot" class="hidden"></div>
   <div id="cards" class="hidden"></div>
   <div class="tr"><span id="warp" title="time warp: , and . (/ stops it)"><button data-warp="-1">◀</button><span id="warpN">1×</span><span id="warpL"></span><button id="warpUp" data-warp="1">▶</button></span><button id="bMap">Map [M]</button><select id="mapFocus" title="the map's centre · Tab: next · Home: the ship"></select><button id="bLay" title="what the map shows">Layers</button><button id="bEnd" class="hidden" title="the flight is over: see how it went">End flight ▸ [Enter]</button><button id="bWings" class="hidden" title="unfold or fold the wings and antennas; they tear off in thick air">Wings out (P)</button><button id="bLegs" class="hidden" title="landing legs down or up">Legs down (Y)</button><button id="bBay" class="hidden" title="open or close the cargo bay doors">Open bay (B)</button><button id="bRevert">Revert</button><button id="bEditor">Design table</button><button id="bLog2">Logbook</button><button id="bHelp">Keys [H]</button><button id="bMenu" title="menu [Esc]">☰</button><button id="bAuto" class="hidden" title="replay your saved flight of this exact design">▶ Autopilot</button><button id="bProc" class="hidden" title="fly this design to orbit on its best ascent so far">▶ Procedure</button><button id="bSaveTape" title="save this flight so far as this design's autopilot">Save as autopilot</button></div>
   <div id="mapLay" class="hidden"></div>
-  <div id="navwrap">
-    <div id="gslot" class="hidden"></div>
-    <div id="thr"><div id="thrf"></div></div>
-    <div style="position:relative"><div id="navtxt"><span id="navhdg"></span> <span id="navref" title="the navball's speed: auto · surface · orbit (click to change)"></span></div><canvas id="nav" width="180" height="180"></canvas></div>
-    <div id="hlg"><div class="g" id="gHeat"><div class="f"></div><i></i><i class="r"></i><b>H</b></div><div class="g" id="gLoad"><div class="f"></div><i></i><i class="r"></i><b>L</b></div></div>
-    <div id="sas"></div>
-  </div>
+  <div id="navwrap" class="bz"><div class="inst">
+    <div class="col sas"><div id="sas"></div></div>
+    <div class="col read"><div class="bigrow"><span class="lab">Speed</span><span class="glass r"><span class="big" id="spdV"></span><span class="u">m/s</span></span></div>
+      <span class="choice" id="navref" title="the navball's speed, and the speed above: against the ground or in orbit. Lit: the one shown; click the other to hold it, the lit one to go back to auto"><button data-ref="srf">Surface</button><button data-ref="orb">Orbit</button></span>
+      <div class="kv" id="spdRow"></div></div>
+    <div id="thr" title="throttle"><div id="thrf"></div></div>
+    <div class="ballw"><div id="navtxt"><span id="navhdg"></span></div><canvas id="nav" width="180" height="180"></canvas></div>
+    <div class="col read"><div class="bigrow"><span class="lab" id="altL">Alt</span><span class="glass r"><span class="big" id="altV"></span><span class="u" id="altU">km</span></span></div>
+      <div class="kv" id="altRows"></div></div>
+  </div><div class="strip" id="lamps"></div></div>
+  <div class="panel br hidden" id="phase"></div>
   <div class="panel bl" id="stages"></div>
   <div class="panel hidden" id="rvFHud"></div>
   <div class="panel hidden" id="nodep">
