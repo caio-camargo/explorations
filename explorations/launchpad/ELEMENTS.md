@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.11 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-11-25
+**Version**: 0.1.12 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief: § 6.3.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -244,6 +244,8 @@ carry more information than a single word or phrase". Round 2 is what the file s
 
 **Decided (D55, Caio 2026-11-25: "let's go with the recommendations"):** amber phosphor; pointer gauges; legend
 keys; the gauge joins the roles of § 3. ~~Open: the phosphor (amber, white); bar or pointer gauges; legend or plate keys; the gauge as a role.~~
+
+**Built (v1.398, flow, Q477):** the panel and the Rollout in the game, notes/flow.md § v1.398. Departures from the mock-up: a sixth tile, PATH (the flat-turn and range-safety cautions); the waiting stages' TWR in vacuum; the site picker as it was, restyled.
 
 **Not checked.** A landing, the map, the Rollout and the rover yard; the eras; a window narrower than about 1215 px, where
 the three bottom bezels (284 + 628 + 262 px) would meet; a rocket of five or more stages (the stack of boxes grows

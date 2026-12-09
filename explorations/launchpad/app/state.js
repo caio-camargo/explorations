@@ -95,7 +95,7 @@ function newsHTML(){if(!NEWS.length)return'';const fresh=Math.min(newsSeen,NEWS.
 // the toolbar, or a panel on the right (maneuver node, rover); with no room beside the readout, it goes under it.
 function hudLayout(){const b=$('testerBadge'),tr=document.querySelector('#hud .tr'),fl=mode==='flight';if(typeof debEndBtn==='function')debEndBtn();msgLayout();bldLayout();   // (flow: End flight once it's over; #msg and the key strip get lanes)
   if(b&&tr){const home=fl?tr:document.body;if(b.parentNode!==home)home.appendChild(b)}
-  cardsLayout();
+  panelLayout();cardsLayout();
   const n=$('news');if(!n||n.classList.contains('hidden'))return;const st=n.style;
   if(!fl){st.left=st.top=st.maxWidth=st.transform='';return}
   const box=sel=>{const e=document.querySelector(sel);if(!e||!e.offsetParent)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null},
@@ -109,7 +109,14 @@ function hudLayout(){const b=$('testerBadge'),tr=document.querySelector('#hud .t
 // flight panel when one is open on the right; capped at the window's height
 function cardsLayout(){const c=$('cards');if(!c||c.classList.contains('hidden'))return;
   let top=52;for(const sel of['#hud .tr','#nodep','#rvFHud']){const e=document.querySelector(sel);if(!e||e.closest('.hidden')||!e.offsetParent)continue;const r=e.getBoundingClientRect();if(r.height&&r.right>innerWidth-300)top=Math.max(top,r.bottom+8)}
-  c.style.top=Math.round(top)+'px';c.style.maxHeight=Math.max(60,innerHeight-top-12)+'px'}
+  let bot=innerHeight-12;{const r=shown('#phase');if(r&&r.left<innerWidth-12&&r.right>innerWidth-330)bot=Math.min(bot,r.top-8)}   // (Q477) down to the phase card
+  c.style.top=Math.round(top)+'px';c.style.maxHeight=Math.max(60,bot-top)+'px'}
+// (flow, Q477) the panel's bottom row: Stages left, the main bezel centred, the phase card right. Where the window is too
+// narrow for the three side by side (under ~1215 px), a side bezel that would meet the main one stands on top of it
+// instead
+function panelLayout(){if(mode!=='flight')return;const m=shown('#navwrap');
+  for(const id of['stages','phase']){const e=$(id);if(!e)continue;e.style.bottom='';const r=shown('#'+id);if(!m||!r)continue;
+    if(r.left<m.right+2&&r.right>m.left-2)e.style.bottom=Math.round(innerHeight-m.top+8)+'px'}}
 // Lanes for two more boxes (flow session; PLAYTEST #25, #26), each kept clear of the panels beside it:
 // #msg ("Mission complete: …") in flight: centred between the readout and the right-hand panels, under the toolbar and the
 // news where they overlap, or under the readout when there's no room beside it. Elsewhere its CSS place.

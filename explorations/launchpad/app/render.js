@@ -535,10 +535,11 @@ function drawMap(VP,camW,labels){const nm=mapShow('names');   // (Q261) each pas
   for(const v of FLEET)if(v.alive)labels.push({p:add(bodyPos(v.body,simT),v.r),mark:'ship',t:v.name,c:'#c9e86a'});
   labels.push({p:shipWorld(),mark:'ship',t:'',c:'#7dffa8'},...BODIES.map(b=>({p:bodyPos(b,simT),mark:'body',R:b.R,t:!nm?'':knownBody(b)?b.name:'?',c:'#9ab'})))}   // (Q541) at the centre; the name over the limb (was 1.3 R above in world y: off the disc when zoomed in)
 
-// (flow, Q435; PLAYTEST #110) the navball's frame in words: SURFACE, ORBIT, SURFACE ▸ ORBIT through the blend; "held" when
-// the player chose one (a click: auto → surface → orbit)
-function navRefLabel(s,sr){return s.navRef?`${s.navRef==='srf'?'SURFACE':'ORBIT'} (held)`:sr.w<=0?'SURFACE':sr.w>=1?'ORBIT':'SURFACE ▸ ORBIT'}
-function navRefNext(){if(!S)return;S.navRef=S.navRef==null?'srf':S.navRef==='srf'?'orb':null;
+// (flow, Q435; PLAYTEST #110) the navball's frame: surface low down, orbit higher up, blended between (auto), or the one the
+// player holds. (Q477) Two keys under the speed, the frame in use lit (program-ui.js panelRead); a click holds one, the
+// held one again goes back to auto. navRefLabel says it in words, on the keys' title
+function navRefLabel(s,sr){return s.navRef?`${s.navRef==='srf'?'Surface':'Orbit'} (held)`:sr.w<=0?'Surface (auto)':sr.w>=1?'Orbit (auto)':'Surface ▸ orbit (auto)'}
+function navRefSet(k){if(!S)return;S.navRef=k;
   HOOK.msg(S.navRef?`Navball: ${S.navRef==='srf'?'speed against the ground':'orbital speed'}, held`:'Navball: surface speed low down, orbital higher up (auto)')}
 // (flow, Q436; PLAYTEST #111) the navball's marks, one drawing for the ball (Path2D) and the SAS buttons (SVG, sasIcon):
 // SVG path data in a ±14 box, stroked. Prograde and retrograde are aviation's flight-path vector; the rest are KSP's, which
@@ -575,7 +576,7 @@ function drawNavball(){
   // each mark from SAS_MARK (Q436): the same drawing as its SAS button; normal and radial ones thinner and only once the frame
   // turns orbital (speedRef's w > 0): they come from the orbit, so low down they aren't square to the surface prograde shown
   const mark=(dir,k,lw=2)=>{if(dot(dir,Y)<0)return;nctx.save();nctx.translate(NS/2+dot(dir,Z)*Rr,NS/2+dot(dir,X)*Rr);nctx.strokeStyle=SAS_MARK[k].c;nctx.lineWidth=lw;nctx.lineCap='round';nctx.stroke(mkPath(k));nctx.restore()};
-  const sr=speedRef(S),V=velFrame(S);
+  const sr=speedRef(S),V=velFrame(S);navW=sr.w;
   if(V){if(V.nrm&&sr.w>0){mark(V.nrm,'normal',1.6);mark(mul(V.nrm,-1),'anti',1.6);mark(V.rad,'radout',1.6);mark(mul(V.rad,-1),'radin',1.6)}mark(V.pro,'pro');mark(mul(V.pro,-1),'retro')}
   {const T=tgtOf(S);if(T){const u=norm(T.dr);mark(u,'tgt');mark(mul(u,-1),'antitgt');   // the target, and our velocity relative to it
     if(len(T.dv)>0.05){const w=norm(T.dv);mark(w,'rpro');mark(mul(w,-1),'rretro')}}}
@@ -603,12 +604,15 @@ function drawNavball(){
   nctx.strokeStyle='#ffb000';nctx.lineWidth=3;nctx.beginPath();nctx.moveTo(NS/2-26,NS/2);nctx.lineTo(NS/2-9,NS/2);nctx.lineTo(NS/2,NS/2+8);nctx.lineTo(NS/2+9,NS/2);nctx.lineTo(NS/2+26,NS/2);nctx.stroke();
   const hdg=(Math.atan2(dot(Y,f.e),dot(Y,f.n))*57.2958+360)%360,pit=Math.asin(clamp(dot(Y,f.up),-1,1))*57.2958;
   const ht=`HDG ${pit>89.5?'—':hdg.toFixed(0).padStart(3,'0')+'°'}  PITCH ${Math.round(pit)+0}°${tg?` ${guideTxt(tg)}${fl?' ▲':''}`:''}${view==='map'?`  THR ${(S.throttle*100).toFixed(0)}%`:''}`,rt=navRefLabel(S,sr);
-  if($('navhdg').textContent!==ht)$('navhdg').textContent=ht;if($('navref').textContent!==rt)$('navref').textContent=rt;
+  if($('navhdg').textContent!==ht)$('navhdg').textContent=ht;{const n=$('navref'),t=`The navball's speed: ${rt}. Lit: the one shown; click the other to hold it, the held one to go back to auto`;if(n.title!==t)n.title=t}
   $('thrf').style.height=(S.throttle*100)+'%'}
 
 // the turn marker's words on the heading line: its pitch in the climb, then when to burn, then how much is left
 function guideTxt(g){const n=x=>x.replace(/ /g,'\u00a0');return g.ph==='climb'?`◇${g.p.toFixed(0)}°`:n(g.ph==='coast'?`◇ BURN IN ${fmtT(g.tAp-g.tb/2)}`:`◇ BURN ${Math.round(g.dv)} m/s`)}   // coasting till then; one unbroken piece
 // ---- HUD text
 function fmtD(m){const a=Math.abs(m);return a<1e4?m.toFixed(0)+' m':a<1e7?(m/1e3).toFixed(1)+' km':(m/1e6).toFixed(2)+' Mm'}
+// (flow, Q477) a time as the panel's clocks show it: m:ss, h:mm:ss, Nd hh:mm
+function fmtC(s){if(!isFinite(s))return'—';s=Math.max(0,Math.round(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');
+  return d?`${d}d ${p(h)}:${p(m)}`:h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 function fmtT(s){if(!isFinite(s))return'—';s=Math.max(0,s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);
   return(d?d+'d ':'')+(d||h?h+'h ':'')+(d||h||m?m+'m ':'')+x+'s'}

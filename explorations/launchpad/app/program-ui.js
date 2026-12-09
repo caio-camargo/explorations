@@ -450,6 +450,22 @@ function statRows(){const X=statX();if(!X)return[];
     ['Arrives',`over ${X.city.name}, ${fmtD(STAT_R-TELLUS.R)} up · <button data-statx="1">${S.node?'move the node here':'plan it'}</button>`]]}
 document.addEventListener('click',e=>{if(!(e.target.dataset&&e.target.dataset.statx)||mode!=='flight'||!S)return;const X=statX();if(!X||S.node&&S.node.burning)return;
   S.node={t:simT+X.dt,dv:[X.dv,0,0]};HOOK.msg(`Transfer planned: the far point comes round over ${X.city.name}`)});
+// (flow, Q477; mockups/kit/flight.html round 2) read 1 on the main bezel: the clock; speed in the navball's frame (lit on
+// the Surface / Orbit keys), Mach in the air or the throttle out of it; the altitude (the radar's over the ground low and
+// falling), and under it the climb and Ap, or Ap and Pe once the orbit clears the air. Figures only: a caution is a lamp.
+let navW=0;   // the navball's blend from surface to orbit (render.js), so the speed shown is the frame the ball flies
+function fmtAlt(m){const a=Math.abs(m);return a<1e4?[m.toFixed(0),'m']:a<1e6?[(m/1e3).toFixed(a<1e5?1:0),'km']:a<1e9?[(m/1e6).toFixed(a<1e8?2:1),'Mm']:[(m/1e9).toFixed(2),'Gm']}
+function panelRead(b,h,el,vs,srf,radar){const set=(id,t)=>{const e=$(id);if(e&&e.textContent!==t)e.textContent=t},html=(id,t)=>{const e=$(id);if(e&&e._h!==t){e._h=t;e.innerHTML=t}};
+  set('clock',`T+ ${fmtC(simT)}`);document.querySelector('#hud .tl').classList.toggle('plus',readPlus);$('bRead').classList.toggle('on',readPlus);
+  const fr=S.navRef||(navW<0.5?'srf':'orb');set('spdV',(fr==='srf'?srf:len(S.v)).toFixed(0));
+  for(const k of document.querySelectorAll('#navref [data-ref]'))k.classList.toggle('on',k.dataset.ref===fr);
+  const air=!!b.atm&&h<b.atm&&!S.landed,row=(l,v,u)=>`<span class="lab">${l}</span><span class="glass r">${v}${u?`<span class="u">${u}</span>`:''}</span>`;
+  html('spdRow',air?row('Mach',S.mach.toFixed(2)):row('Throttle',(S.throttle*100).toFixed(0),'%'));
+  const[av,au]=fmtAlt(radar?Math.max(0,groundGap(S)):h);set('altL',radar?'Radar':'Alt');set('altV',av);set('altU',au);
+  const ap=el.e<1?fmtAlt(el.ap-b.R):null,pe=el.pe>b.R?fmtAlt(el.pe-b.R):null,orbit=!S.landed&&el.e<1&&el.pe-b.R>(b.atm||0);
+  html('altRows',S.landed?'':orbit?row(term('ap','Ap'),...ap)+row(term('pe','Pe'),...pe)
+    :row('Climb',`${vs>=0?'+':'−'}${Math.abs(vs).toFixed(0)}`,'m/s')+(ap?row(term('ap','Ap'),...ap):row(term('ap','Ap'),'escape')))}
+$('navref').onclick=e=>{const k=e.target.dataset&&e.target.dataset.ref;if(!k||!S)return;e.target.blur();navRefSet(S.navRef===k?null:k);updateHUD()};   // the held one again: auto
 function updateHUD(){
   const b=S.body,rl=len(S.r),h=rl-b.R,el=elements(S.r,S.v,b.mu),vs=dot(S.v,S.r)/rl,srf=len(sub(S.v,surfVel(b,S.r)));
   let sit;if(!S.alive)sit='<span class="bad">destroyed</span>';else if(S.landed)sit=S.tipped?'<span class="warn">on its side</span>':'landed';else if(b.atm&&h<b.atm)sit='flying';
@@ -463,8 +479,11 @@ function updateHUD(){
     radar?['Radar alt',`${fmtD(Math.max(0,groundGap(S)))}${vsTxt} <span class="dim">above ${surfaceAt(S.body,toPF(S.body,S.r,simT)).name}</span>`]:['Altitude',`${fmtD(h)}${vsTxt}`],
     ['Speed',air?`${srf.toFixed(0)} m/s <span class="dim">surface</span>`:`${len(S.v).toFixed(0)} m/s <span class="dim">orbital</span>`],
     ...(S.landed?[]:[[`${term('ap','Ap')} · ${term('pe','Pe')}`,`${el.e<1?`${fmtD(el.ap-b.R)} <span class="dim">in ${fmtT(tAp)}</span>`:term('soi','escape')} · ${el.pe>b.R?fmtD(el.pe-b.R):'<span class="dim">under the surface</span>'}${isFinite(tPe_)&&tPe_>0&&el.pe>b.R?` <span class="dim">in ${fmtT(tPe_)}</span>`:''}`]]),   // (Q286) not landed; a Pe underground isn't a number
-    [term('dv','Δv'),`stage ${dv.cur.toFixed(0)} · total ${dv.tot.toFixed(0)} m/s · ${term('twr','TWR')} ${twr.toFixed(2)}`]];
-  $('info').innerHTML=core.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    [term('dv','Δv'),`stage ${dv.cur.toFixed(0)} · total ${dv.tot.toFixed(0)} m/s · ${term('twr','TWR')} ${twr.toFixed(2)}`],
+    ...(b.atm&&h<b.atm&&!S.landed?[aeroRow()]:[])];
+  // (flow, Q477) the core is Readout +'s now (under the clock, app/hud.js readPlus); the panel shows read 1
+  if(readPlus)$('info').innerHTML=core.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  panelRead(b,h,el,vs,srf,radar);
   renderCards();gaugeSlot();if(typeof cockpit==='function')cockpit();   // (Q286) news held, master caution
   // the unfolding parts' button (vehicle, Caio 2026-10-13: "a button with P in parentheses"): what P does, shown when the craft has any
   {const u=S.alive&&S.parts.filter(p=>p.on&&unfolds(p.d)),bw=$('bWings');bw.classList.toggle('hidden',!(u&&u.length));

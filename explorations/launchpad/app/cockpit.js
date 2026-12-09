@@ -3,7 +3,7 @@
 'use strict';
 // While something critical is happening (the climb through the air, a burn, a landing) the screen keeps quiet: the news
 // ticker is held (it comes back, with what arrived meanwhile, once things are quiet), the cards that aren't the phase's
-// fold away unless pinned, and one MASTER CAUTION under the readout names whatever is red. Hold modes the vessel can't fly
+// fold away unless pinned, and the lamps (Q477) say what needs action. Hold modes the vessel can't fly
 // aren't shown (editor.js renderSAS); Ap · Pe isn't shown landed, and reads "under the surface" when it is (program-ui.js).
 // updateHUD calls cockpit() after the cards.
 // the phase: 'ascent' (in the air, climbing or burning), 'burn' (an engine lit out of the air), 'landing' (coming down
@@ -12,34 +12,76 @@ function cpPhase(){if(mode!=='flight'||!S||!S.alive||S.landed||!S.rec||!S.rec.la
   const low=ascentOn(),down=dot(S.v,S.r)<0;
   if(S.thrust>0)return low&&!down?'ascent':low?'landing':'burn';
   return low?(down?'landing':'ascent'):null}
-const CP_CARDS=['mission','ascent','descent','target','approach','dv'];   // the phase's cards: everything else folds away in a critical phase unless pinned. (Q600) The Mission card stays, short (missionRows)
-// what's red right now, in words: the master caution's reasons
-function cautions(){const L=[];if(mode!=='flight'||!S||!S.alive)return L;const pc=x=>`${(x*100).toFixed(0)}%`;
-  if(S.hot&&S.hot.T>S.hot.d.Tmax*.9)L.push(`heat: the ${S.hot.d.name} at ${pc(S.hot.T/S.hot.d.Tmax)} of its limit`);
-  const p=S.maxLoadP;if(p&&p.on&&p.sk1&&p.parent){const c=S.maxLoad/Math.min(certOf(p.sk1),certOf(p.sk2));if(c>1)L.push(`structure: ${p.d.name} / ${p.parent.d.name} at ${pc(c)} of its rating`)}
-  {const F=S.proc?null:turnFlat(S);if(F)L.push(F.why==='turn'?`too flat this low: nose up to the ◇ (${F.def.toFixed(0)}° under the climb)`:`levelling off in the air (apoapsis ${F.tAp>0?`in ${F.tAp.toFixed(0)} s`:'now'}): nose up to the ◇`)}   // (Q483) before the heat, not at it
-  if(S.rangeWarn&&S.rangeWarn.city)L.push(`range safety: the impact point is over ${S.rangeWarn.city.name}`);
-  return L}
-// (QUEUE Q271, PLAYTEST #71; W36's default) HEAT and LOAD beside the navball, in every phase: the hottest part against its
-// limit and the most loaded joint against its certified rating. Faint under 50 %, amber from 50 %, red from 90 %;
-// the title names the part. The master caution blinks for three seconds when its reasons change.
+const CP_CARDS=['mission','target','approach'];   // the phase's cards: everything else folds away in a critical phase unless pinned. (Q600) The Mission card stays, short (missionRows). (Q477) Ascent, Descent and Δv are the phase card now
+// (QUEUE Q271, PLAYTEST #71) the hottest part against its limit and the most loaded joint against its certified rating;
+// (Q477) read by the lamps and the phase card
 function hlFracs(){if(mode!=='flight'||!S||!S.alive)return{heat:0,load:0};const p=S.maxLoadP;
-  return{heat:S.hot?S.hot.T/S.hot.d.Tmax:0,hp:S.hot&&S.hot.d.name,load:p&&p.on&&p.sk1&&p.parent?S.maxLoad/Math.min(certOf(p.sk1),certOf(p.sk2)):0,lp:p&&p.parent?`${p.d.name} / ${p.parent.d.name}`:''}}
-const hlCls=x=>x>=.9?'bad':x>=.5?'warn':'';
-function hlGauges(){const F=hlFracs();for(const[id,x,who,what]of[['gHeat',F.heat,F.hp,'of its heat limit'],['gLoad',F.load,F.lp,'of its certified rating']]){const g=$(id);if(!g)continue;
-  const h=`${Math.round(Math.min(1,Math.max(0,x))*100)}%`,c=hlCls(x);if(g.firstChild.style.height!==h)g.firstChild.style.height=h;if(g.className!==`g ${c}`.trim())g.className=`g ${c}`.trim();
-  const t=`${id==='gHeat'?'HEAT':'LOAD'}: ${who?`${who}, ${Math.round(x*100)}% ${what}`:'nothing yet'}`;if(g.title!==t)g.title=t}}
-let mcPrev='';
+  return{heat:S.hot?S.hot.T/S.hot.d.Tmax:0,hp:S.hot&&S.hot.d.name,load:p&&p.on&&p.sk1&&p.parent?S.maxLoad/Math.min(certOf(p.sk1),certOf(p.sk2)):0,lp:p&&p.parent?`${p.d.name} / ${p.parent.d.name}`:'',lj:p&&p.parent?jointWord(p):''}}
+// (Q477) a joint in a word or two, for a lamp's fix: the adapter or decoupler in it, else the upper part's joint
+function jointWord(p){const k=[p.d,p.parent.d].find(d=>d.kind==='adapt'||d.kind==='dec');return k?(k.kind==='adapt'?'adapter':'decoupler'):`${p.d.name.split(' ')[0].toLowerCase()} joint`}
+// (flow, Q477; ELEMENTS.md § 6.1, D51) The cautions as lamps: a strip of tiles along the bottom of the main bezel, dark
+// until it matters, the master first. Amber: it will need action; red: act now (white-framed, so it differs without
+// colour). Each lit tile has a row of the same name on the phase card: its gauge, its figure and, under it in the
+// readout's own colour, the fix (UI.md rule 14). 
+// lampsNow is pure on S (and dryKey, the spent stage cockpit's dryHint lit): {Heat: {lv, row}, …}. Test flow-66.
+const LAMPS=['Heat','Structure','Path','Link','Power','Fuel'];
+function lampsNow(){const out={};if(mode!=='flight'||!S||!S.alive||!S.rec||!S.rec.launched)return out;
+  const F=hlFracs(),up=S.thrust>0&&dot(S.v,S.r)>0;
+  if(F.heat>=.8)out.Heat={lv:F.heat>=.9?'red':'amber',row:{l:'Heat',v:S.hot.T.toFixed(0),u:'K',g:Math.min(1,F.heat),t:.8,fix:`${F.hp} is hottest${up?': throttle down':''}`}};
+  if(F.load>=.8)out.Structure={lv:F.load>=1?'red':'amber',row:{l:'Structure',v:(F.load*100).toFixed(0),u:'%',g:Math.min(1,F.load),t:.8,
+    fix:`At the ${F.lj}: ${S.maxLoadKind==='bending'?'nose onto the path':'throttle down'}`}};
+  {const R=S.rangeWarn&&S.rangeWarn.city,T=S.proc?null:turnFlat(S);
+    if(R)out.Path={lv:'red',row:{l:'Path',v:'city',fix:`The impact point is over ${R.name}: turn away from it`}};
+    else if(T)out.Path={lv:'amber',row:{l:'Path',v:`${T.def.toFixed(0)}°`,u:'flat',fix:T.why==='turn'?'Too flat this low: nose up to the ◇':'Levelling off in the air: nose up to the ◇'}}}
+  if(S.body===TELLUS&&!S.landed){const k=linkOf(S);if(!k.ok)out.Link={lv:'amber',row:{l:'Link',v:'none',fix:`${k.why[0].toUpperCase()+k.why.slice(1)}: the recorder keeps the data`}}}
+  if(S.Emax>0){const f=S.E/S.Emax;if(S.pwrOut||f<.2&&S.pGen<S.pUse)out.Power={lv:S.pwrOut?'red':'amber',row:{l:'Power',v:(f*100).toFixed(0),u:'%',g:f,t:.2,fix:S.pwrOut?'Flat: turn the panels to the sun':'Draining: turn the panels to the sun'}}}
+  if(dryKey){const d=spentStage(S);if(d)out.Fuel={lv:'amber',row:{l:'Fuel',v:'0',u:'%',g:0,fix:`${d.what[0].toUpperCase()+d.what.slice(1)} empty: drop ${d.many?'them':'it'} (Space)`}}}
+  return out}
+// the master: amber or red as the worst lit tile; it blinks when a tile lights, until it is pressed (acknowledged)
+let mcAck='';
+function lampsHTML(L){const v=Object.values(L),worst=v.some(x=>x.lv==='red')?'red':v.length?'amber':'',lit=LAMPS.filter(t=>L[t]),key=lit.map(t=>t+L[t].lv).join();
+  return`<span class="lamp master ${worst}${key&&key!==mcAck?' new':''}" data-mcack="${key}" title="${lit.length?`Lit: ${lit.join(', ')}. Press to acknowledge`:'Master caution: dark'}">Master ${worst==='red'?'warning':'caution'}</span>`
+    +LAMPS.map(t=>`<span class="lamp ${L[t]?L[t].lv:''}">${t}</span>`).join('')}
+document.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.mcack;if(k==null)return;mcAck=k;if(typeof cockpit==='function'&&mode==='flight'&&S)cockpit()});
+// (Q477) The phase card, bottom right (ELEMENTS.md § 6.1 read 2): what the phase needs, a row each on one line (label,
+// gauge, figure), then a row for each lit lamp, and the screen's one prompt. Ascent: q and the structure (and the burn to
+// orbit once the climb is done); Burn: Δv to go, ignition in, burn time (the node's, or the circularization's); Descent:
+// when and how fast it comes down, and who brings it back. Quiet, with a lamp lit: the lamps' rows alone; quiet and dark:
+// no card. Pure on S: {name, rows: [{l, v, u, g (0–1), t (a tick, 0–1), fix, term}], pmt}. Test flow-66.
+function phaseCard(){if(mode!=='flight'||!S||!S.alive)return null;const ph=cpPhase(),L=lampsNow(),rows=[];let name=null,pmt='';
+  const g=S.rec&&S.rec.launched?turnGuide(S):null,I=S.node?nodeInfo(S):null;
+  if(ph==='ascent'){name='Ascent';const F=hlFracs();
+    rows.push({l:'Q',term:'maxq',v:((S.qdyn||0)/1000).toFixed(1),u:'kPa',g:Math.min(1,(S.qdyn||0)/40000)});
+    rows.push({l:'Structure',v:(F.load*100).toFixed(0),u:'%',g:Math.min(1,F.load),t:.8});
+    if(g&&g.ph!=='climb')rows.push({l:'To orbit',term:'dv',v:g.dv.toFixed(0),u:'m/s'},{l:'Burn time',v:fmtC(g.tb)})}
+  else if(I&&(ph==='burn'||ph==null)){name='Burn';const dv=len(I.rem),est=nodeBurnTime(S,dv),tt=S.node.t-simT,start=tt-(isFinite(est)?nodeLead(S,dv):0);
+    rows.push({l:'Δv to go',term:'dv',v:dv.toFixed(dv<10?1:0),u:'m/s'});
+    if(!S.node.burning&&start>0)rows.push({l:'Ignition in',v:fmtC(start)});
+    rows.push({l:'Burn time',v:isFinite(est)?fmtC(est):'no engine'});
+    pmt=S.node.burning?'Burning: on the node marker':start<10?'Burn at the node marker':''}
+  else if(g&&g.ph!=='climb'&&(ph==='burn'||ph==null)){name='Burn';
+    rows.push({l:'Δv to go',term:'dv',v:g.dv.toFixed(0),u:'m/s'});
+    if(g.ph==='coast')rows.push({l:'Ignition in',v:fmtC(g.tAp-g.tb/2)});
+    rows.push({l:'Burn time',v:fmtC(g.tb)});pmt=g.ph==='burn'?'Burn now, full throttle, on the ◇':''}
+  else if(ph==='burn'){name='Burn';const c=dvPlan(S,0)[0];if(c)rows.push({l:'This stage',term:'dv',v:c.dv.toFixed(0),u:'m/s'},{l:'Burn time',v:fmtC(c.burn)})}
+  else if(ph==='landing'||!S.landed&&dot(S.v,S.r)<0&&impact&&toolOK('impact')){name='Descent';
+    if(impact&&toolOK('impact'))rows.push({l:'Impact in',v:fmtC(impact.t-simT)},{l:'At',v:impact.v.toFixed(0),u:'m/s'});
+    const V=toolOK('impact')&&impVerdict();if(V)pmt=V.t}
+  for(const t of LAMPS)if(L[t]){const i=rows.findIndex(r=>r.l===t);if(i>=0)rows[i]={...rows[i],...L[t].row};else rows.push(L[t].row)}
+  if(!name&&!rows.length)return null;
+  return{name:name||'Caution',rows,pmt}}
+const phaseRowHTML=r=>`<div class="grow"><span class="lab">${r.term?term(r.term,r.l):r.l}</span>${r.g!=null?`<div class="gz"><i style="width:${(r.g*100).toFixed(1)}%"></i>${r.t?`<b style="left:${r.t*100}%"></b>`:''}</div>`:'<span></span>'}<span class="glass">${r.v}${r.u?`<span class="u">${r.u}</span>`:''}</span>${r.fix?`<span class="glass fix">${tipEsc(r.fix)}</span>`:''}</div>`;
+function phaseHTML(P){return P?`<h2>${P.name}</h2>${P.rows.map(phaseRowHTML).join('')}${P.pmt?`<span class="glass pmt">&gt; ${tipEsc(P.pmt)}</span>`:''}`:''}
 // (flow, QUEUE Q538) a spent stage still attached (spentCue, sim/flight.js): the staging list's next row lit, "empty: drop
 // it (Space)", and one line in the message area, once per stage. Amber, not the master caution: it will need action, it
 // isn't burning the craft (UI.md § 2.4). Never stages by itself.
 function dryHint(){const c=S&&mode==='flight'?spentCue(S):null,k=c?`${c.i}`:'';if(k!==dryKey){dryKey=k;renderStages()}
   if(c&&c.say){HOOK.msg(`${c.what[0].toUpperCase()+c.what.slice(1)} empty — Space drops ${c.many?'them':'it'} (stage ${c.i+1})`);msgTimer=6}}
-function cockpit(){const ph=cpPhase(),n=$('news');if(n)n.classList.toggle('held',!!ph);depHint();turnHint();circHint();hlGauges();dryHint();missionWatch();
-  let m=$('mcau');if(!m){m=document.createElement('div');m.id='mcau';m.className='hidden';(document.getElementById('hud')||document.body).appendChild(m)}
-  const L=cautions(),txt=L.length?`<b>MASTER CAUTION</b> ${L.join(' · ')}`:'';
-  if(m.innerHTML!==txt){m.innerHTML=txt;if(txt&&L.join()!==mcPrev){m.classList.remove('new');void m.offsetWidth;m.classList.add('new')}mcPrev=L.join()}m.classList.toggle('hidden',!L.length);
-  if(L.length){const tl=document.querySelector('#hud .tl'),r=tl&&tl.getBoundingClientRect();if(r&&r.width){m.style.left=`${Math.round(r.left)}px`;m.style.top=`${Math.round(r.bottom+6)}px`;m.style.width=`${Math.round(r.width)}px`}}}
+function cockpit(){const ph=cpPhase(),n=$('news');if(n)n.classList.toggle('held',!!ph);depHint();turnHint();circHint();dryHint();missionWatch();
+  // (Q477) the lamps and the phase card; the master's acknowledgement is forgotten once every tile is dark
+  const L=lampsNow();if(!Object.keys(L).length)mcAck='';
+  const lm=$('lamps'),lh=lampsHTML(L);if(lm&&lm._h!==lh){lm._h=lh;lm.innerHTML=lh}
+  const pc=$('phase'),P=phaseCard(),phh=phaseHTML(P);if(pc){if(pc._h!==phh){pc._h=phh;pc.innerHTML=phh}pc.classList.toggle('hidden',!P)}}
 // (QUEUE Q400, PLAYTEST #97) the first time a craft with folded parts is out of the thick air and nothing critical is
 // happening, say once how they deploy, and light the button for a few seconds. Once per browser (a convenience).
 const DEP_HINT_KEY='launchpad-hint-deploy';let depHinted=(()=>{try{return localStorage.getItem(DEP_HINT_KEY)==='1'}catch(e){return false}})(),depHintT=0;

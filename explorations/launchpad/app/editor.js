@@ -147,7 +147,7 @@ function editorChanged(){
         :{t:`A slow climb: thrust ${x}× its weight`,d:'A slow climb burns propellant just holding the rocket up.',fix:['boosters on the side','a stronger engine','one tank fewer on this stage']})
       :{t:`Stage ${i+1} pushes ${x}× its weight`,d:s.twr<1?'An upper stage can fly under 1 if it lights high and fast; lit low, it sags back toward the air.':'A little slow if it lights low: it sags before it gains speed.',fix:['a stronger engine','less propellant in this stage','light it later, higher and faster']};
     html+=`<div class="seg"><b>Stage ${i+1}</b> <span class="dim">${s.m0.toFixed(2)} t → ${s.mf.toFixed(2)} t</span><br>${term('dv','Δv')} <b>${s.dvV.toFixed(0)}</b> / ${s.dvA.toFixed(0)} m/s · ${term('twr','TWR')} ${whyMark(tw,x,W,'span')} · ${s.burn.toFixed(0)} s</div>`});
-  {const c=vesselCost(S.parts),ok=c.cost<=PROG.funds+1e-9;html+=`<div class="dim" style="margin-top:6px">${prepDays(c.cost).toFixed(1)} days to stack</div>`+studyLine(S);$('launch').textContent=ok?'LAUNCH [L]':'OVER BUDGET';$('launch').style.opacity=ok?1:.55;
+  {const c=vesselCost(S.parts),ok=c.cost<=PROG.funds+1e-9;html+=`<div class="dim" style="margin-top:6px">${prepDays(c.cost).toFixed(1)} days to stack</div>`+studyLine(S);{const t=ok?'Launch<span class="kbd">L</span>':'Over budget';if($('launch').innerHTML!==t)$('launch').innerHTML=t}$('launch').style.opacity=ok?1:.55;
    html+=`<div style="margin-top:6px">Cost ${ok?`<b class="acc">${fmtM(c.cost)}</b>`:whyMark('bad',fmtM(c.cost),{t:`Over budget: ${fmtM(c.cost)} with ${fmtM(PROG.funds)} in the account`,d:'The launch is refused until the program can pay for it.',fix:['cheaper parts: fewer or smaller engines and tanks','parts that come home on a chute cost less the second time','wait for money: contracts and the budget fill the account']})} <span class="dim">of ${fmtM(PROG.funds)} · ${fmtM(c.dry*REFURB)} back if it all lands intact</span>${importsLine(S.parts)}${knowhowLine(S.parts)}</div>`}
   html+=`<div style="margin-top:6px">Total ${term('dv','Δv')} <b class="acc">${tot.toFixed(0)} m/s</b> · ${mass.toFixed(2)} t</div>
     ${orbitLine()}
@@ -201,15 +201,15 @@ function renderSites(){const el=$('sitePick');if(!el)return;const cur=curSite(),
 $('bEditor').onclick=()=>go('assembly');
 $('bRevert').onclick=revertFlight;
 $('bMap').onclick=()=>toggleMap();
-$('navref').onclick=()=>navRefNext();   // (Q435) the navball's frame: auto / surface / orbit
 $('bHelp').onclick=()=>toggleHelp();$('bMenu').onclick=()=>ovToggle('escm');
 const SASM_TERM={pro:'pro',retro:'retro',normal:'nrm',anti:'nrm',radout:'rad',radin:'rad'};   // (Q384) hover a mode for what it points at
 const SASM=[['stab','Stability'],['pro','Prograde'],['retro','Retrograde'],['node','Maneuver'],['normal','Normal'],['anti','Anti-normal'],['radout','Radial out'],['radin','Radial in'],['tgt','Target'],['antitgt','Anti-target'],['rpro','Relative prograde'],['rretro','Relative retrograde'],['dock','Docking']];
 // (Q436) the marks and their names, for Help (H): the buttons show only the mark
 const sasLegend=()=>SASM.map(([k,n])=>`<span class="mkl">${sasIcon(k)} ${n}</span>`).join(' ');
+// (Q477) keys on the panel: SAS and RCS name their state and light their legend when on (D55), their key beside them
 function renderSAS(){const el=$('sas');el.innerHTML='';
-  const t=document.createElement('button');t.className='wide'+(S.sas?' on':'');t.textContent='SAS '+(S.sas?'ON':'OFF')+' [T]';t.onclick=()=>{S.sas=!S.sas;S.hold=null;renderSAS()};el.appendChild(t);
-  if(rcsJets(S)){const b=document.createElement('button');b.className='wide'+(S.rcs?' on':'');b.textContent='RCS '+(S.rcs?'ON':'OFF')+' [V]';b.onclick=()=>{S.rcs=!S.rcs;renderSAS()};el.appendChild(b)}
+  const t=document.createElement('button');t.className='wide'+(S.sas?' on':'');t.innerHTML='SAS<span class="kbd">T</span>';t.setAttribute('aria-pressed',!!S.sas);t.setAttribute('aria-label','SAS');t.onclick=()=>{S.sas=!S.sas;S.hold=null;renderSAS()};el.appendChild(t);
+  if(rcsJets(S)){const b=document.createElement('button');b.className='wide'+(S.rcs?' on':'');b.innerHTML='RCS<span class="kbd">V</span>';b.setAttribute('aria-pressed',!!S.rcs);b.setAttribute('aria-label','RCS');b.onclick=()=>{S.rcs=!S.rcs;renderSAS()};el.appendChild(b)}
   const P=pilotOf(S),M0=avOf(S).modes,byP=k=>!!(M0&&!M0.includes(k)&&P&&P.modes.includes(k)),crewed=S.parts.some(p=>p.on&&p.d.crew);   // (Q625) the modes the pilot flies
   t.title=avOf(S).name+(P&&SASM.some(([k])=>byP(k))?`; ${P.a.name} flies the rest by hand`:'');const no=[];
   for(const[k,n]of SASM){if(TGT_M.includes(k)&&S.target==null)continue;const b=document.createElement('button');b.innerHTML=sasIcon(k);b.className='mk';b.setAttribute('aria-label',n);if(SASM_TERM[k])b.dataset.term=SASM_TERM[k];else b.title=n;   // (Q436) the navball's mark; the word on hover
@@ -219,18 +219,40 @@ function renderSAS(){const el=$('sas');el.innerHTML='';
     b.onclick=()=>{S.sas=true;S.sasMode=k;S.hold=null;renderSAS()};el.appendChild(b)}
   if(no.length)t.title=`${t.title}. Not yet: ${no.join(', ')}`}
 let dryKey='';   // (Q538) the event whose row is lit as spent (cockpit.js dryHint; declared here, renderStages runs first)
-function renderStages(){if(!S)return;const el=$('stages');let html='<h2 style="margin-top:0">Stages</h2>';
-  const ev=S.events;for(let i=ev.length-1;i>=S.evIdx;i--){const e=ev[i],parts=[];
-    if(e.decouple.length)parts.push(e.radial?'drop '+S.segs[e.decouple[0]].label.split(' (')[0]:'decouple');
-    if(e.ignite.length){const nm={};S.parts.filter(p=>p.on&&e.ignite.includes(p.seg)&&p.d.kind==='engine').forEach(p=>{const n=p.d.name.split(' ')[0];nm[n]=(nm[n]||0)+1});
-      parts.push('ignite '+Object.entries(nm).map(([n,c])=>c>1?`${n}×${c}`:n).join(' + '))}
-    if(e.chute)parts.push('chute');
-    for(const id of e.ag||[]){const g=(S.ag||[]).find(x=>x.id===id);if(g)parts.push(tipEsc(g.name))}   // action groups (Q329)
-    const dry=i===S.evIdx&&dryKey===`${i}`?spentStage(S):null;   // (Q538) a spent stage still attached: lit, and why
-    html+=`<div class="stg${i===S.evIdx?' cur':''}${dry?' dry':''}"><b>${i===S.evIdx?'▶ ':''}${i+1}</b> ${parts.join(' · ')}${dry?`<div class="dryc">empty: drop ${dry.many?'them':'it'} (Space)</div>`:''}</div>`}
-  if(S.evIdx>=ev.length)html+='<div class="dim">no stages left</div>';
-  const agg={};for(let k=0;k<S.segs.length;k++){const fm=S.parts.filter(p=>p.on&&p.seg===k).reduce((a,p)=>a+(p.cap.fuel||0),0);
-    if(fm>0){const L=S.segs[k].label,a=agg[L]=agg[L]||[0,0];a[0]+=segFuel(S,k);a[1]+=fm}}
-  for(const[L,[f,fm]]of Object.entries(agg))html+=`<div class="dim" style="margin-top:4px">${L} ${f.toFixed(2)} t<div class="bar"><i style="width:${100*f/fm}%"></i></div></div>`;
-  el.innerHTML=html}
+// (flow, Q477; mockups/kit/flight.html round 2, D53) Stages, bottom left: each stage its own box of glass, stacked as the
+// rocket is (the one flying at the bottom). Its number is the large figure. The stage flying (started by the last event):
+// its engines, thrust to weight, the fuel gauge (the tanks its engines draw on), Δv at this air's exhaust speed and the time
+// left at this throttle. A stage waiting: its events as tokens, then what it will give (Δv, burn time, TWR, in vacuum: they
+// burn high); the next carries the Space key. Further ones are dimmer, and past the next three only their tokens.
+function stageEvTok(e,s){const t=[];
+  if(e.decouple.length)t.push(['drop',e.radial?'drop '+s.segs[e.decouple[0]].label.split(' (')[0]:'decouple']);
+  if(e.ignite.length){const nm={};s.parts.filter(p=>p.on&&e.ignite.includes(p.seg)&&p.d.kind==='engine').forEach(p=>{const n=p.d.name.split(' ')[0];nm[n]=(nm[n]||0)+1});
+    if(Object.keys(nm).length)t.push(['ign','ignite '+Object.entries(nm).map(([n,c])=>c>1?`${n}×${c}`:n).join(' + ')])}
+  if(e.chute)t.push(['chute','chute']);
+  for(const id of e.ag||[]){const g=(s.ag||[]).find(x=>x.id===id);if(g)t.push(['ag',tipEsc(g.name)])}   // action groups (Q329)
+  return t}
+// a waiting stage's TWR in vacuum (the plan's is at sea level): scaled by its new engines' exhaust speeds there and here
+function twrVac(x,e,s){let a=0,v=0;for(const p of s.parts)if(p.on&&p.d.kind==='engine'&&e.ignite.includes(p.seg)){const m=engineMdot(p.d);a+=m*p.d.ispA;v+=m*p.d.ispV}return a>0?x.twr*v/a:x.twr}
+// stageBoxes is pure on S (and dryKey): the boxes bottom first, [{n, fly: {name, twr, fuel, dv, burn} | null (nothing lit),
+// cur}, {n, next, later, one, tok: [[kind, text]], dv, burn, twr, dry}]. Test flow-40
+function stageBoxes(s){const ev=s.events,b=s.body,live=s.alive,out=[];
+  const pr=live&&b.atm&&b.rho0?density(b,len(s.r)-b.R)/b.rho0:0,P=live?dvPlan(s,pr):[],V=live&&pr>0.01?dvPlan(s,0):P,step=(A,k)=>A.find(x=>x.ev===k);
+  // the stage flying: its engines lit, and the plan's step that starts now
+  const lit=live?s.parts.filter(p=>p.on&&p.d.kind==='engine'&&s.segs[p.seg].ignited&&groupFuel(s,s.grp[p.i])>1e-9):[],c=step(P,s.evIdx);
+  if(s.evIdx>0||lit.length){const nm={};for(const p of lit){const n=p.d.name.split(' ')[0];nm[n]=(nm[n]||0)+1}
+    const G=new Set(lit.map(p=>s.grp[p.i]));let f=0,fm=0;for(const p of s.parts)if(p.on&&p.cap.fuel&&G.has(s.grp[p.i])){f+=p.res.fuel||0;fm+=p.cap.fuel}
+    out.push({n:s.evIdx||1,cur:true,fly:lit.length&&c?{name:Object.entries(nm).map(([n,k])=>k>1?`${n}×${k}`:n).join(' + '),twr:c.twr,fuel:fm>0?f/fm:0,dv:c.dv,burn:c.burn}:null})}
+  for(let i=s.evIdx;i<ev.length;i++){const k=i-s.evIdx,x=ev[i].ignite.length?step(V,i+1):null,dry=k===0&&dryKey===`${i}`?spentStage(s):null;   // (Q538) a spent stage still attached: lit, and why
+    out.push({n:i+1,next:k===0,later:k>0,one:k>2,tok:stageEvTok(ev[i],s),dv:x?x.dv:null,burn:x?x.burn:null,twr:x?twrVac(x,ev[i],s):null,dry})}
+  return out}
+function renderStages(){if(!S)return;const el=$('stages'),lb=t=>`<span class="lb">${t}</span>`,u=t=>`<span class="u">${t}</span>`;
+  const box=stageBoxes(S).map(x=>{if(x.cur){const f=x.fly;return`<div class="glass stg cur"><span class="ix">${x.n}</span>`+(f
+      ?`<div class="ln"><span>${f.name}</span><span>${lb(term('twr','TWR'))} ${f.twr.toFixed(1)}</span></div><div class="ln"><div class="gz"><i style="width:${(100*f.fuel).toFixed(0)}%"></i></div><span>${(100*f.fuel).toFixed(0)}${u('%')}</span></div>`
+        +`<div class="ln"><span>${lb(term('dv','Δv'))} ${f.dv.toFixed(0)}${u('m/s')}</span><span>${S.throttle>0?`${fmtC(f.burn/S.throttle)} ${lb('left')}`:`${lb('burn')} ${fmtC(f.burn)}`}</span></div>`
+      :`<div class="ln">${lb(S.landed?'on the ground':'no engine lit')}</div>`)+'</div>'}
+    const toks=x.tok.map(([kind,t])=>`<span class="tok ${kind}">${t}</span>`).join('');
+    return`<div class="glass stg${x.later?' later':''}${x.one?' one':''}${x.dry?' dry':''}"><span class="ix">${x.n}</span><div class="ln"><span>${toks}</span>${x.next?'<span class="kbd">Space</span>':''}</div>`
+      +(x.dry?`<div class="ln dryc">empty: drop ${x.dry.many?'them':'it'} (Space)</div>`:x.one||x.dv==null?'':`<div class="ln"><span>${lb(term('dv','Δv'))} ${x.dv.toFixed(0)}${u('m/s')}</span><span>${lb('burn')} ${fmtC(x.burn)} ${lb(term('twr','TWR'))} ${x.twr.toFixed(1)}</span></div>`)+'</div>'});
+  if(!box.length)box.push(`<div class="glass none">${lb('no stages left')}</div>`);
+  const h=`<h2>Stages</h2>${box.reverse().join('')}`;if(el._h!==h){el._h=h;el.innerHTML=h}}
 
