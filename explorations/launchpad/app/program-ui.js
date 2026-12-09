@@ -454,15 +454,15 @@ document.addEventListener('click',e=>{if(!(e.target.dataset&&e.target.dataset.st
 // the Surface / Orbit keys), Mach in the air or the throttle out of it; the altitude (the radar's over the ground low and
 // falling), and under it the climb and Ap, or Ap and Pe once the orbit clears the air. Figures only: a caution is a lamp.
 let navW=0;   // the navball's blend from surface to orbit (render.js), so the speed shown is the frame the ball flies
-function fmtAlt(m){const a=Math.abs(m);return a<1e4?[m.toFixed(0),'m']:a<1e6?[(m/1e3).toFixed(a<1e5?1:0),'km']:a<1e9?[(m/1e6).toFixed(a<1e8?2:1),'Mm']:[(m/1e9).toFixed(2),'Gm']}
+function altFig(m){const a=Math.abs(m);return a<1e4?[m.toFixed(0),'m']:a<1e6?[(m/1e3).toFixed(a<1e5?1:0),'km']:a<1e9?[(m/1e6).toFixed(a<1e8?2:1),'Mm']:[(m/1e9).toFixed(2),'Gm']}
 function panelRead(b,h,el,vs,srf,radar){const set=(id,t)=>{const e=$(id);if(e&&e.textContent!==t)e.textContent=t},html=(id,t)=>{const e=$(id);if(e&&e._h!==t){e._h=t;e.innerHTML=t}};
   set('clock',`T+ ${fmtC(simT)}`);document.querySelector('#hud .tl').classList.toggle('plus',readPlus);$('bRead').classList.toggle('on',readPlus);
   const fr=S.navRef||(navW<0.5?'srf':'orb');set('spdV',(fr==='srf'?srf:len(S.v)).toFixed(0));
   for(const k of document.querySelectorAll('#navref [data-ref]'))k.classList.toggle('on',k.dataset.ref===fr);
   const air=!!b.atm&&h<b.atm&&!S.landed,row=(l,v,u)=>`<span class="lab">${l}</span><span class="glass r">${v}${u?`<span class="u">${u}</span>`:''}</span>`;
   html('spdRow',air?row('Mach',S.mach.toFixed(2)):row('Throttle',(S.throttle*100).toFixed(0),'%'));
-  const[av,au]=fmtAlt(radar?Math.max(0,groundGap(S)):h);set('altL',radar?'Radar':'Alt');set('altV',av);set('altU',au);
-  const ap=el.e<1?fmtAlt(el.ap-b.R):null,pe=el.pe>b.R?fmtAlt(el.pe-b.R):null,orbit=!S.landed&&el.e<1&&el.pe-b.R>(b.atm||0);
+  const[av,au]=altFig(radar?Math.max(0,groundGap(S)):h);set('altL',radar?'Radar':'Alt');set('altV',av);set('altU',au);
+  const ap=el.e<1?altFig(el.ap-b.R):null,pe=el.pe>b.R?altFig(el.pe-b.R):null,orbit=!S.landed&&el.e<1&&el.pe-b.R>(b.atm||0);
   html('altRows',S.landed?'':orbit?row(term('ap','Ap'),...ap)+row(term('pe','Pe'),...pe)
     :row('Climb',`${vs>=0?'+':'−'}${Math.abs(vs).toFixed(0)}`,'m/s')+(ap?row(term('ap','Ap'),...ap):row(term('ap','Ap'),'escape')))}
 $('navref').onclick=e=>{const k=e.target.dataset&&e.target.dataset.ref;if(!k||!S)return;e.target.blur();navRefSet(S.navRef===k?null:k);updateHUD()};   // the held one again: auto

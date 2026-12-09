@@ -1710,6 +1710,7 @@
   const glyphs = /\.g-tri\{[^}]*clip-path:polygon\(50% 0,100% 100%,0 100%\)/.test(H) && /\.g-pr\{[^}]*clip-path:polygon\(0 0,100% 50%,0 100%\)/.test(H);
   check('flow-65: IBM Plex Sans and B612 are bundled (woff2 with their OFL licences), each has an @font-face, --f-paper and --f-panel name them, ▲ and ▸ are drawn (Q652)',
     woff2 && lic && faces && vars && glyphs, `woff2 ${woff2} (${files.map(b => b ? (b.length / 1024).toFixed(0) + ' KB' : 'missing').join(', ')}) · licences ${lic} · @font-face ${faces} · vars ${vars} · glyphs ${glyphs}`);
+}
 
 // flow-66. The phase card (flow, QUEUE Q477; ELEMENTS.md § 6.1, mockups/kit/flight.html round 2): bottom right, what the
 // phase needs, each row one line (label, gauge, figure); a row for each lit lamp, of the lamp's name, with the fix under it;

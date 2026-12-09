@@ -65,7 +65,7 @@ export function boot(opt = {}) {
   function mkEl(id, tag = 'DIV') {
     const cl = new Set(id && cls0[id] || []), hs = {}; let inner = '';
     const e = {
-      id: id || '', tagName: tag, style: {}, dataset: {}, children: [], childNodes: [], parentNode: null, _h: hs, disabled: false, value: '', checked: false, title: '', open: false,
+      id: id || '', tagName: tag, style: { setProperty(k, v) { this[k] = String(v); }, removeProperty(k) { delete this[k]; } }, dataset: {}, children: [], childNodes: [], parentNode: null, _h: hs, disabled: false, value: '', checked: false, title: '', open: false,
       width: 1280, height: 720, clientWidth: 1280, clientHeight: 720, offsetWidth: 100, offsetHeight: 20, offsetParent: null, scrollTop: 0, scrollHeight: 0,
       classList: { add: (...a) => a.forEach(x => cl.add(x)), remove: (...a) => a.forEach(x => cl.delete(x)), contains: x => cl.has(x), toggle: (x, f) => { const on = f === undefined ? !cl.has(x) : !!f; on ? cl.add(x) : cl.delete(x); return on; } },
       get className() { return [...cl].join(' '); }, set className(v) { cl.clear(); String(v).split(/\s+/).filter(Boolean).forEach(x => cl.add(x)); },

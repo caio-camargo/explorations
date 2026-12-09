@@ -15,8 +15,9 @@ function ascentNow(){if(!S||!S.alive||S.landed)return false;const b=S.body,h=len
   return inAir()&&((S.qdyn||0)>1000||h<20000)||!b.atm&&h<20000||!!S.hot&&S.hot.T>S.hot.d.Tmax*.3}
 let ascentT=-1e9;function ascentOn(){const now=performance.now();if(ascentNow())ascentT=now;return now-ascentT<3000}
 // the gauges' slot (#gslot, read by gl.js's gaugeRect): shown in flight while the Ascent condition holds and the gauges are on
-// (Q477) behind Readout +, under its lines in the clock's bezel
-function gaugeSlot(){const g=$('gslot');if(!g)return;const on=GAUGES&&readPlus&&mode==='flight'&&view!=='map'&&!!S&&ascentOn();if(g.classList.contains('hidden')===on)g.classList.toggle('hidden',!on)}
+// (Q477) behind Readout +, just under the clock's bezel (outside it: the gauges are drawn on the overlay canvas, under the HUD)
+function gaugeSlot(){const g=$('gslot');if(!g)return;const on=GAUGES&&readPlus&&mode==='flight'&&view!=='map'&&!!S&&ascentOn();if(g.classList.contains('hidden')===on)g.classList.toggle('hidden',!on);
+  if(on){const t=document.querySelector('#hud .tl'),y=t?Math.round(t.getBoundingClientRect().bottom+6)+'px':'';if(g.style.top!==y)g.style.top=y}}
 // (flow, Q477; ELEMENTS.md § 6.1) Readout +: the lines cut from the standing panel (the flight's situation and the link, Ap and
 // Pe with their times, Δv in all and TWR, the air's line, and the gauges in the climb), under the clock. Remembered per browser
 let readPlus=(()=>{try{return localStorage.getItem('launchpad-readout-plus')==='1'}catch(e){return false}})();

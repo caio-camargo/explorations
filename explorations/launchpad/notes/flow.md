@@ -2452,7 +2452,7 @@ lit VT323 figures on glass for the data. The tokens and every rule are one block
   Mission, Target, Approach.
 - **Readout +** (app/hud.js `readPlus`, remembered per browser): the old core (`#info`: the situation and link, Ap and Pe
   with their times, Δv in all and TWR, and in the air M, AoA and q) and **the gauges** (aerofx's tape, air, q dial, heat:
-  `#gslot`), in the Clock's bezel. The setting *flight gauges* now means "under Readout +".
+  `#gslot`, drawn on the overlay canvas, so just under the bezel: Stages can cover its foot), in and under the Clock's bezel. The setting *flight gauges* now means "under Readout +".
 - **A narrow window** (`panelLayout`, app/state.js): under 1240 px the readout columns narrow (150 → 128 px); where
   Stages or the phase card would still meet the main bezel (under about 1195 px), it stands on the main bezel's level.
 - **The Rollout** (app/rollout.js, `#roll`): the same panel. Each check carries its **station** (Budget, Parts, Site,
