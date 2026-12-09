@@ -9148,3 +9148,32 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs`, `ELEMENTS.md`,
   `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next.** Caio's pick on the stamps; the orchestrator ranks the lines under QUEUE *Proposed*.
+
+## 2026-12-09 — flow session 2 (Opus 5.5): v1.402, Q549 "This flight is for"
+
+- **Q549 ✓ v1.402** (notes/flow.md; closes Q513 with v1.304 and v1.307):
+  - A block atop the Assembly's right column lists each accepted contract and the next mission. Each row shows a tick,
+    the pay, what the design must carry (✓/✗) and what the flight must do.
+  - The ticks are saved in `stack.aim.jobs`. With nothing saved, the jobs whose needs the design carries are ticked.
+    The ticks set the Δv goal, the power and lifetime orbit, and the Rollout's checks: a missing need, and a second
+    orbit that clashes with the first.
+  - `procKey`, `designKey`, `designName` and the tape's key all skip the aim.
+  - Test `flow-67`. Stills: `output/launchpad/flow/Q549/`.
+- **One change from the plan's default:** the next mission is ticked only when the design carries its needs, like
+  the contracts. No Δv number moves.
+- **Checked:** CI green on `aaed8199`. Locally, smoke failed only vehicle-53's timing check (the shared machine), which
+  passed on CI.
+- **Merge notes:**
+  - Q477 took flow-66, so the test is flow-67.
+  - Quick wins took v1.401, so this is v1.402.
+  - The merge left flow-66 without its closing brace; restored.
+  - `main` moved five times while CI ran (the design desk's docs). The main clone has another session's uncommitted
+    `QUEUE.md`, so `main` was fast-forwarded with `git push origin q549:main` (still a fast-forward) instead of
+    merging in that clone. **That clone's local `main` is behind: `git pull` there once that edit is committed.**
+- **Files:** launchpad `sim/next.js`, `sim/vessel.js`, `sim/logbook.js`, `sim/core.js`, `app/editor.js`,
+  `app/program-ui.js`, `builder.js`, `index.html`, `tests/flow.mjs`, `notes/flow.md`, `NOTES.md`, `QUEUE.md`; root
+  `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next:**
+  - The Mission card should read the ticks (`S.rec.aim` at launch, "also done" for unticked jobs).
+  - The guess (slice 4).
+  - When Q237's Checks tab is built, `aimHTML` becomes its first line.
