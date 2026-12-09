@@ -1,5 +1,5 @@
 # Launchpad — mock-ups
-**Version**: 0.1.52 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
+**Version**: 0.1.53 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
 
@@ -34,7 +34,7 @@ weighed (the first of each is the desk's pick), three careers, two designs, and 
 headless and rewrites it; run it again after parts or the pane's numbers change. Stills `assembly-*.png`
 (`assembly-tabs.png` the pick; `-nogo` the Satellite in trouble; `-squint`, `-grey`; `assembly-folds.png`,
 `assembly-marks.png`, `assembly-pictures.png`, `assembly-sheet-long.png` compare the options).
-**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are capitals over a rule; the page's other defaults stand. `kit/index.html` follows: its Form heading is the rule, and its role sheet has the fold and the new mark (stills `form-rule.png`, `form-rule-sheet.png`; `form-plex.png` is the bar, before).
+**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are capitals over a rule; the page's other defaults stand. **Round 2 (2026-12-09):** four harder presets in the bar (*Design*), *Deutan* and *Protan* checks, and three options for the Checks tab: *Shut row* (first caution + count), *Open row* (others quiet), *Stamp* (glyph + word). Stills now 1258 × 810: `assembly-tabs-worst*.png` (the Sounding, 9 cautions), `assembly-tabs-notopen*.png`, `assembly-tabs-stages*.png` (six steps, boosters, an action group), `assembly-stamps.png`, `assembly-tabs-nogo-deutan.png`, `assembly-1024.png`, `assembly-1920.png`; round 1's in `archive/2026-12-09-assembly-round1/`. _Open: the glyph on the stamps (my pick: yes)._ `kit/index.html` follows: its Form heading is the rule, and its role sheet has the fold and the new mark (stills `form-rule.png`, `form-rule-sheet.png`; `form-plex.png` is the bar, before).
 
 **`kit/flight.html`** (2026-11-19, for Q477; ELEMENTS.md § 6.1): the flight HUD as the instrument panel on the same
 roles, over the game's own climb and orbit. Bar: *State* (Climb all quiet, Caution, Warning, Orbit burn), *Phosphor*

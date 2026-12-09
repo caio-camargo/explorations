@@ -1,5 +1,5 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.23 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
+**Version**: 0.1.24 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -676,11 +676,42 @@ bound the study line states (D23). The aim line shows what `orbitNeed` picked; c
 
 **Pick (D60, Caio 2026-12-09): the pane is the tabs** ("1 ok"). **Pick (D61, Caio 2026-12-09: "defaults ok"):** every category starts shut, with its new parts showing until seen; a group heading is capitals over a rule, not a filled bar (this changes § 5's Form heading); and what this section decided for him to overrule stands. Nothing is open.
 
-**Not checked.** Any of it in play. A window other than 1258 × 702. A rocket with boosters or five stages in the
-Stages table; many action groups; the payload bench's pane. NEW on missions and contracts (#173 names them; only
-parts are mocked). A part's outline from its mesh. The toolbar over a tall rocket. A colour-blind simulation. The
-eras. The Assembly as real documents (D54 asked for a second look at its dress: not done, pending the office's
-graphics in § 6.3).
+**Round 2 (2026-12-09): the tabs on harder designs.** Four more presets on the table (*Design* in the bar): the
+*Sounding* (one stage, the most warnings: 9), the *TV Satellite* (four stages, an action group), *Crossfeed* (boosters
+in two pairs), the *Crewed Lunar* (37 parts, six staging steps); each in the three careers, so the late ones carry
+parts that are not open. Also 1024 × 576, 1366 × 660, 1600 × 900 and 1920 × 1080 of game, and red-green colour
+blindness simulated (*Deutan*, *Protan*; Machado et al. 2009). The stills are now 1258 × 810 (a third bar row); round
+1's are in `output/launchpad/mockups/kit/archive/2026-12-09-assembly-round1/`.
+
+1. **Shut, the Checks did not fit a design in trouble** (the Sounding 640 px in 534; the Crewed Lunar with seven parts
+   not open, 653). Three rules make all 18 cases (six designs, three careers) fit: a shut row shows every red but only
+   its first amber and "and 6 more to watch" (*Shut row*); parts not open are one line a mission, and one line in
+   all on a shut row ("7 parts are not open yet: they open with 3 missions"); with a row open, the others are their
+   verdict line and a mark (*Open row*).
+2. **An open row fits in 61 of 72 cases** (six designs, two careers, six rows). Over: *Flies straight* by 15 to 27 px
+   on three designs and by about 200 on the Sounding (seven cautions and three tables); *Budget and time* on two
+   designs with parts not open (24 and 77 px). It scrolls there.
+3. **The Stages table holds four stages and six steps with room left** (the Crewed Lunar ends at 440 px of 534). A
+   stage's figures start at an ignition **or at a booster drop**: round 1 hung them on ignitions only and lost two of
+   Crossfeed's four stages. A build needs `stageStats` and `assemble` to say which step starts which stage; here it
+   is matched by order. The TWR column is at sea level, so a vacuum stage reads 0.10: a column to rename or drop.
+4. **Red-green blind, the three stamps are one olive** (`assembly-stamps.png`); in grey they were already one grey.
+   A stamp other than GO now carries the caution's own glyph (▲ PROBABLY, ■ NO-GO; *Stamp* in the bar), so a verdict
+   and a caution of the same weight share a sign. The cautions already had it.
+5. **A rocket that no mission asks to reach orbit has no honest verdict on its Δv.** The Sounding has 1771 of 4650
+   m/s and today's pane greys the line; round 1 stamped it PROBABLY. Now a quiet NOT ASKED, "For: no aim set", and
+   the overall stamp ignores it. The real answer is the aim (Q345).
+6. **Window sizes.** The panes are fixed widths (324 and 356 px), so the view between them is 320 px wide at 1024
+   and the tool strip wraps to three rows; the Checks shut fit 408 px only for a quiet design (the Crewed Lunar with
+   parts not open: 550). At 1600 and 1920 everything measured fits. Whether the game runs at 1024 at all: not looked
+   up.
+
+**Open, for Caio (round 2):** the glyph on the stamps; the three rules of item 1.
+
+**Not checked.** Any of it in play. A rocket with five stages or many action groups (no preset has them); the payload
+bench's pane. NEW on missions and contracts (#173 names them; only parts are mocked). A part's outline from its mesh.
+The toolbar over a tall rocket. Blue-yellow colour blindness. The eras. The Assembly as real documents (D54 asked for
+a second look at its dress: not done, pending the office's graphics in § 6.3).
 
 ## 7. If this is adopted: the order
 
@@ -789,6 +820,7 @@ Jakobson on markedness; Bertin, *Semiology of Graphics*; Norman, *The Design of 
 applied to type). Looked for and not found: Apollo's own panel-lettering rules (NASA TN D-7919 returned a 404).
 
 - 0.1.0 (2026-11-18): first draft, with `mockups/kit/`.
+- 0.1.24 (2026-12-09): § 6.4 round 2: the Assembly's tabs on harder designs, window sizes, colour blindness.
 - 0.1.22 (2026-12-09): D61 folded in: two roles (fold, new mark) in § 3 and § 4; the Form heading is capitals over a rule (§ 5); § 8.
 - 0.1.19 (2026-12-09): D61, the parts list starts shut with new rows showing; headings are capitals over a rule.
 - 0.1.17 (2026-12-09): D60, the Assembly's right pane is the tabs.
