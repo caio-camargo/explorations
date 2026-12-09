@@ -691,7 +691,7 @@ blindness simulated (*Deutan*, *Protan*; Machado et al. 2009). The stills are no
 2. **An open row fits in 61 of 72 cases** (six designs, two careers, six rows). Over: *Flies straight* by 15 to 27 px
    on three designs and by about 200 on the Sounding (seven cautions and three tables); *Budget and time* on two
    designs with parts not open (24 and 77 px). It scrolls there.
-3. **The Stages table holds four stages and six steps with room left** (the Crewed Lunar ends at 440 px of 534). A
+3. **The Stages table holds four stages and six steps with room left** (`assembly-tabs-stages.png`). A
    stage's figures start at an ignition **or at a booster drop**: round 1 hung them on ignitions only and lost two of
    Crossfeed's four stages. A build needs `stageStats` and `assemble` to say which step starts which stage; here it
    is matched by order. The TWR column is at sea level, so a vacuum stage reads 0.10: a column to rename or drop.
