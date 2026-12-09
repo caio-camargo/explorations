@@ -1,5 +1,5 @@
 # Launchpad — mock-ups
-**Version**: 0.1.45 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
+**Version**: 0.1.46 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
 
@@ -34,7 +34,7 @@ weighed (the first of each is the desk's pick), three careers, two designs, and 
 headless and rewrites it; run it again after parts or the pane's numbers change. Stills `assembly-*.png`
 (`assembly-tabs.png` the pick; `-nogo` the Satellite in trouble; `-squint`, `-grey`; `assembly-folds.png`,
 `assembly-marks.png`, `assembly-pictures.png`, `assembly-sheet-long.png` compare the options).
-**Pick:** _(Caio: tabs or sheet first; which categories start open; headings as a rule or a bar)_
+**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. _Open: which categories start open (my pick: none, new rows showing); headings as a rule or a bar (my pick: the rule)._
 
 **`kit/flight.html`** (2026-11-19, for Q477; ELEMENTS.md § 6.1): the flight HUD as the instrument panel on the same
 roles, over the game's own climb and orbit. Bar: *State* (Climb all quiet, Caution, Warning, Orbit burn), *Phosphor*
