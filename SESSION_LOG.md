@@ -8921,3 +8921,23 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next.** Caio: TESTING 437. Two lines under QUEUE *Proposed*: the land between the fields (Q448), and the pad's
   painted village beside the town.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): the Program as documents, round 1 (ELEMENTS.md 0.1.12)
+
+- **Asked:** Caio's pick of the Debrief's commands, then the Program as documents on real numbers. He answered "go"
+  to a round whose picks were folders and the Missions tab first.
+- **Done:** `mockups/kit/office.html` opens on the Program as documents (`?view=docs`): a printed table of flights
+  behind six index dividers, offers as letters in a tray, a desk calendar, a balance slip, a diary sheet, a memo, three
+  folders out. Content from `starts/station.js` at v1.396, read with `apphost.mjs`. The turned-down views stay as
+  *Before*. ELEMENTS.md § 6.3 has the mapping and the costs.
+- **Decided here, for Caio to overrule:** folders are the working choice (not written to DECISIONS.md: he did not
+  say the word); done missions share one line per chapter; ticking a box acts inside a document, a folder leaves.
+- **Checked:** `CHECK()` at 1258 x 644 (14 px spare on the sheet); the plain, grey and squint stills looked at.
+- **Not checked:** the other five tabs; a day-1 program; the even-type still by eye; stills were software-rendered.
+  `node check_docs.mjs` fails on 9 "after" lines in QUEUE.md, none from this session.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only (the brief kept this
+  session to three files).
+- **Waiting on Caio:** folders in his words; does the table read at this size; the next tab (the desk's pick:
+  Contracts).
+- Files: launchpad `mockups/kit/office.html`, `mockups/kit/debrief-ab.html` (a link), `ELEMENTS.md`; root
+  `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `debrief-docs.png`.

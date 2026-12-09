@@ -1,7 +1,7 @@
 # Elements — the grammar of text on a screen
-**Version**: 0.1.11 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-11-25
+**Version**: 0.1.12 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
-follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief: § 6.3.
+follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, and the Program is mocked as documents (round 1, 2026-12-09): § 6.3.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
 but not definitively... first doing some research on design principles and semiotics of text elements, like what
 should be similar and what different, how to establish similarity and difference and hierarchy." This is the layer
@@ -344,8 +344,50 @@ the lightest thing on the desk, and they are the only things that act. Two heavi
 Both name the place as well as the act, which the slip did not. Not checked: neither in grey or squint by eye;
 more than three commands; the Program, where commands are many and sit inside documents.
 
-**Open:** folders or call box; what else would make them real for Caio; the Program as documents (the harder screen: six tabs, long
-lists), not yet tried.
+**The commands, taken as folders (2026-12-09).** Asked again for slip, folders or call box with folders as the
+desk's pick, Caio answered "go" to the round. That is read as folders, not as his words for them: the Program below
+is built on folders, and the pick stays open in § 8 until he says it.
+
+**The Program as documents, round 1 (2026-12-09).** `mockups/kit/office.html` opens on it (`?view=docs`; the
+Form-dress Program and Debrief stay in the file as *Before*). Content is the game's own at v1.396, the "First station
+up" start (`starts/station.js`: Year 2, day 72, funds 511M, 11 flights), read from the page run headless
+(`apphost.mjs`), so the lists are a mid-game's: 20 missions in six chapters, 5 offers, a contract in hand. Stills
+`output/launchpad/mockups/kit/program-docs.png`, `-even`, `-grey`, `-squint`.
+
+| Today's Program | As a document |
+|---|---|
+| Six tabs | Index dividers behind the open sheet, the label typed on each tab; the open one is the sheet's own stock |
+| The Missions tab | *Program of flights*, a printed table (form PD-2): No., mission and object, pays, status. A chapter is a tinted band with its question and its count |
+| A mission done | Not a row: a chapter's flown missions share one line with a pencil tick. A chapter all flown is one line |
+| A mission open | A numbered row: its name, its brief and what it opens typed under it, the pay in its column, OPEN or its progress ("33% covered") in the last |
+| A mission not open | A grey row with what it waits for on the same line |
+| The chapter's finish (◆) | A printed diamond after the name, explained in the form's foot |
+| The in-tray's offers | Letters in a wooden tray, each on its sender's stock, heads showing (sender, name, pay, days); the top one is open with its brief and its reply boxes (Take, Pass) |
+| The date and funds | A desk calendar (Year 2, 72) and a balance slip on ledger paper |
+| Coming up | A diary sheet, days in the margin, a Wait box on each line |
+| The NEXT line | A canary memo with the one thing to do and where it is (*See Contracts*) |
+| Design table, mission control, logbook | Three folders in the Debrief's place (bottom left), the design table's in the power's colour |
+| The agency's name and kind | A brass nameplate, and the form's heading |
+
+- **Two weights of command.** A folder leaves the screen. A box to tick on a document (Take, Pass, Wait) or an
+  underlined printed line (*See Contracts*) acts inside it. This is the desk's reading of Caio's remark on the slip
+  ("weight for options to leave the current screen").
+- **The long list fits because done work collapses.** 20 missions take 17 rows; the sheet has 14 px to spare at
+  1258 x 644 (`CHECK()`). One more open mission with a three-line brief would not fit: the next answer is a second
+  sheet or the brief on hover, not smaller type.
+- **The costs, seen on the stills.** The briefs are typed at 11 px, the smallest running text in the office. In
+  squint the three open missions do not stand out from the rest of the table (ink weight alone carries it); the
+  folders, the calendar and the top letter do. In grey the usual folder is still the darkest thing on the desk.
+- **Left out, each a call for Caio:** each chapter's "Finish: … → what it grants" line (only the diamond is kept);
+  the rover yard and the last debrief (the desk has five ways out, three are drawn); the standing with each kind of
+  client; the inbox's decisions with a deadline and the news (this save has none).
+- **Not checked:** the other five tabs (Contracts holds a contract with a Withdraw and the same five offers; Fleet
+  and World are the long ones); a letter other than the top one opened; a day-1 program, where the table is short
+  and the desk half empty; the eras; a window other than 1258 x 644; the stills were software-rendered; the
+  nameplate, calendar and tray are new hardware nobody has asked for.
+
+**Open:** folders, said by Caio; whether the Program's table reads well enough at this size; the next tab to draw
+(the desk's pick: Contracts, where commands sit inside documents); what else would make the documents real.
 
 ## 7. If this is adopted: the order
 
@@ -398,6 +440,9 @@ Before D52 my pick was Barlow (regular and semibold, in the normal and condensed
 Plex if the missing arrow or the thinner small labels bother Caio on the stills (`form-barlow.png`, `form-plex.png`).
 
 ## 8. Decided, and open
+
+**Open (2026-12-09): the Debrief's commands.** Folders are the working choice (§ 6.3: Caio said "go" to a round that
+recommended them, not "folders"); the Program is mocked on them. A line in DECISIONS.md waits for his word.
 
 **D55 (Caio, 2026-11-25):** on the flight HUD's round 2, the recommendations: amber phosphor, pointer gauges, legend
 keys, and the gauge as a role (§ 3). Q477 builds it.
