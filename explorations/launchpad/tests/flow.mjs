@@ -1739,6 +1739,8 @@
   const lay = page.includes("if(r.left<m.right+2&&r.right>m.left-2)e.style.bottom=Math.round(innerHeight-m.top+8)+'px'") && page.includes('panelLayout();cardsLayout();');
   check('flow-66: the phase card: the climb (q, the structure against its tick), a lamp\'s row with its fix, a burn to a node (Δv to go, ignition, burn time), a quiet lamp\'s row alone, none when dark; the bottom bezels kept apart',
     cOK && hOK && bOK && lOK && dark === null && lay, `climb ${txt(climb)} · hot ${txt(hot)} · burn ${txt(burn)} · link ${txt(link)} · dark ${txt(dark)} · layout ${lay}`);
+}
+
 // flow-67. "This flight is for" (flow, QUEUE Q549; notes/flow.md § "Plan: the aim and the mission card", slice 3): the
 // Assembly lists each accepted contract and the next mission (aimOf); with nothing saved, what the design carries the
 // needs of is ticked. Ticks go to stack.aim.jobs; the Δv goal (orbitNeed, launchWarnings, so the Rollout) reads what is
