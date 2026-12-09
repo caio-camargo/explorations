@@ -8921,3 +8921,79 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next.** Caio: TESTING 437. Two lines under QUEUE *Proposed*: the land between the fields (Q448), and the pad's
   painted village beside the town.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): the Program as documents, round 1 (ELEMENTS.md 0.1.12)
+
+- **Asked:** Caio's pick of the Debrief's commands, then the Program as documents on real numbers. He answered "go"
+  to a round whose picks were folders and the Missions tab first.
+- **Done:** `mockups/kit/office.html` opens on the Program as documents (`?view=docs`): a printed table of flights
+  behind six index dividers, offers as letters in a tray, a desk calendar, a balance slip, a diary sheet, a memo, three
+  folders out. Content from `starts/station.js` at v1.396, read with `apphost.mjs`. The turned-down views stay as
+  *Before*. ELEMENTS.md § 6.3 has the mapping and the costs.
+- **Decided here, for Caio to overrule:** folders are the working choice (not written to DECISIONS.md: he did not
+  say the word); done missions share one line per chapter; ticking a box acts inside a document, a folder leaves.
+- **Checked:** `CHECK()` at 1258 x 644 (14 px spare on the sheet); the plain, grey and squint stills looked at.
+- **Not checked:** the other five tabs; a day-1 program; the even-type still by eye; stills were software-rendered.
+  `node check_docs.mjs` fails on 9 "after" lines in QUEUE.md, none from this session.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only (the brief kept this
+  session to three files).
+- **Waiting on Caio:** folders in his words; does the table read at this size; the next tab (the desk's pick:
+  Contracts).
+- Files: launchpad `mockups/kit/office.html`, `mockups/kit/debrief-ab.html` (a link), `ELEMENTS.md`; root
+  `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `debrief-docs.png`.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): D56, folders; the Program's Contracts tab as documents (ELEMENTS.md 0.1.13)
+
+- **Asked:** Caio, on round 1: "defaults ok, contracts next ok".
+- **Done:** D56 in DECISIONS.md (a command that leaves the screen is a folder). In `mockups/kit/office.html`: what
+  a mission opens moved to hover and the briefs set at 12 px; the Contracts tab as a register with the contract in
+  hand clipped into its slot, Withdraw as a box on the contract, the clients' standing, the race. The tabs switch
+  (`?tab=contracts`). ELEMENTS.md § 6.3 has it.
+- **Checked:** `CHECK()` at 1258 x 644 on both tabs (41 and 57 px spare); the Contracts still, its squint, and the
+  Missions even-type still looked at.
+- **Not checked:** two contracts in hand (would not fit as drawn); the hover text by eye; the other four tabs; a
+  day-1 program. `node check_docs.mjs` still fails on QUEUE.md's 9 "after" lines, not this session's.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
+- **Waiting on Caio:** the next tab (the desk's pick: Fleet); a second contract: smaller or a second sheet.
+- Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `DECISIONS.md`; root `ACTIVE_WORK.md`,
+  `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-docs*.png`, `program-contracts*.png`.
+
+## 2026-12-09 — design desk, the Assembly (Fable 5.2, worktree launchpad-d22): launchpad D22, the Assembly mocked on ELEMENTS.md's roles
+**User**: Caio Camargo · **Source**: Claude Code · **Status**: Complete
+
+- **Asked** (Caio's brief): claim design desk D22; mock the Assembly in the Form dress on today's real parts and
+  numbers: the right pane for legibility (PLAYTEST #172), folds by category (#174), NEW until seen (#173), a picture
+  on every part row (D50); a bar for the options, squint and grey checks; ELEMENTS.md § 6.4; build rows proposed.
+- **Done.** `explorations/launchpad/mockups/kit/assembly.html` and `assembly-data.mjs`, which boots the game
+  headless and writes the page's data (81 parts, three careers, two designs, v1.396). ELEMENTS.md § 6.4 (0.1.14):
+  what was measured and found. Stills in `output/launchpad/mockups/kit/assembly-*.png` (24).
+- **Found** (§ 6.4): a typeset sheet is still three to four screens (1659 to 2140 px in 570), DECISIONS D22's tabs
+  fit; "open the categories the design uses" opens 39 of 41 rows, new rows under shut categories is 18; the Form's
+  navy bars and filled tags compete with the launch button when blurred; an outline cannot tell flat parts apart
+  (26 of 81 read, 30 need a mark, 25 need their mesh).
+- **Decided here, for Caio to overrule:** NEW in outline; seen is a second's hover or a pick-up; pictures stepped, in
+  line art; a fold is a line; one number format; the verdict words are my reading of today's colours.
+- **Open, Caio's:** tabs or sheet; which categories start open; headings as a rule or a bar.
+- **Not checked.** Anything in play; another window size; boosters or five stages; the payload bench; NEW on missions
+  and contracts; a colour-blind simulation; the Assembly as real documents (D54).
+- **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
+  `mockups/README.md`, `QUEUE.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
+- **Next.** Caio's three picks; then the orchestrator ranks the seven lines under QUEUE *Proposed*.
+
+## 2026-12-09 — design desk (Fable 5.2, main clone): the Program's Fleet tab as documents; two contracts in hand (ELEMENTS.md 0.1.15)
+
+- **Asked:** Caio, on round 2's questions (Fleet next; two contracts smaller; a flag in the race): "defaults ok".
+- **Done** (`mockups/kit/office.html`, ELEMENTS.md § 6.3 round 3): the Fleet tab as a register of spacecraft (a
+  boxed record per craft, an amber signal tab for a caution, the sites' price list tucked under); the two-contract
+  state (`?hand=2`, numbers from taking the offer headless); Asaro's flag in the race.
+- **Checked:** `CHECK()` at 1258 x 644 on every state (34 px spare on Fleet, 136 on two contracts); the Fleet
+  still, its squint and the two-contract still looked at.
+- **Not checked:** five craft or more (will not fit as drawn); the price list unfolded; the grey and even-type
+  Fleet stills by eye; hover texts; the other three tabs.
+- **A mistake:** commit 8ed7f6d5 says "ELEMENTS.md 0.1.14" and holds only `office.html`: the doc edit had failed
+  (the Assembly session had taken 0.1.14 meanwhile) and the commit ran anyway. The docs are in the commit after it,
+  as 0.1.15.
+- **Not done:** `mockups/README.md` still describes `office.html` as the Form dress only.
+- **Waiting on Caio:** Fly as a box on the record or a folder (D56's wording); a long fleet; the next tab (World).
+- Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`. Stills:
+  `output/launchpad/mockups/kit/program-fleet*.png`, `program-contracts-2.png`.

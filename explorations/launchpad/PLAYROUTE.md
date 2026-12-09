@@ -1,5 +1,5 @@
 # Launchpad — the presets-only playtest route
-**Version**: 0.2.6 · **Author**: Caio Camargo + Claude (QA session) · **Created**: 2026-10-08 · **Updated**: 2026-11-12 · **Status**: draft, ready to play
+**Version**: 0.2.7 · **Author**: Caio Camargo + Claude (QA session) · **Created**: 2026-10-08 · **Updated**: 2026-11-12 · **Status**: draft, ready to play
 **Purpose**: An order to play [`TESTING.md`](TESTING.md) in using **only the presets** (fourteen since the Beeper, Passenger Orbiter and Docking were added), so Caio can play before
 the construction screen is easy for a newcomer (QUEUE Q54; it covers W8, the human playtest for M1). Each step names its
 TESTING rows. The rows hold the full "looks right if" text. This file is only the order and the setup.
@@ -22,7 +22,7 @@ flags**, unless the row says otherwise. Tell any session the number and your ans
 
 | # | Try this | The question it answers | Waits on it |
 |---|---|---|---|
-| 1 | Lose a rocket on a real flight, then press **Revert**. Next flight, fly the same design in the **simulator** first | Would you miss Revert on Normal if only the simulator were left? | D35 (revert stays until you say). **Caio 2026-11-18:** keep it while he playtests; he'll decide the gameplay question later |
+| 1 | Lose a rocket on a real flight, then press **Revert**. Next flight, fly the same design in the **simulator** first | Would you miss Revert on Normal if only the simulator were left? | D35 (revert stays until you say). **Caio 2026-11-18:** keep it while he playtests; he'll decide the gameplay question later. **Closed 2026-12-09 (D58): Revert stays for good** |
 | 2 | Order a second rocket while one is being stacked | Does waiting for the hall annoy you enough to pay for a second bay, or do you like going back to the build screen between flights? | W54: economy measures the hall first; your answer still weighs |
 | 3 | Play to the first orbit and watch the news | Did a rival take a first before you? Did it feel like a race or like a loss you could not avoid? (The robot lost the first race in all 54 careers.) | REVIEW § 8 row 15, rivals |
 | 4 | Finish any mission | Do you know at once that it is done, what it opened, and what to fly next? | Q569, Q570 (built); Q571, Q572. **Caio 2026-11-18:** the Mission complete line and the cards are good, "a big improvement"; wants to page back through the cards (#171) and new things marked afterwards (#173) |
