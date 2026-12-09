@@ -2394,3 +2394,24 @@ Caio, docking (2026-11-18): RCS is "definitely not intuitive"; he didn't find th
 - **A note for the machine:** `python -m http.server` dropped scripts here on two of four loads (the page came up with
   `RS_MAX`/`$` undefined); a small Node static server loaded it every time.
 
+
+## v1.397 — the two sans, bundled (2026-12-09, flow (Opus 5.5), QUEUE Q652; D52; ELEMENTS.md § 7.1)
+
+Before Q477: the panel's engraved labels are B612.
+
+- **Files** (`fonts/`, OFL, licences beside them): `ibm-plex-sans-var.woff2` (143 KB; weight 100–700, width 75–100 %:
+  the file narrows further than § 7.1 said, 85 % is still the design's narrowest), `b612-regular.woff2` (33 KB),
+  `b612-bold.woff2` (23 KB). Made from the TTFs in `mockups/kit/faces/` with fontTools' `pyftsubset` (scratch venv,
+  nothing installed in the repo), **subset** to Latin and Latin Extended, combining marks, Greek, general punctuation,
+  super/subscripts, currency, letterlike symbols, arrows, maths operators and geometric shapes, all layout features
+  kept (`tnum` etc.). A character outside that falls back per glyph to the next face in the stack.
+- **CSS** (`index.html`, beside VT323's `@font-face`): one `@font-face` per file; `--f-paper` (Plex, then system-ui)
+  and `--f-panel` (B612, then Plex) on `:root` to use them by.
+- **The two glyphs neither face has** (▲: neither; ▸: B612 lacks it, Plex too in fact; ✓ is also missing from both):
+  `<i class="g-tri"></i>` and `<i class="g-pr"></i>`, a `clip-path` polygon in `currentColor`, sized in `em`.
+- **Nothing restyled**: no element uses the faces yet; Q477 is the first.
+- **Tests:** flow-65 (new): the three woff2 files (magic `wOF2`, sizes), the licences, the `@font-face` lines, the
+  variables, the drawn glyphs.
+- **Seen:** headless Chrome on the page: all three faces load (`document.fonts.check`), and *Propellant sphere 0.4 m*
+  at 13 px measures 140.2 px in Plex and 150.5 in B612, as § 7.1's 140 and 151; a still of a line in each face with
+  the drawn glyphs looked right.

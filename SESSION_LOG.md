@@ -9015,3 +9015,18 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - **Waiting on Caio:** the next tab (Industry); should a record with a caution open by itself.
 - Files: launchpad `mockups/kit/office.html`, `ELEMENTS.md`, `DECISIONS.md`; root `ACTIVE_WORK.md`,
   `SESSION_LOG.md`. Stills: `output/launchpad/mockups/kit/program-fleet*.png`, `program-world*.png`.
+
+## 2026-12-09 — flow session 2 (Opus 5.5, worktree launchpad-q652): v1.397 Q652, the two sans bundled
+
+- **Shipped v1.397 Q652** (D52; ELEMENTS.md § 7.1): IBM Plex Sans (variable, weight 100–700, width 75–100 %) and B612
+  (regular, bold) as subset woff2 in `explorations/launchpad/fonts/` (143, 33, 23 KB) with their OFL licences; an
+  `@font-face` each beside VT323's; `--f-paper` and `--f-panel` on `:root`; ▲ and ▸ drawn in CSS (`.g-tri`, `.g-pr`).
+  Nothing restyled yet. Test flow-65. Seen in headless Chrome: all three load; the § 7.1 widths reproduce (140, 151 px).
+- **Merged** after two green CI full runs (main moved between them). The local smoke run on the loaded machine took
+  over 15 min and failed only vehicle-53's 1 ms timing (1.275 ms), unrelated; CI's full run passed.
+- **Q477 not started here:** a second flow session (claim of 14:56) was already building it in `launchpad-q477`.
+  My first claim edit had overwritten its row; restored it (e85f9d26). Caio: the other session keeps Q477.
+- **For the Q477 session:** its worktree has untracked `fonts/b612-*.ttf` and `fonts/OFL-b612.txt`; merging `main` now
+  stops on the licence file: drop its copies and use `--f-panel` / the woff2 files.
+- Files: launchpad `fonts/` (5 new), `index.html`, `tests/flow.mjs`, `notes/flow.md`, `NOTES.md`, `sim/core.js`,
+  `QUEUE.md` (Q652 ✓ v1.397); root `ACTIVE_WORK.md`, `SESSION_LOG.md`, `INDEX.md`.
