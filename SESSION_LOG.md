@@ -8973,7 +8973,7 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   (26 of 81 read, 30 need a mark, 25 need their mesh).
 - **Decided here, for Caio to overrule:** NEW in outline; seen is a second's hover or a pick-up; pictures stepped, in
   line art; a fold is a line; one number format; the verdict words are my reading of today's colours.
-- **Picked (D60, Caio):** the tabs. **Open, Caio's:** which categories start open; headings as a rule or a bar.
+- **Picked (D60, Caio):** the tabs. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are a rule; the desk's other defaults stand.
 - **Not checked.** Anything in play; another window size; boosters or five stages; the payload bench; NEW on missions
   and contracts; a colour-blind simulation; the Assembly as real documents (D54).
 - **Files.** launchpad `mockups/kit/assembly.html`, `mockups/kit/assembly-data.mjs` (new), `ELEMENTS.md`,
