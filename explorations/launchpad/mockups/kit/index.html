@@ -56,6 +56,9 @@ body[data-dress=panel] #stage{--sans:'B612'}
 .h{font-size:var(--s1);font-weight:700;margin:0 0 7px;display:flex;align-items:baseline;gap:8px}
 .sh{font-size:var(--s0);letter-spacing:.09em;text-transform:uppercase;color:var(--quiet);margin:8px 0 1px;padding:0 8px}
 .sh:first-child{margin-top:3px}
+/* D61: a fold is a sub-heading that opens and shuts; a new mark is an object's status, in the ink */
+.sh.fold{cursor:pointer}.sh.fold::before{content:"\25B8";display:inline-block;width:1.1em}.sh.fold.open::before{content:"\25BE"}
+.new{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:0 3px;margin-left:6px;box-shadow:inset 0 0 0 1px currentColor;font-style:normal;vertical-align:1px}
 .lab{color:var(--quiet)}
 .val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .u{font-weight:400;color:var(--quiet);margin-left:.22em;font-size:.93em}
@@ -127,8 +130,9 @@ body.nopic .ic{display:none}
 [data-dress=form] .pn,[data-dress=form] .card{box-shadow:3px 4px 0 rgba(0,0,0,.4);background:linear-gradient(180deg,#f5edd9,#ede3ca)}
 [data-dress=form] .card{border:1px solid #2a2620}
 [data-dress=form] .ttl{font-family:'Bebas Neue',var(--f-print);font-weight:400;font-size:26px;letter-spacing:.06em;color:var(--print);line-height:1}
-[data-dress=form] .h{font-family:var(--f-print);font-stretch:75%;font-size:12px;letter-spacing:.14em;text-transform:uppercase;background:var(--print);color:#f5edd9;padding:2px 8px}
-[data-dress=form] .h .note{color:#c9d3e6;font-family:var(--f-say);letter-spacing:0;text-transform:none}
+/* D61 (2026-12-09): a Form heading is capitals over a rule; the filled bar competed with the launch button (ELEMENTS.md § 6.4) */
+[data-dress=form] .h{font-family:var(--f-print);font-stretch:75%;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--print);padding:0 0 1px;border-bottom:2px solid var(--print)}
+[data-dress=form] .h .note{color:var(--quiet);font-family:var(--f-say);font-weight:400;letter-spacing:0;text-transform:none}
 [data-dress=form] .sh{font-family:var(--f-print);font-stretch:75%;color:var(--print);border-bottom:1px solid var(--print);padding:0;margin:9px 0 2px;font-size:11px;letter-spacing:.12em}
 [data-dress=form] .lab{font-family:var(--f-print);font-stretch:75%;text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--print)}
 [data-dress=form] .val,[data-dress=form] .nm{font-weight:700}[data-dress=form] .obj .nm{font-weight:400}
@@ -344,6 +348,8 @@ const R=[
  ['.val','Value','The data. The strongest tone in its row; figures all one width so columns align; fixed decimals.','<span class="val">2177</span> &nbsp; <span class="val">57<span class="u">M</span></span>','every figure, on every screen','its label: weight and tone (and in a dress, the hand that wrote it)'],
  ['.nm','Name','What a thing is called (a part, a site, a craft). Written like a value, in sentence case, the same on every screen.','<span class="nm">Kestrel booster</span>','values (both are the data)','a heading: it never starts a block'],
  ['.lab','Label','Names a value. The system speaking: quiet, never bold, never coloured.','<span class="lab">Thrust</span>','every label; column headers','its value: weight and tone. A heading: quiet'],
+ ['.new','New mark','A status of an object: just opened, not yet looked at. Small outlined capitals in the ink; gone once seen.','<span class="nm">Probe core</span><span class="new">New</span>','every thing just opened (parts; later missions, contracts)','a count: no fill, a word. A verdict or caution: never a reserved hue'],
+ ['.fold','Fold','A sub-heading that opens and shuts what is under it. Its marker turns; no plate.','<div class="sh fold" style="padding:0;margin:0">Tanks</div><div class="sh fold open" style="padding:0;margin:0">Engines</div>','every list that folds','a sub-heading: the marker. A command: no plate; it shows or hides, it does not act'],
  ['.sh','Sub-heading','A category inside a group. Footnote size, capitals, quiet.','<div class="sh" style="padding:0;margin:0">Engines</div>','every category line','a group heading: one size down, quiet'],
  ['.h','Group heading','Names a functional group. Body size, heavy, space above. At most these two levels under the title.','<h2 class="h" style="margin:0">Staging</h2>','the same rank on every panel','the title: one size down. A name: it starts a block'],
  ['.ttl','Place title','Where you are. One per screen, the largest text on a working screen.','<h1 class="ttl">Assembly</h1>','every screen\'s title','a group heading: one size up'],

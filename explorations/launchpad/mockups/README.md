@@ -1,5 +1,5 @@
 # Launchpad — mock-ups
-**Version**: 0.1.50 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
+**Version**: 0.1.52 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
 
@@ -34,7 +34,7 @@ weighed (the first of each is the desk's pick), three careers, two designs, and 
 headless and rewrites it; run it again after parts or the pane's numbers change. Stills `assembly-*.png`
 (`assembly-tabs.png` the pick; `-nogo` the Satellite in trouble; `-squint`, `-grey`; `assembly-folds.png`,
 `assembly-marks.png`, `assembly-pictures.png`, `assembly-sheet-long.png` compare the options).
-**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are capitals over a rule; the page's other defaults stand.
+**Pick (D60, Caio 2026-12-09): the tabs** for the right pane. **D61 ("defaults ok"):** categories start shut with new rows showing; headings are capitals over a rule; the page's other defaults stand. `kit/index.html` follows: its Form heading is the rule, and its role sheet has the fold and the new mark (stills `form-rule.png`, `form-rule-sheet.png`; `form-plex.png` is the bar, before).
 
 **`kit/flight.html`** (2026-11-19, for Q477; ELEMENTS.md § 6.1): the flight HUD as the instrument panel on the same
 roles, over the game's own climb and orbit. Bar: *State* (Climb all quiet, Caution, Warning, Orbit burn), *Phosphor*
@@ -54,7 +54,7 @@ paper-themed, but not like paper at all". Not the office's look. _Open: the Roll
 on the First station start's numbers. An in-tray of offers, three folders for the ways out, the calendar, the
 balance, the diary and a memo; the centre sheet has six index tabs, all drawn (Missions, Contracts, Fleet, World,
 Industry, Company). The Form dress above is kept in the bar as *Before (turned down)*. URL: `?tab=missions|contracts|
-fleet|world|industry|company`, `&day=1` (a program on its first day), `&letter=1..4`, `&hand=2`, `&open=1,2`, `&sites=1`, `&busy=1`, `&squint=1`, `&grey=1`, `&even=1`. Stills `program-*.png`, `day1-*.png`, `letter-*.png`.
+fleet|world|industry|company`, `&day=1` (a program on its first day), `&letter=1..4`, `&take=1|2`, `&pass=1..4`, `&hand=2`, `&open=1,2`, `&sites=1`, `&busy=1`, `&squint=1`, `&grey=1`, `&even=1`. Stills `program-*.png`, `day1-*.png`, `letter-*.png`, `take-*.png`.
 
 **`kit/debrief-ab.html`** (2026-11-19; ELEMENTS.md § 6.3): the same Debrief two ways (keys 1, 2). **A** real
 documents on the desk (a boxed report form, a ledger sheet, a carbon-copy annex, a routing slip for the commands).
