@@ -1,5 +1,5 @@
 # Launchpad notes — Flow
-**Version**: 1.0.32 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.33 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
 **Purpose**: The build log for screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -2479,3 +2479,24 @@ ok/warn/bad colours inside them were not reworked: not in the mock-up).
 - **Not checked:** in play at speed (the phase card redraws its HTML each frame; a hover term in it may flicker); the
   master's acknowledgement by a real click; a landing and a re-entry; the rover yard (next, as the row says); the eras
   (the paper map era only checked on the map); the other screens' look; a 4K screen; the iGPU (TESTING 438).
+
+## v1.401 — the loading screen; the RCS card in the panel's look (2026-12-09, flow (Opus 5.5), QUEUE Q636, PLAYTEST #177; Q633 restyled)
+
+Caio (2026-11-25): old builder screens flash while the game loads.
+
+- **The loading screen** (index.html): right after `<meta charset>`, before the page's big style, a small style hides
+  everything in the body but `#boot` while `<html>` has the class `boot`, and a one-line script sets it. `#boot` is the
+  body's first element: LAUNCHPAD and a thin amber bar going back and forth, on black. So the screens' static markup
+  (`#editor`, the `.ui` panels) never paints before the scripts take over.
+- **When it lifts:** a script after the last `<script src>` removes the class and the element **on load**, after
+  program-ui.js's own load step (a founded program opens on the Program, not the title): load listeners run in the order
+  added, so the first real screen is already set. A script that throws does not keep it up (load still fires; the fault
+  panel shows). `?eva-lab`'s redirect is still in the head and runs before anything paints. The robots and the headless
+  suite wait for `readyState` / run the scripts themselves: unaffected.
+- **The RCS card** (Q633, v1.373) in the panel's look (Q477): its picture on glass, the craft engraved in low phosphor,
+  the arrows and key letters (VT323) in phosphor, the key held at full light with a glow, MOVE / TURN engraved in B612.
+  Only CSS.
+- **Tests:** flow-67 (new): the early style and script, `#boot` first in the body, the lift after the last script on
+  load (and program-ui.js's load step still there), the RCS picture on glass.
+- **Not checked:** nothing seen in a browser (the local server was stopped for memory): a throttled load, `?eva-lab`, the
+  robots' start, the RCS card's look (TESTING 439).

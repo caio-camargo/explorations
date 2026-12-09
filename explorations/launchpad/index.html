@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- (flow, Q636; PLAYTEST #177) the loading screen, in the first bytes: until the last script has run, the page shows only
+     this (the screens' static markup used to paint before the scripts hid it); the script after the last one lifts it on load -->
+<style>html.boot body>:not(#boot){visibility:hidden}#boot{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;background:#000;color:#cfd6df;font:600 15px/1 ui-monospace,Consolas,Menlo,monospace;letter-spacing:.4em;text-indent:.4em}
+#boot i{display:block;width:180px;height:2px;background:#22262c;overflow:hidden}#boot i::after{content:"";display:block;width:40%;height:100%;background:#ffb000;animation:bootbar 1.1s ease-in-out infinite alternate}
+@keyframes bootbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}html:not(.boot) #boot{display:none}</style>
+<script>document.documentElement.classList.add('boot')</script>
 <script>/* ?eva-lab opens the EVA movement test ground (QUEUE Q531) */const q_=new URLSearchParams(location.search);if(q_.has('eva-lab')){q_.delete('eva-lab');location.replace('eva-lab.html'+(q_.toString()?'?'+q_:''))}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Launchpad</title>
@@ -429,9 +435,18 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 #roll #sitePick{font:16px/1.15 var(--f-lit);color:var(--ph)}#roll #sitePick button{font-size:10.5px}
 #roll .ri{font-style:normal;opacity:.62;cursor:help}#roll #rollPlay .glass{white-space:normal}
 #roll select{width:100%;font:12px 'B612',sans-serif;color:var(--ink);background:#1b1c1e;border:1px solid #111;border-radius:3px;padding:3px 4px}#roll #sitePick .dim{color:var(--ph);opacity:.75}
+/* (Q633 in the panel's look, Q477) the RCS card's picture on glass: the craft engraved in phosphor at low light, the arrows
+   and their keys in phosphor, the key held at full light with a glow (a legend lit), MOVE / TURN engraved */
+#cards td.pic{padding:4px 0 2px}#cards td.pic svg.rcsp{background:var(--well);border:1px solid #000;border-radius:3px;box-shadow:inset 0 0 10px rgba(255,176,0,.09),0 1px 0 #4a4e54}
+#cards .rcsp .c{fill:rgba(255,176,0,.05);stroke:var(--ph);stroke-opacity:.45}#cards .rcsp .r{stroke:var(--ph);stroke-opacity:.35;opacity:1}
+#cards .rcsp .a,#cards .rcsp .m{stroke:var(--ph);stroke-opacity:.6}#cards .rcsp .h{fill:var(--ph);fill-opacity:.6}
+#cards .rcsp .k{fill:var(--ph);font:15px var(--f-lit);font-weight:normal}#cards .rcsp .t{fill:var(--quiet);font:700 9px 'B612',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#cards .rcsp .a.on,#cards .rcsp .m.on{stroke:var(--lit);stroke-opacity:1;filter:drop-shadow(0 0 2px var(--ph))}#cards .rcsp .h.on{fill:var(--lit);fill-opacity:1}
+#cards .rcsp .k.on{fill:var(--lit);filter:drop-shadow(0 0 3px var(--ph))}
 </style>
 </head>
 <body>
+<div id="boot" aria-live="polite">LAUNCHPAD<i></i></div>
 <canvas id="gl"></canvas>
 <canvas id="ov"></canvas>
 
@@ -576,5 +591,8 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 <script src="app/settings.js"></script>
 <script src="app/testlog.js"></script>
 <script src="app/record.js"></script>
+<script>/* (Q636) the loading screen goes on load, after program-ui.js's own load step (a founded program opens on the
+   Program, not the title): listeners run in the order added, so the first real screen is set when it lifts */
+addEventListener('load',()=>{document.documentElement.classList.remove('boot');const b=document.getElementById('boot');if(b)b.remove()})</script>
 </body>
 </html>

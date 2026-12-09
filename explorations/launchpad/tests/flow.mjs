@@ -1740,3 +1740,21 @@
   check('flow-66: the phase card: the climb (q, the structure against its tick), a lamp\'s row with its fix, a burn to a node (Δv to go, ignition, burn time), a quiet lamp\'s row alone, none when dark; the bottom bezels kept apart',
     cOK && hOK && bOK && lOK && dark === null && lay, `climb ${txt(climb)} · hot ${txt(hot)} · burn ${txt(burn)} · link ${txt(link)} · dark ${txt(dark)} · layout ${lay}`);
 }
+
+// flow-67. The loading screen (flow, QUEUE Q636; PLAYTEST #177): the screens' static markup painted before the scripts hid
+// it. In the page's first bytes (before the big style, right after the charset) a small style hides everything in the body
+// but #boot while <html> has the class boot, and a one-line script sets it; #boot is the body's first element; the script
+// after the last <script src> lifts it on load, after program-ui.js's load step has picked the first screen. ?eva-lab's
+// redirect stays in the head. And the RCS card's picture in the panel's look (Q633 restyled with Q477).
+{
+  const H = readFileSync(new URL('./index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), page = html.replace(/\r\n/g, '\n');   // the file as served (the suite's html has the scripts inlined)
+  const head = H.slice(0, H.indexOf('<style>\n'));
+  const early = /<script>[^<]*eva-lab/.test(head)
+    && /html\.boot body>:not\(#boot\)\{visibility:hidden\}/.test(head) && head.includes("<script>document.documentElement.classList.add('boot')</script>");
+  const first = /<body>\n<div id="boot"[^>]*>LAUNCHPAD<i><\/i><\/div>/.test(H);
+  const lastSrc = H.lastIndexOf('<script src='), lift = H.indexOf("addEventListener('load',()=>{document.documentElement.classList.remove('boot')");
+  const after = lastSrc > 0 && lift > lastSrc && /addEventListener\('load',\(\)=>\{if\(!needCharter\(\)/.test(page);
+  const rcs = /#cards td\.pic svg\.rcsp\{background:var\(--well\)/.test(H) && /#cards \.rcsp \.k\.on\{fill:var\(--lit\)/.test(H);
+  check('flow-67: the loading screen is in the first bytes, hides the static screens until load and lifts after the first screen is picked; ?eva-lab still redirects; the RCS picture on glass (Q636, Q633)',
+    early && first && after && rcs, `early ${early} · first in body ${first} · lifted after the last script, on load ${after} · rcs on glass ${rcs}`);
+}
