@@ -1,9 +1,5 @@
 # Elements — the grammar of text on a screen
-<<<<<<< HEAD
-**Version**: 0.1.12 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
-=======
-**Version**: 0.1.16 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
->>>>>>> origin/main
+**Version**: 0.1.18 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-11-18 · **Updated**: 2026-12-09
 **Status**: **the roles, the code and the Assembly's dress are decided (D50, 2026-11-18).** Nothing in the game
 follows it yet; the build order is § 7 (filed under QUEUE *Proposed*). The sans: IBM Plex Sans and B612 (D52). A flight HUD mock-up for Q477: the direction and VT323 figures decided (D53); amber, pointer gauges, legend keys (D55): § 6.1; queued as Q477. The Rollout, the Program and the Debrief mocked: § 6.2. **The office is real documents (D54)**; its graphics are being worked up on the Debrief, the commands that leave a screen are folders (D59), and the Program is mocked as documents (Missions, Contracts, Fleet and World, 2026-12-09): § 6.3. The Assembly mocked on real numbers (folds, NEW, pictures, the right pane two ways): § 6.4.
 **Purpose**: Caio (2026-11-18): "text boxes and such... have a very claude-y look, which is serviceable for development
@@ -570,7 +566,7 @@ craft when no part is selected. **The verdicts are my reading of today's colours
 red is NO-GO, anything else GO with its cautions under it, and the Δv row is PROBABLY while its margin is inside the
 bound the study line states (D23). The aim line shows what `orbitNeed` picked; choosing an aim is Q345.
 
-**Open, for Caio:** the pane (tabs or sheet first); which categories start open; the heading (rule or bar).
+**Pick (D60, Caio 2026-12-09): the pane is the tabs** ("1 ok"). **Open, for Caio:** which categories start open; the heading (rule or bar).
 
 **Not checked.** Any of it in play. A window other than 1258 × 702. A rocket with boosters or five stages in the
 Stages table; many action groups; the payload bench's pane. NEW on missions and contracts (#173 names them; only
@@ -681,6 +677,7 @@ Jakobson on markedness; Bertin, *Semiology of Graphics*; Norman, *The Design of 
 applied to type). Looked for and not found: Apollo's own panel-lettering rules (NASA TN D-7919 returned a 404).
 
 - 0.1.0 (2026-11-18): first draft, with `mockups/kit/`.
+- 0.1.17 (2026-12-09): D60, the Assembly's right pane is the tabs.
 - 0.1.14 (2026-12-09): § 6.4, the Assembly on the roles (`mockups/kit/assembly.html`, QUEUE D22).
 - 0.1.10 (2026-11-24): the Debrief's commands: folders and a call box against the routing slip.
 - 0.1.9 (2026-11-19): D54, the office is real documents; the graphical pass on the Debrief.
