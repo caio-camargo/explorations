@@ -9255,3 +9255,15 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Checked 11 renders with no GL errors, finite vertex data and identical end heights for every size and the stack.
   High detail for close inspection. Before integration address LOD, marking rules, other schools and side mounts.
 - Pending feedback on tank finishes. Further requested studies include thrusters, fins, decouplers, heat shield and parachute.
+
+## 2026-12-14 — Launchpad basic parts, open and panelled sets (Codex, craft-design, local)
+
+- Expanded the studio in `explorations/launchpad/mockups/craft-design/` with `parts.js`, a local README and
+  `check.mjs`. Updated the viewer, HTML and exporter. No game or other worktree edits.
+- Local standalone `C:/Users/caioa/dev/launchpad/output/craft-design/parts.html`. Five engines, standard fin ring,
+  stack decoupler, heat shield, packed and open parachute, return assembly, lower stack and Orbiter. Both proposals
+  use the mixed tanks and ribbed command pod where applicable. The canopy is a still shape shown at a common size.
+- Checked all 13 views on CPU and 21 browser frames with no GL errors. The deployed versions now have an open case
+  and the underside views get light from below. Orbiter triangles are 5,868 current, 53,878 open, 51,198 panelled.
+- Next decision is the mix of styles. Before any integration simplify distant meshes and check picking, movement,
+  compatibility with other parts, schools, animations and effects. Radial and steerable variants are outside this study.

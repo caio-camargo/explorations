@@ -3,7 +3,54 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), panes=[...document.querySelectorAll('article')];
-const tanks=document.documentElement.dataset.study==='tanks'||location.search.includes('tanks');
+const studio=document.documentElement.dataset.study||location.search.slice(1);
+const kit=studio==='parts',tanks=studio==='tanks';
+const kitItems=[
+  // Selector label, stack, horizontal framing and starting pitch.
+  ...['Kestrel','Petrel','Sparrow','Wren','Condor'].map(s=>[s,[s.toLowerCase()],1.52,.21]),
+  ['Fins',['fins'],3.36,-.47],['Decoupler',['dec'],1.54,-.44],
+  ['Shield',['shield'],1.56,.54],['Chute',['chute'],.725,-.3],
+  ['Deployed',['chute','pod','shield'],5.94,-.08],['Return',['chute','pod','shield'],1.67,-.14],
+  ['Base',['t1','fins','kestrel'],3.36,.17],['Orbiter',null,3.6,-.085]
+];
+const kitCopy=[
+  ['The current bell, mount and exposed fittings.','A copper finish, raised ribs and an open frame.','Ivory panels wrap the upper section. The dark bell has a bright rolled edge.'],
+  ['Four alternating dark and white fins.','Squared tips, orange end caps and a visible reinforcing plate.','A swept lower edge and a dark band near each tip.'],
+  ['The stock striped separation ring.','Separated metal blocks expose a gold band at the joint.','Bright arc panels and four orange catches mark the split.'],
+  ['A flat face with a fine honeycomb texture.','A shallow, rust-coloured dish with broad radial seams.','Smaller graphite sectors with a pale upper rim.'],
+  ['A silver canister and an orange cap.','A segmented orange cover and dark straps with metal clasps.','A pale domed cover with orange inserts over a dark case.'],
+  ['The current canopy shape at the same display size.','Alternating orange and ivory fabric, with raised seams and visible lines.','A pale canopy with a dark hem and an orange crown.'],
+  ['The stock pod, heat shield and parachute.','The ribbed command pod with a clay-coloured shield and orange cap.','The same pod with a graphite shield and a white cap.'],
+  ['The bottom of the stack with a short tank for comparison.','The painted tank, square fins and copper Kestrel.','The same tank with swept fins and a covered Kestrel.'],
+  ['The original Orbiter in the Cape finish.','An amber first stage, ribbed pod, square fins and copper bell.','The same tank and pod choices with the panelled set.']
+];
+function caption(i){
+  if(!kit)return;
+  const label=kitItems[i][0],row=kitCopy[Math.max(0,i-4)];
+  const titles=i<5?[label,'Open frame','Panelled mount']:[
+    ['Fin ring','Clipped tips','Swept tips'],['Separation ring','Exposed joint','Covered joint'],
+    ['Heat shield','Clay sectors','Graphite tiles'],['Parachute','Strapped pack','Domed pack'],
+    ['Original canopy','Striped gores','Crown & hem'],['Return assembly','Ribbed capsule','Ivory cap'],
+    ['Lower stack','Open frame','Panelled base'],['Orbiter','Open set','Panelled set']
+  ][i-5];
+  panes.forEach((p,j)=>{
+    p.querySelector('small').textContent='0'+j+'  /  '+['Current','Open','Panelled'][j];
+    p.querySelector('h2').textContent=titles[j];
+    p.querySelector('p').textContent=row[j];
+  });
+}
+if(kit){
+  document.title='Launchpad · Basic parts';
+  document.querySelector('header b').textContent='Launchpad  /  Design study 03';
+  document.querySelector('h1').textContent='Basic parts';
+  $('mode').children[2].textContent='Open';
+  $('mode').children[3].textContent='Panelled';
+  const buttons=kitItems.map(([name])=>'<button>'+name+'</button>');
+  $('scale').innerHTML=buttons.join('');
+  $('angle').children[1].textContent='Below';
+  $('angle').children[2].textContent='Above';
+  caption(0);
+}
 if(tanks){
   document.title='Launchpad · Fuel tanks';
   document.querySelector('header b').textContent='Launchpad  /  Design study 02';
@@ -24,7 +71,7 @@ if(tanks){
     p.querySelector('p').textContent=notes;
   });
 }
-const fragment=tanks?tankShader(MESH_FS):MESH_FS;
+const fragment=tanks||kit?tankShader(MESH_FS):MESH_FS;
 const prog=mkProg(MESH_VS,fragment.replace('o=vec4(max(c,vec3(0.)),1.);',
   `if(m==4){
     float stripe=Rr.y+.36*Rr.x;
@@ -38,16 +85,17 @@ const cache=new Map();
 function sample(id,scale){
   const key=id+':'+scale;
   if(cache.has(key))return cache.get(key);
-  const names=tanks?(scale>=4?[...PRESETS.Orbiter]:['t'+2**scale]):scale===2?[...PRESETS.Orbiter]:scale===1?['chute','pod']:['pod'];
-  if(!tanks&&id===2)names[names.indexOf('pod')]='crew';
+  const names=kit?[...(kitItems[scale][1]||PRESETS.Orbiter)]:tanks?(scale>=4?[...PRESETS.Orbiter]:['t'+2**scale]):scale===2?[...PRESETS.Orbiter]:scale===1?['chute','pod']:['pod'];
+  if(!kit&&!tanks&&id===2)names[names.indexOf('pod')]='crew';
   const parts=assemble(names).parts.filter(p=>p.on);
-  const mesh=id?(tanks?tankStudy:capsuleStudy)(parts,tanks&&scale===5&&id===2?3:id):partsMesh(parts);
+  const mesh=kit?kitMesh(parts,id,scale===9):id?(tanks?tankStudy:capsuleStudy)(parts,tanks&&scale===5&&id===2?3:id):partsMesh(parts);
   const bottom=Math.min(...parts.map(p=>p.y0)),top=Math.max(...parts.map(p=>p.y0+p.h));
-  const model={mesh,parts,mid:(bottom+top)/2,height:top-bottom};
+  const low=kit?mesh.bb[1]:bottom,high=kit?mesh.bb[4]:top;
+  const model={mesh,parts,mid:(low+high)/2,height:high-low};
   cache.set(key,model);
   return model;
 }
-const initialYaw=tanks?-.23:.33,initialPitch=tanks?-.24:-.22;
+const initialYaw=kit?-.52:tanks?-.23:.33,initialPitch=kit?kitItems[0][3]:tanks?-.24:-.22;
 let mode=0,scale=tanks?1:0,yaw=initialYaw,pitch=initialPitch,zoom=1,light=-1,spin=false,frame=0;
 function draw(){
   frame=0;
@@ -59,14 +107,17 @@ function draw(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const L=norm([light*.82,.92,.76]),sy=Math.sin(pitch),cy=Math.cos(pitch);
+  const lowLight=kit&&(scale===7||pitch>.65);
+  const L=norm([light*.82,lowLight?-.9:.92,.76]),sy=Math.sin(pitch),cy=Math.cos(pitch);
   const V=[1,0,0,0,0,cy,-sy,0,0,sy,cy,0,0,0,0,1];
   for(const [col,id] of ids.entries()){
     const {mesh,parts,mid,height}=sample(id,scale);
     const aspect=w/H,ty=.19,tx=ty*aspect;
-    const avail=Math.max(.26,1-(cv.clientHeight<400?86:tanks?186:180)/cv.clientHeight);
-    const dist=Math.max((height+.18)/avail/ty,(scale>=(tanks?4:2)?3.6:1.56)/tx)*.5/zoom;
-    const a=yaw-(tanks?0:Math.PI/4),q=[0,Math.sin(a/2),0,Math.cos(a/2)];
+    const avail=Math.max(.26,1-(cv.clientHeight<400?86:kit?161:tanks?186:180)/cv.clientHeight);
+    const span=kit?kitItems[scale][2]:scale>=(tanks?4:2)?3.6:1.56;
+    const length=kit?Math.max(height+.1,Math.abs(cy)*height+Math.abs(sy)*span*.89+.105):height+.18;
+    const dist=Math.max(length/avail/ty,span/tx)*.5/zoom;
+    const a=yaw-(tanks||kit?0:Math.PI/4),q=[0,Math.sin(a/2),0,Math.cos(a/2)];
     const M=modelQ(q,[0,sy*dist,-cy*dist],[0,-mid,0]);
     const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,-1,-1,0,0,-.1,0];
     const sh=PSSM&&shipShadow([[mesh,M,parts]],L);
@@ -77,7 +128,7 @@ function draw(){
     gl.uniformMatrix4fv(u.uM,false,M);
     gl.uniform3fv(u.uSun,L);gl.uniform3fv(u.uUp,[0,1,0]);
     gl.uniform3fv(u.uSunCol,[3.9,3.6,3.18]);gl.uniform3fv(u.uSky,[.38,.54,.76]);
-    gl.uniform3fv(u.uGnd,[.14,.13,.12]);gl.uniform4fv(u.uDsk,[1,0,.12,0]);
+    gl.uniform3fv(u.uGnd,kit?[.23,.214,.19]:[.14,.13,.12]);gl.uniform4fv(u.uDsk,[1,0,.12,0]);
     gl.uniform3fv(u.uLimb,[1.6,1.85,2.2]);gl.uniform1f(u.uLit,1);gl.uniform1f(u.uSeam,1);
     if(sh){gl.uniformMatrix4fv(u.uShM,false,sh.m);gl.uniform4fv(u.uShB,sh.b)}
     setMarks(u,parts);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.n);
@@ -99,9 +150,12 @@ function layout(){
   select('mode',mode);select('scale',scale);
 }
 group('mode',i=>{mode=i;layout()});
-group('scale',i=>{scale=i;zoom=1;if(tanks&&scale>=4)pitch=-.09;layout()});
+group('scale',i=>{scale=i;zoom=1;
+  if(kit){stop();yaw=initialYaw;pitch=kitItems[i][3];caption(i)}
+  if(tanks&&scale>=4)pitch=-.09;layout()});
 function stop(){spin=false;$('spin').textContent='Rotate'}
-group('angle',i=>{stop();yaw=[0,tanks?-.42:Math.PI/2,Math.PI,initialYaw][i];pitch=i===3?initialPitch:tanks&&i===1?-1.23:-.045;zoom=1;layout()});
+group('angle',i=>{stop();yaw=[0,tanks?-.42:Math.PI/2,Math.PI,initialYaw][i];pitch=i===3?initialPitch:tanks&&i===1?-1.23:-.045;if(kit){yaw=i===0?0:initialYaw;pitch=[0,1.15,-1.15,kitItems[scale][3]][i]}
+  zoom=1;layout()});
 $('light').onclick=()=>{light=-light;$('light').textContent='Light from '+(light<0?'right':'left');invalidate()};
 let last=0;
 function turn(now){if(!spin)return;yaw+=Math.min(now-last,80)*.00048;last=now;invalidate();requestAnimationFrame(turn)}
