@@ -38,6 +38,20 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Tellus vegetation and orbital photo study
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.404 prototype in `explorations/launchpad/`. Ground material, scrub, instanced groves at Cape
+  and Coastal, and approximate shadows in `app/gl.js` and `app/render.js`. Added aerofx-74 in
+  `tests/look.mjs`, updated `sim/core.js`, `TESTING.md` 439, `NOTES.md` and `notes/look.md`.
+- Used `shot.mjs` with reference views and temporary narrow camera angles to compare the surface,
+  High and Low, and the volcano near Emmar Bay. Local gallery in the Launchpad workspace under
+  `output/graphics-canopy/compare.html`. Recorded candidate selection and satellite passes in the look notes.
+- Next: check the treeline in motion and on integrated graphics. Try matching the existing landing
+  cells beyond level pads. For photography, target an actual summit and improve the crater rim at zoom.
+
+---
+
 ## Session 2026-10-11 — Launchpad design desk: faces, school briefs, KSP audit, UI rules, project review, the documentation system
 **Source**: Claude Code
 **User**: Caio Camargo

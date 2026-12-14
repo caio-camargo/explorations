@@ -163,7 +163,11 @@ function render(){spoolFrame();
   const near=view!=='map'||mode==='editor';
   profMark('pads');if(DF)deskDraw(drawMesh,m,DF);
   if(!DF){const th=bodyTheta(TELLUS,simT);for(const t of SITES){const site=fromPF(TELLUS,mul(t.u,TELLUS.R+t.h),simT);if(len(sub(site,camW))>3e5)continue;   // every pad nearby, in its own frame
-   const f=siteFrame(t.u),M=mat4(rotY(f.e,th),rotY(f.up,th),rotY(f.s,th),sub(site,camW));if(t.kind==='sea')drawMesh(seaHull(),M,site);gl.uniform1f(m.uPadM,1);drawMesh(padFor(t),M,site);const sm=siteMesh(t);if(sm)drawMesh(sm,M,site);gl.uniform1f(m.uPadM,0)}}   // (each site in its owner's school, Q159)
+   const f=siteFrame(t.u),M=mat4(rotY(f.e,th),rotY(f.up,th),rotY(f.s,th),sub(site,camW));if(t.kind==='sea')drawMesh(seaHull(),M,site);gl.uniform1f(m.uPadM,1);drawMesh(padFor(t),M,site);const sm=siteMesh(t);if(sm)drawMesh(sm,M,site);gl.uniform1f(m.uPadM,0);   // (each site in its owner's school, Q159)
+   if(GROVE_FX&&near&&t.kind==='pad'&&len(sub(site,camW))<1100&&quality==='high'&&[0,3].includes(padSchoolOf(t))){
+     try{drawGrove(t,M,VP,site)}catch(e){GROVE_FX=false;gl.useProgram(PMESH.p);console.error('grove: '+e.message)}
+   }
+  }}
   profMark('rig');if(!DF){gl.uniform1f(m.uPadM,1);drawPadRig(drawMesh,camW);gl.uniform1f(m.uPadM,0);drawPadCrew(drawMesh,camW);}   // (Q242) not on the desk: the crew wait at the arm in the Rollout   // the pad's moving parts, at the current site (visuals session)
   profMark('cities');const nightCities=[];
   // cities within 60 km of the camera get their buildings (the tangent frame at the city, turned with the planet)

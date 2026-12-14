@@ -1894,3 +1894,23 @@
     Object.values(res).every(Boolean),
     `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
+
+// aerofx-74. Q509: exercise the actual placement code and the game's noise with a synthetic straight
+// access road through the grove. Trees are visual only, on the level shelf around the pad.
+{
+  const H = html.replace(/\r\n/g, '\n');
+  const code = H.slice(H.indexOf('const F32=Math.fround,fr32='), H.indexOf('function fbm(x,y,z)'))
+    + H.slice(H.indexOf('const sstep='), H.indexOf('\n', H.indexOf('const sstep=')))
+    + H.slice(H.indexOf('// ==== GROVE PLAN BEGIN'), H.indexOf('// ==== GROVE PLAN END'));
+  const plan = new Function('rng', 'clamp', code + '\nreturn grovePlan')(api.rng, (x, a, b) => Math.max(a, Math.min(b, x)));
+  const road = { pts: [[0, 0], [0, 400]], gate: { x: 0, z: 250 }, rf: 250, k: 3 };
+  const a = plan(road, true, 509), b = plan({ ...road, k: 0, rf: 360, gate: null }, false, 509);
+  const clear = a.every(([x, z, h, w]) => Math.hypot(x, .9*z) >= 78 && z <= 325 && h > 0 && w > 0
+    && Math.abs(Math.hypot(x, z) - 250) >= 8 && Math.hypot(x, z - 250) >= 66
+    && (z < 0 ? z <= -177 || Math.abs(x) >= 34 : Math.abs(x) >= 13));
+  check('Coastal grove leaves the pad, hall, beach, fence and road clear. Cape has open glades. Both fit the level shelf.',
+    clear && a.length > b.length && a.length < 7000 && b.length > 100
+    && b.every(([x, z]) => Math.hypot(x, z) >= 100 && Math.hypot(x, z) < api.PAD_FLAT)
+    && JSON.stringify(a) === JSON.stringify(plan(road, true, 509)),
+    `Coastal ${a.length}, Cape ${b.length}, clear ${clear}`);
+}

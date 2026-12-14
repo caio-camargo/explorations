@@ -460,6 +460,8 @@ float farmSettle(vec3 pf){vec2 eq=vec2(atan(pf.z,pf.x)/6.2831853+.5,asin(clamp(p
  for(int i=0;i<4;i++){if(i>=uNS)break;float dd=length(uSites[i].xyz-pf)*uPR;s+=.8*sst(40e3,8e3,dd);}   // each pad's town (both planet-fixed)
  return clamp(.35+s,0.,1.);}
 float fline(float d,float w,float fw,float sz){return mix(1.-sst(w-.5*fw,w+.5*fw,d),min(2.*w/sz,1.),sst(.15*sz,.5*sz,fw));}   // a line of half-width w, filtered
+// (Q509) Vary the edge of farmland woods and shade them with the same canopy as the surrounding hills.
+float gStand,gCrown;
 vec3 farmland(vec3 pf,vec2 gx,float W,float fw,float frac,vec3 nat,float det,float fade){
  float sw=vn(pf*180.)+.35*vn(pf*900.);vec2 q=sw>.62?mat2(.799,.602,-.602,.799)*gx:gx;   // two orientations, switching on a ~7 km noise
  vec2 wq=q+vec2(vn(pf*1500.),vn(pf*1500.+7.))*120.;float sz=sw>.62?430.:300.;   // fields a little wobbly; a size per orientation (a size varying in place would shear a grid this far from its origin)
@@ -473,7 +475,9 @@ vec3 farmland(vec3 pf,vec2 gx,float W,float fw,float frac,vec3 nat,float det,flo
  float de=min(min(f.x,1.-f.x)*sz*(hs2<.45?.5:1.),min(f.y,1.-f.y)*sz*.62),hedge=fline(de,3.,fw,fz)*step(.3,fract(hs*7.3));
  vec3 col=mix(crop,vec3(.03,.06,.025),hedge*.8);
  // woods in patches (~3 km), more where it's wetter
- float wd=sst(.62,.68,vn(pf*400.)*.7+vn(pf*1300.)*.3+.15*(min(W,1.)-.5));col=mix(col,nat*.55+vec3(.02,.045,.018),wd);
+ float woods=vn(pf*400.)*.7+vn(pf*1300.)*.3+.15*(min(W,1.)-.5);
+ float wd=sst(.62,.68,woods+gStand*.19);
+ col=mix(col,(nat*.55+vec3(.02,.045,.018))*gCrown,wd);
  // country roads: a coarse warped grid (~3 km) and the line where the orientations meet
  vec2 rq=(gx+vec2(vn(pf*300.),vn(pf*300.+3.))*900.)/3000.;vec2 rf=abs(fract(rq)-.5)*3000.;float rd=fline(1500.-max(rf.x,rf.y),4.,fw,3000.);rd=max(rd,fline(abs(sw-.62)*9000.,4.,fw,3000.));col=mix(col,vec3(.17,.155,.13),rd*.85);
  // villages: one in some ~5 km cells, more where it's settled; roofs on a 14 m grid, grey and red
@@ -503,6 +507,27 @@ vec3 tellus(vec3 pf,vec3 npf,float h,vec2 gx,float det,float fade,float fw,float
  col=mix(col,vec3(.06,.055,.05),sst(.3,.6,v)*sst(200.,700.,h));                              // basalt on the volcanic arcs
  col=mix(col,vec3(.17,.15,.10),sst(12.+.3*hw,3.,h)*.8);                                     // beaches (wider from afar, Q403)
  col=mix(col,rock*(.8+.4*mid),max(sst(.06,.2,slope),sst(1.,-3.,T)*.55));                    // cliffs, and bare ground above the trees
+ // (Q509) Break up the smooth hills with stands, glades and a sunward rim on the crowns.
+ // Planet-fixed metres, with each scale gone before its features shrink to a pixel.
+ gStand=0.;gCrown=1.;
+ float green=sst(.28,.55,W)*sst(-1.,5.,T)*sst(5.,24.,h)*sst(.16,.045,slope)*(1.-sf)*(1.-v);
+ // The launch ranges have their own scrub, with a glade around each pad.
+ if(uNS>0)green*=sst(350.,1500.,length(pf-uSites[0].xyz)*uPR);
+ if(fw<160.&&green>.01){
+  vec3 p=pf*uPR;
+  float broad=vn(p/310.)-.5,small=sst(62.,14.,fw)*(vn(p/81.)-.5);
+  gStand=sst(160.,40.,fw)*(broad+.62*small);
+  float close=sst(12.,2.,fw);
+  if(close>0.){
+   vec3 q=p/7.,sun=uProt*uSun;
+   float crown=vn(q),rim=vn(q+.44*(sun-pf*dot(pf,sun)));
+   gCrown=max(.32,1.+close*(1.05*(crown-.5)+.68*(crown-rim)+.35*(det-.5)));
+   gStand+=.32*close*(crown-.5);
+  }
+  float cover=sst(.59,.79,vn(p/840.)+.55*gStand+.22*(W-.6))*green*sst(160.,35.,fw);
+  col*=1.+green*(.38*gStand+.21*(gCrown-1.));
+  col=mix(col,col*vec3(.46,.60,.53)*mix(1.,gCrown,.69),cover);
+ }
  // (Q401) farmland where it's green, mild, flat and settled (it replaced v1.x's faint close-up tint of 260 m squares)
  if(${FARM_FX?1:0}==1){float suit=sst(.22,.35,W)*mix(1.,.55,sst(.9,1.3,W))*sst(.08,.03,slope)*sst(4.,9.,T)*sst(31.,26.,T)*(1.-sf)*sst(2200.,1200.,h)*sst(.7,.45,m)*sst(5.,25.,h);
   // (Q651, PLAYTEST #189) fields keep to plains: the slope above is the pixel's own (it let fields up 14° and changed as
@@ -656,11 +681,27 @@ void main(){
   // the nearest pad's own frame (east, south): its ground plan, the road out and the town (Q426, Q404), out to 12 km
   float paved=0.;if(oc<.5&&uPadK.x>-.5){vec3 pv=loc-uPadL;if(dot(pv,pv)<1.44e8){vec2 q=vec2(dot(pv,uPadE),dot(pv,uPadS));alb=padGround(q,alb,fw,paved);}}
   if(fade>0.&&oc<.5){
-   // scrub: dark bushes on a 3 m grid, thinning in deserts and fading before they'd alias
-   vec2 cb=floor(gx/3.),fb=gx/3.-cb;cb=mod(cb,4096.);float hb=h3(vec3(cb,5.)),grn=alb.g/max(alb.r,.01);
-   vec2 ob=vec2(h3(vec3(cb,6.)),h3(vec3(cb,8.)))*.6+.2;float clump=vn(vec3(gx/45.,2.))+.5*vn(vec3(gx/11.,4.))-.75,bs=.05+.25*h3(vec3(cb,9.));
-   float bush=step(1.1-.35*clamp(grn,0.,1.5)-.9*clump,hb)*(1.-smoothstep(bs*.5,bs,length(fb-ob)))*smoothstep(1.2,.4,fw);
-   alb=mix(alb,alb*vec3(.35,.45,.3),bush*(1.-paved)*fade);npf=normalize(mix(npf,pf,paved));}
+   // (Q509) Tufts of straw and scrub. loc rebases by whole kilometres, so the 2.5 m cells
+   // and their 400-cell hash repeat stay put, even when the floating origin moves.
+   float grn=sst(.95,1.48,alb.g/max(alb.r,.01)),grass=grn*(1.-paved)*fade*sst(3.,1.,fw);
+   if(grass>.001&&fw<3.){
+    float fleck=pn(loc*2.,2000.)-.5,tuft=det-.5;
+    alb*=1.+grass*(vec3(.95,.56,.23)*tuft+vec3(.54,.45,.29)*fleck*sst(.52,.12,fw));
+    if(fw<.95){
+     vec3 a=abs(pf),s=uProt*uSun;
+     bool x=a.x>max(a.y,a.z),y=a.y>a.z;
+     vec2 q=(x?loc.yz:y?loc.xz:loc.xy)/2.5,light=x?s.yz:y?s.xz:s.xy;
+     vec2 c=mod(floor(q),400.);float hs=h3(vec3(c,5.)),w=.07+.18*h3(vec3(c,9.));
+     vec2 off=.28+.44*vec2(h3(vec3(c,6.)),h3(vec3(c,8.))),d=(fract(q)-off)/w;
+     float shrubs=sst(.69,.84,hs+1.25*tuft)*grass*sst(.95,.26,fw);
+     float aa=.12+fw/(w*2.5),r=length(d)+.34*fleck;
+     float shadow=sst(1.1+aa,.5-aa,length(d+.48*light));
+     float sun=clamp(.46+.58*dot(d,light)+.32*(1.-r)+.48*fleck,0.,1.);
+     alb*=1.-.47*shadow*shrubs;
+     alb=mix(alb,alb*mix(vec3(.19,.31,.23),vec3(.84,.88,.49),sun),shrubs*sst(1.+aa,.8-aa,r));
+    }
+   }
+   npf=normalize(mix(npf,pf,paved));}
   vec3 st=sunTrans(p+n*20.);vec3 nb=oc>.5?n:normalize(transpose(uProt)*npf);   // npf is planet-fixed; n is inertial
   float ndl=dot(n,uSun),ndb=max(dot(nb,uSun),0.)*smoothstep(-.05,.08,ndl);   // relief shading, but never lit past the terminator
   // cities: an equirectangular texture (r = built-up, g = lights); a street grid shows up close
@@ -3368,6 +3409,138 @@ function siteMesh(t){const rd=siteRoad(t);if(!rd)return null;const c=SMESH.get(t
     B(-38,-(W+12),.02,12,.02,7,[.2,.2,.21,2]);   // its car park, across the road
     const R2=rng(77+k);for(let i=0;i<6;i++)if(R2()<.7)B(-46.5+i*3.4,-(W+12)+(R2()<.5?3.5:-3.5),.7,.9,.7,2.1,[[.6,.1,.08,1],[.15,.2,.4,1],[.8,.8,.78,1],[.12,.12,.12,1],[.5,.5,.52,1]][Math.floor(R2()*5)])}   // a few cars
   const mesh=makeMesh(a);SMESH.set(t,{rd,mesh});return mesh}
+// (Q509) The two wooded ranges are level to PAD_FLAT. Keep trees within that shelf, off Coastal's
+// beach, the service roads and the gate buildings. One seeded stand per site, fixed as the camera moves.
+// ==== GROVE PLAN BEGIN
+function grovePlan(rd,wet,seed){
+  const jungle=rd.k===3,step=jungle?7:9,R=rng(seed),trees=[];
+  for(let i=-50;i<50;i++)for(let j=-50;j<50;j++){
+    const x=(i+.12+.76*R())*step,z=(j+.12+.76*R())*step,r=Math.hypot(x,z);
+    if(r>345||Math.abs(r-rd.rf)<8)continue;
+    if(jungle){
+      if(Math.hypot(x,.9*z)<78||Math.abs(x)<34&&z<0&&z>-177||wet&&z>325)continue;
+    }else if(r<100||Math.abs(x)<36&&z<0&&z>-200)continue;
+    // Clear the gatehouse, office and parking bay on the inside of the fence.
+    const g=rd.gate;
+    if(g&&Math.hypot(x-g.x,z-g.z)<66)continue;
+    if(rd.pts.some(([bx,bz],k)=>{
+      if(!k)return false;
+      const [ax,az]=rd.pts[k-1],dx=bx-ax,dz=bz-az;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
+      return Math.hypot(x-ax-t*dx,z-az-t*dz)<13;
+    }))continue;
+    const patch=.65*vn(x/46,z/46,2)+.35*vn(x/16,z/16,5);
+    if(patch+.18*R()<(jungle?.36:.66)+.48*sstep(250,345,r))continue;
+    const h=(jungle?10:7)*(.45+1.04*R()+.52*patch),w=2.3+2.6*R();
+    trees.push([x,z,h,w,R()*6.283,R()]);
+  }
+  return trees;
+}
+// ==== GROVE PLAN END
+// A tapered trunk and overlapping, uneven lobes. Each instance rotates the whole tree and varies
+// its height, spread and colour. The first six vertices are the footprint for a soft cast shadow.
+function groveShape(){
+  const a=[],R=rng(509);
+  for(const [x,z]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])a.push(x,0,z,0,1,0,-1);
+  function ring(n,x,y,z,r,ny,phase){
+    return Array.from({length:n},(_,i)=>{
+      const t=i*2*Math.PI/n+phase,c=Math.cos(t),s=Math.sin(t),w=r*(.85+.3*R());
+      return [x+c*w,y,z+s*w,c,ny,s];
+    });
+  }
+  function band(b,t,v){
+    for(let i=0;i<b.length;i++){
+      const j=(i+1)%b.length;
+      for(const p of [b[i],t[i],b[j],b[j],t[i],t[j]])a.push(...p,v);
+    }
+  }
+  band(ring(5,0,-.05,0,.079,0,0),ring(5,0,.64,0,.034,0,0),0);
+  function crown(x,y,z,w,h,n,v){
+    const b=ring(n,x,y-h*.47,z,w,-.4,0),t=ring(n,x,y+h*.58,z,w*.79,.6,.47);
+    band(b,t,v);
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      for(const p of [b[i],b[j],[x,y-h,z,0,-1,0],t[j],t[i],[x,y+h,z,0,1,0]])a.push(...p,v);
+    }
+  }
+  crown(.12,.73,0,.84,.27,7,1);
+  for(let i=0;i<3;i++)crown(.61*Math.cos(i*2.1),.48+.116*i,.61*Math.sin(i*2.1),.58,.22,5,.68+.12*i);
+  return new Float32Array(a);
+}
+const GROVE_VS=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aK;
+layout(location=3) in vec4 aTree;layout(location=4) in vec2 aVar;
+uniform mat4 uM,uVP;uniform vec3 uSun;uniform float uFc;
+out vec3 vN,vP;out float vW,vShade;flat out float vTint;
+void main(){
+ vec3 base=vec3(aTree.x,0.,aTree.y),p;float h=aTree.z,w=aTree.w;
+ float fade=1.-smoothstep(410.,740.,length((uM*vec4(base,1.)).xyz));
+ vTint=aVar.y;vShade=aK;vP=aP;
+ if(aK<0.){
+  vec3 s=transpose(mat3(uM))*uSun;
+  vec2 q=base.xz+aP.xz*w*1.35-s.xz*h*.58/max(.32,s.y);
+  p=vec3(q.x,.14-dot(q,q)/${(2*TELLUS.R).toFixed(1)},q.y);vN=vec3(0.,fade,0.);
+ }else{
+  float c=cos(aVar.x),s=sin(aVar.x);mat2 rot=mat2(c,s,-s,c);
+  // Offset each lobe and change the crown profile, preserving the shared vertices of adjacent faces.
+  vec3 l=aP;
+  if(aK>0.){
+   float shape=fract(aVar.y*31.7);
+   l.y+=.15*(fract(shape*7.1+aK*4.3)-.5)+.14*(shape-.5)*aP.x;
+   l.xz*=1.+.24*(shape-.5)+.12*sin(aP.y*14.+aVar.x);
+  }
+  p=l*vec3(w,h,w)*fade;p.xz=rot*p.xz;p+=base;
+  vN=aN;vN.xz=rot*aN.xz;vN=mat3(uM)*vN;
+ }
+ gl_Position=uVP*uM*vec4(p,1.);vW=gl_Position.w;
+ gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+}`;
+const GROVE_FS=`#version 300 es
+precision highp float;
+in vec3 vN,vP;in float vW,vShade;flat in float vTint;
+uniform vec3 uSun,uLight,uSky;uniform float uFc;out vec4 o;
+void main(){
+ gl_FragDepth=log2(1.+vW)*uFc*.5;
+ if(vShade<0.){o=vec4(.003,.008,.012,.57*vN.y*(1.-smoothstep(.38,1.,length(vP.xz))));return;}
+ vec3 n=normalize(vN);float top=smoothstep(.27,1.,vP.y);
+ vec3 leaf=mix(vec3(.019,.052,.021),vec3(.065,.102,.032),vTint)*vShade;
+ // Local leaf clusters blend out at a distance.
+ vec3 q=vP*vec3(10.,24.,10.)+vTint*30.;
+ leaf*=1.+.16*(1.-smoothstep(95.,310.,vW))*sin(q.x+sin(q.z*2.))*sin(q.y+cos(q.x*1.3));
+ vec3 albedo=vShade==0.?vec3(.073,.045,.026):leaf*(.53+.72*top);
+ float light=clamp(.22+.78*dot(n,uSun),0.,1.);
+ o=vec4(albedo*(uLight*light+uSky*(.48+.6*top)+vec3(.012,.018,.028)),1.);
+}`;
+let GROVE_FX=true,groveGL=null;
+function drawGrove(t,M,VP,site){
+  const rd=siteRoad(t);
+  if(!groveGL){
+    const P=mkProg(GROVE_VS,GROVE_FS),shape=groveShape();
+    const vao=gl.createVertexArray(),buf=gl.createBuffer(),instances=gl.createBuffer();
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,shape,gl.STATIC_DRAW);
+    const attr=(i,n,stride,offset)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset*4)};
+    attr(0,3,7,0);attr(1,3,7,3);attr(2,1,7,6);
+    gl.bindBuffer(gl.ARRAY_BUFFER,instances);attr(3,4,6,0);attr(4,2,6,4);
+    gl.vertexAttribDivisor(3,1);gl.vertexAttribDivisor(4,1);
+    groveGL={P,vao,instances,n:shape.length/7-6};
+  }
+  const G=groveGL;
+  if(G.rd!==rd){
+    const trees=grovePlan(rd,siteWet(t),509+SITES.indexOf(t));
+    gl.bindBuffer(gl.ARRAY_BUFFER,G.instances);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(trees.flat()),gl.STATIC_DRAW);
+    G.rd=rd;G.count=trees.length;
+  }
+  const E=lightEnv(site),u=G.P.u,day=sstep(-.04,.09,dot(E.up,SUN));
+  gl.useProgram(G.P.p);gl.bindVertexArray(G.vao);
+  gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+  gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uLight,mul(E.sun,day));gl.uniform3fv(u.uSky,E.sky);
+  if(day>0){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,6,G.count);
+    gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+  gl.drawArraysInstanced(gl.TRIANGLES,6,G.n,G.count);gl.useProgram(PMESH.p);
+}
 const PAD_GX=10.5,PAD_LIGHTS=[0,1,2,3].map(i=>{const t=.9+i*Math.PI/2;return[34*Math.cos(t),34*Math.sin(t)]});
 // what glows at night: the lamp faces, and the pools of light they throw on the ground around the pad (the ground is the
 // sky shader's, so the pools are additive discs just above it, drawn in the glow pass)

@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.75 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-09
+**Version**: v2.0.76 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-14
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -488,6 +488,8 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.298 — the whole exhaust trail: puffs live 7–9 min, the trail is thinned as its puffs widen so the list holds it from the pad up, a least size on screen (2026-11-10, review session, Q566) → [notes/look.md](notes/look.md)
 - v1.326 — the landing dust is round, not a square: windowed to zero inside its raymarch box (it summed into a pale square at the box's sides); the splash in air too (2026-11-07, orchestrator worker, QUEUE Q543, PLAYTEST #149)
 - v1.403 — a click on a bell's edge picks it: `drawnProf`, the outline as drawn (the Rao bell), read by the builder's picking and the vapor's profile; the sim's `prof` stays straight (2026-12-09, quick wins, QUEUE Q350)
+
+- v1.404 — Tellus vegetation, Cape and Coastal groves and a survey of photographic targets (Q509 prototype, 2026-12-14) → [notes/look.md](notes/look.md)
 
 ## Platform & QA: [`notes/platform.md`](notes/platform.md)
 

@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.8 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.9 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3493,3 +3493,48 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   fingerprint are physics, and a few cm on the bell's flank, mostly in the base's wake, isn't worth every flight moving.
 - Test `app-7` (both of the Orbiter's engines: a ray grazing the bulge hits it, and missed with the straight outline).
   Not looked at in the browser: nothing drawn changes.
+
+## v1.404 — Tellus up close, Q509 prototype (2026-12-14, look & sound, PLAYTEST #144)
+
+- In `SKY_FS`, wet, mild slopes have vegetation at several scales. Stands vary over hundreds of
+  metres, with gaps and sunlit edges at about 7 m. Farm woods share the variation. The range has
+  separate scrub. Fading by pixel footprint preserves the full disc. Low keeps this ground layer.
+  The first pass put the canopy over Cape's grass too, leaving dark pools across the clearing.
+  Now the range stays open. The metre-scale tufts use the camera-relative, kilometre-wrapped frame.
+- On High, Cape and Coastal also have trees on their level shelf. `grovePlan` seeds a patchy stand
+  from the site index and clears the road, gate, fence, rail corridor and wet beach. One cached
+  instance buffer, a soft shadow footprint and a trunk with four lobes. Trees shrink from 410 to
+  740 m camera distance. The shadow is approximate, especially at a low sun. The first build with
+  4,459 Coastal trees took 0.70–0.75 ms for the pads pass versus 0.075–0.076 ms without trees
+  (view 146, RTX 5050 Laptop, 1258 × 702, RS 1, two runs each). This measures geometry and shadows,
+  excluding changes to the sky shader. The tuned pass has 3,684 trees in view 146 and 571 at Cape.
+  Two further High runs at RS 1 gave 0.642 and 0.800 ms for pads, versus 0.081 and 0.084 ms with
+  trees switched off. No integrated GPU measurement. Test aerofx-74, TESTING 439.
+- These are visual trees on `SURF_PAD`. No collision or tape change. Away from the level ranges,
+  use the existing `surfaceHit` 20 m cells to drive instance placement if landing hazards are to be
+  visible. A world-scale pass would need a bounded cache around the camera and a terrain height per
+  root. Test a descent and the frame where the cache moves before expanding beyond the pads.
+
+### Photo targets on the current seed
+
+- The imagery jobs in `sim/space.js` currently aim at a city even for a volcano alert. The 30° cone,
+  10 µrad sampling, weather, sun and downlink checks already work. At nadir 160 km gives about
+  1.6 m per sample. A stand, burn scar or crater is a better target than a single crown.
+- A local scan of `hgtGen`'s cone cells found **62** candidates, **11** within 120 km of a city.
+  For each enabled hash cell take the centre with offsets 78–80, normalize, rotate with `fromGen`.
+  Require a radial miss below 0.10 cone radii, volcanic weight above .15, nominal cone amplitude
+  ≥800 m, ground ≥300 m and relief >400 m above the mean of eight points 4 km out. These are
+  selection thresholds for the study. The closest example is cell (5, −44, −120), 16.3 km from
+  Emmar Bay, elevation 5,028 m and relief 2,008 m.
+- First mission idea: have the agency at Emmar Bay request a clear view of that summit. Keep the
+  city as client, store the feature ID and fixed direction on the offer, and share one target lookup
+  across the brief, map and `satTick`, with the city fallback for old contracts. The next variation
+  could ask for a second pass after an eruption or fire to map the changed area. No offers, rewards
+  or camera controls changed in this prototype.
+- Four-day feasibility check at that summit. Start a circular satellite at 160 km on +X at epoch
+  zero, velocity toward −Z tilted toward +Y. Apply the existing 30 s sampling and 3 m photo gates.
+  At 0°, 25°, 45° and 90° inclination the numbers of distinct usable windows were 0, 3, 2 and 1.
+  At 45° the first frame was possible at 2,460 s. A powered 5 W whip with an empty queue and
+  the home station on +X could deliver it at 2,490 s. These timings depend on phase and weather.
+  Narrowing the render camera temporarily over the peak revealed a very sharp circular crater edge
+  and smooth slopes. Review the cone profile and distance-based octave cap before offering zoom.
