@@ -28,6 +28,20 @@ the main clone `git pull --ff-only`, `git merge --ff-only <branch>`, `git push o
 moved on the other machine: pull and repeat). Not every folder below exists on every machine; `git worktree list` in
 the main clone shows this machine's.
 
+> **Since 2026-12-14 (Caio's ask), on machine `caioa`: launchpad worktrees live in one folder,
+> `C:/Users/caioa/dev/launchpad/<branch>`**, no longer loose in `dev/` as `launchpad-<name>`.
+> - New worktree, from the main clone: `git worktree add C:/Users/caioa/dev/launchpad/<branch> -b <branch> origin/main`
+>   (an existing branch: drop `-b <branch> origin/main`, name the branch). Remove it when the branch is on `main`:
+>   `git worktree remove C:/Users/caioa/dev/launchpad/<branch>` (the branch stays in git).
+> - That day the 52 `dev/launchpad-*` worktrees whose branches were on `main` were removed (all clean; every branch is
+>   kept). Only `q477` was not on `main`: it is now `C:/Users/caioa/dev/launchpad/q477`.
+> - The **Folder** column below is history for this machine: read `launchpad-<name>` as `launchpad/<branch>`, created
+>   when a session needs it. The other machine keeps its own layout.
+> - `C:/Users/caioa/dev/launchpad/_old-clones/bodies` and `…/sats` are the two old standalone clones (not worktrees),
+>   moved as they were: their branches are on `main`, but they hold dropped stashes from 2026-10-07/08.
+> - Unmoved: `C:/Users/caioa/dev/playtest-out` (`playtest.mjs`'s default `PT_OUT`) and `dev/testbench-out`.
+> - Plan for Launchpad as its own repo, for Caio to decide: [`docs/launchpad-own-repo-plan.md`](docs/launchpad-own-repo-plan.md).
+
 Lanes since 2026-10-08 ([`ROADMAP.md`](explorations/launchpad/ROADMAP.md) § Lanes; work comes from
 [`QUEUE.md`](explorations/launchpad/QUEUE.md)). A lane can run two sessions at once if their items touch different functions;
 the folders and branches keep their old names.
@@ -263,8 +277,7 @@ then removes them from the Drive folder.
 
 > Cleared 2026-11-17 (stale since 2026-10-18; merge session, at Caio's request): look & sound (effects beat, 2nd session). As the row stood: **Idle.** Q447 ✓ v1.232 (villages and the site's town lit at night). **Everyone:** the night term in `SKY_FS` main now adds `NIGHT_VIL × gLit`, a shader global any ground painter can add lamps to (`lampPools`); reset in main before `tellus`. Worktree `C:/Users/caioa/dev/launchpad-aerofx`, branch `aerofx`.
 | Caio + Claude (orchestrator session, machine `PC_de_Varginha`) | 2026-10-08 (resumed 2026-10-10; new session 2026-10-12; **new session 2026-11-11, main clone on `main`**) | Launchpad **work queue**: keeps `explorations/launchpad/QUEUE.md` current (~30 min refresh), hands out kickoff lines. Pushes coordination docs only; never merges or pushes code. Works in the main clone on `main` (no `launchpad-orchestrator` worktree on this machine). **A second orchestrator runs on the other computer** (Caio, 2026-11-11): pull right before each QUEUE edit, small commits, push at once; it keeps the review (R) ranking it started | `explorations/launchpad/QUEUE.md` (sessions may change their own item's state and append under *Proposed*) |
-| Caio + Claude (flow session, Opus 5.5) | 2026-12-09 | Launchpad **Q477** (the flight HUD as the instrument panel, to `mockups/kit/flight.html` round 2; the Rollout's lamps), then **Q633** (the RCS card restyled in the panel's look; first built v1.373) and **Q636** (loading screen). Worktree `launchpad-q477`, branch `q477` (edits there since about 14:57). Takes `.game-busy` for browser runs | launchpad `app/hud.js`, `index.html` (HUD and Rollout markup/CSS), `app/` flight-view drawing, `tests/flow.mjs`, `notes/flow.md`; QUEUE rows Q477, Q633, Q636 |
-| Caio + Claude (housekeeping, Fable 5.2, main clone on `main`) | 2026-12-14 | **Launchpad worktree tidy** (Caio's ask): this machine's `launchpad-*` worktree folders go into one container, `C:/Users/caioa/dev/launchpad/`; folders of merged branches are removed (branches kept). Then a plan, for Caio to decide, for giving Launchpad its own repo. No game code | root `ACTIVE_WORK.md` (§ Launchpad worktrees), `SESSION_LOG.md`, `INDEX.md`, a new `docs/launchpad-own-repo-plan.md` |
+| Caio + Claude (flow session, Opus 5.5) | 2026-12-09 | Launchpad **Q477** (the flight HUD as the instrument panel, to `mockups/kit/flight.html` round 2; the Rollout's lamps), then **Q633** (the RCS card restyled in the panel's look; first built v1.373) and **Q636** (loading screen). Worktree `C:/Users/caioa/dev/launchpad/q477` (moved from `dev/launchpad-q477` on 2026-12-14 by the housekeeping session), branch `q477` (edits there since about 14:57). Takes `.game-busy` for browser runs | launchpad `app/hud.js`, `index.html` (HUD and Rollout markup/CSS), `app/` flight-view drawing, `tests/flow.mjs`, `notes/flow.md`; QUEUE rows Q477, Q633, Q636 |
 
 ---
 

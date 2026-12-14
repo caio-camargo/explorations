@@ -93,6 +93,7 @@ Owned by [`explorations/README.md`](explorations/README.md) — add rows there, 
 | [`docs/session-roles.md`](docs/session-roles.md) | Standing briefs for named sessions (playtest, studio; lanes and orchestrator point onward) |
 | [`.claude/skills/playtest/SKILL.md`](.claude/skills/playtest/SKILL.md) | `/playtest [minutes] [focus]`: starts the playtest session (points at `docs/session-roles.md` § Playtest) |
 | [`docs/coordination.md`](docs/coordination.md) | Session coordination profiles — A (file-based) vs B (DB-backed); choice recorded at setup |
+| [`docs/launchpad-own-repo-plan.md`](docs/launchpad-own-repo-plan.md) | Proposal (2026-12-14): Launchpad as its own repo; the calls Caio has to make, what changes, order of work |
 | [`docs/leaving-drive.md`](docs/leaving-drive.md) | Runbook: moving the repo out of Google Drive (check, commit, copy on both machines, push, freeze); script `docs/leaving-drive.sh` |
 | [`docs/claude-configuration.md`](docs/claude-configuration.md) | Multi-surface Claude configuration patterns (Desktop, Code, Projects) |
 

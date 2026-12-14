@@ -9206,3 +9206,29 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   `study_rcshold.mjs`, `tests/vehicle.mjs`, `tests/app.mjs`, `notes/vehicle.md`, `notes/look.md`, `NOTES.md`,
   `QUEUE.md`, `PLAYTEST.md`; root `ACTIVE_WORK.md`, `SESSION_LOG.md`.
 - **Next:** Q481's calls; Q398 needs a browser session; the nose-cap part (Proposed).
+
+## 2026-12-14 — housekeeping (Fable 5.2, main clone): launchpad worktrees into one folder; a plan for its own repo
+
+- **Caio's ask:** the launchpad branches are sprawled; one project folder for them. He chose: tidy the folders now,
+  remove the finished ones, and a written plan for the own-repo split to decide separately.
+- **Found:** 53 worktrees loose in `C:/Users/caioa/dev` as `launchpad-*`, all clean. Every local branch was on
+  `origin/main` except `q477` (2 commits, pushed: Q636's loading screen).
+- **Done, on this machine only:**
+  - `C:/Users/caioa/dev/launchpad/` is the container. `q477` moved to `launchpad/q477` (`git worktree move`).
+  - The other 52 worktrees removed with `git worktree remove` (no `--force`). **No branch deleted**, local or remote.
+  - `launchpad-ui` had a git-ignored `output/` (9 stills): kept at
+    `output/launchpad/archive/ui-worktree-output-2026-12-14/`.
+  - `launchpad-bodies` and `launchpad-sats` were standalone clones, not worktrees. Their branches are on `main`, but
+    their reflogs hold dropped stashes from 2026-10-07/08 and commits from before a history rewrite, so they were
+    moved whole to `launchpad/_old-clones/`, not deleted.
+- **Not touched:** `dev/playtest-out` (710 MB; `playtest.mjs`'s default `PT_OUT`) and `dev/testbench-out` (931 MB);
+  the stale claim rows in `ACTIVE_WORK.md` (Q477's, the playtest and flow rows of 2026-11-25, faces); `.claude/launch.json`
+  (untracked, still names the Drive folder and folders that no longer exist).
+- **Files:** root `ACTIVE_WORK.md` (§ Launchpad worktrees: the new place and commands; Q477's row), `INDEX.md`,
+  `SESSION_LOG.md`; new `docs/launchpad-own-repo-plan.md`.
+- **Next:**
+  - Caio's six calls in `docs/launchpad-own-repo-plan.md` (history, public or private, shared docs, what explorations
+    keeps, branches, folder layout).
+  - `q477`: merge or park Q636.
+  - `launchpad/_old-clones/`: delete once Caio says the old stashes are not wanted.
+  - Moving `playtest-out` under `dev/launchpad/` needs `PT_OUT`'s default changed in `playtest.mjs` (a code change, CI).
