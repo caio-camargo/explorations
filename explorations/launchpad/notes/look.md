@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.9 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.10 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3538,3 +3538,33 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   the home station on +X could deliver it at 2,490 s. These timings depend on phase and weather.
   Narrowing the render camera temporarily over the peak revealed a very sharp circular crater edge
   and smooth slopes. Review the cone profile and distance-based octave cap before offering zoom.
+
+## v1.405 — Tellus mountains, exposed rock and snow (2026-12-14, look & sound)
+
+- Captured the same summit near Emmar Bay, volcanic flank, range at 52° S and full disc on
+  v1.404 and here. `views.js` 313–317 reproduce five of those camera positions. For the zoom
+  experiment the camera was 155 km directly above the summit, vertical field of view 0.058 rad.
+- Two sources of smooth relief in `app/gl.js`. The old distance cap reduced even a narrow
+  orbital image to five octaves. High now lets the pixel footprint decide when it can resolve
+  the detail. Low keeps the cap. Fractional octaves previously faded the input noise toward .5,
+  which **maximizes** a ridge just before it vanishes. Weighting the ridge itself removes that jump.
+- `rockField` bakes a tileable 64³ volume of heights and downhill vectors. Smaller mip levels
+  average the vectors before lighting. The folds, ledges, broken stone and fine grains use that
+  one texture, about 1.14 MiB with mips. The small periods divide the floating origin's kilometre.
+  Unit 7 belongs to the volume in the Tellus pass. Other passes still bind their own textures.
+- Flat areas collect snow, while steep, broken patches expose darker stone. A sky term fills
+  shadows during daylight. The first trial showed contour rings on the cone and noisy stripes at
+  close range. Rock bands are now weaker on volcanic arcs, with gullies following the hashed vent
+  direction. Above the pads the high terrain normal spans up to 8 m at close range to reduce
+  rounding noise. Low skips the finest two texture samples.
+- Only shading and visual LOD changed. The crater still has a circular lip with a step where the
+  simulation's inner and outer profiles meet. Changing its outline would require coordinated
+  changes to the collision surface and replay compatibility. Terrain rendering experiments here
+  leave those alone. No new camera controls or contracts. Test aerofx-75, TESTING 440.
+- High on an RTX 5050 Laptop at 1258 × 702. Mean GPU pass times summed to 8.17 ms before and
+  9.19 ms after over the volcano, 6.94 and 6.67 ms at Cape. On Low at 755 × 421 the new volcano
+  view took 6.41 ms. These are short samples on one machine. Check integrated graphics separately.
+- At full detail the 1,024 mountain samples in `terrainProbe()` had 4.9 cm error at p99 and
+  9.6 cm worst case. The global probe has a 7.572 m outlier at sample 3056 (zero-based). It
+  uploads only four sites around [1,0,0] even for global points, missing the pad grading 3,787 m
+  from Asaro Field. The CPU gives 205.344 m with grading and 212.912 m without it.

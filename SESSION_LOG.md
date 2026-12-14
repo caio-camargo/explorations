@@ -38,6 +38,20 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Tellus rock and snow
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.405 in `explorations/launchpad/`. Added rock shading, snow breakup, volcanic channels and
+  detail at zoom in `app/gl.js` and `app/render.js`. Kept the simulation terrain intact.
+- Added reference views 313–317 in `views.js`, aerofx-75 in `tests/look.mjs`, and updated
+  `sim/core.js`, `TESTING.md` 440, `NOTES.md` and `notes/look.md`. Lint, numbering and smoke passed.
+- Local comparison in `output/graphics-rock/compare.html` in the Launchpad workspace. Used
+  `shot.mjs` for matching views, High and Low GPU timings and an experimental orbital lens.
+- Next steps include testing on integrated graphics and reviewing the crater step and straight
+  seams visible at high zoom before adding camera gameplay.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tellus vegetation and orbital photo study
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

@@ -124,15 +124,22 @@ vec4 wTex(vec3 g){return wTexUV(wUV(g));}
 vec3 toGen(vec3 pf){return vec3(uGen.x*pf.x+uGen.y*pf.z,pf.y,-uGen.y*pf.x+uGen.x*pf.z);}
 // k = how many octaves (fractional: the last one fades in). The CPU always uses all 9; the GPU drops the ones finer
 // than a pixel, and while marching high above the ground it uses fewer still and pays for them with a height bound.
+uniform float uRockHi;
+// Same offset as hgtGen. Reuse the cone direction when shading the flanks.
+vec3 ventOffset(vec3 x){
+ ivec3 i=ivec3(floor(x));
+ return fract(x)-.25-.5*vec3(ih(i+ivec3(0,0,78)),ih(i+ivec3(0,0,79)),ih(i+ivec3(0,0,80)));
+}
 float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=w.x,v=w.z,sf=w.w,lat=abs(g.y);
  float e=e0>3500.?3500.+(e0-3500.)*.5:e0,f=${HF0.toFixed(5)},a=1.,rid=0.,hil=0.,wgt=1.;
- for(int i=0;i<9;i++){float q=clamp(k-float(i),0.,1.);if(q<=0.)break;float n=mix(.5,tn(g*f+vec3(11.3,3.7,7.1)),q),r=1.-abs(2.*n-1.);r*=r*wgt;wgt=clamp(r*1.6,0.,1.);rid+=a*r;hil+=a*(n-.5);f*=2.03;a*=.5;}
+ // Fade the ridge itself. Interpolating n toward .5 first created a full ridge just before an octave vanished.
+ for(int i=0;i<9;i++){float q=clamp(k-float(i),0.,1.);if(q<=0.)break;float n=tn(g*f+vec3(11.3,3.7,7.1)),r=1.-abs(2.*n-1.);r*=r*wgt;wgt=clamp(r*1.6,0.,1.);rid+=a*q*r;hil+=a*q*(n-.5);f*=2.03;a*=.5;}
  const float AN=1.99609375;
  e+=((m*${RIDGE_A}.+120.)*rid/AN*1.3-m*${VALLEY}.+(380.+500.*sst(900.,0.,abs(e0)))*hil/AN*(1.-m*.5))*(1.-.9*sf);
  float gl=sst(.66,.82,lat)*sst(.08,.35,m)*sst(1800.,400.,e0);
  if(gl>0.){const float F1=${FJ1.toFixed(5)},F2=${FJ2.toFixed(5)};float wv=tn(vec3(g.x*F1,g.y*F1+5.,g.z*F1))-.5,l=abs(tn(vec3(g.x*F2+wv*3.,g.y*F2,g.z*F2+wv*3.))-.5);e-=gl*1500.*(1.-sst(.01,.06,l));}
  if(v>.15){vec3 x=g*${VOLF.toFixed(5)},fl=floor(x);ivec3 i=ivec3(fl);
-  if(ih(i+ivec3(0,0,77))<.55){float dd=length(x-fl-.25-.5*vec3(ih(i+ivec3(0,0,78)),ih(i+ivec3(0,0,79)),ih(i+ivec3(0,0,80))))/.25;
+  if(ih(i+ivec3(0,0,77))<.55){float dd=length(ventOffset(x))/.25;
    if(dd<1.)e+=v*(1800.+1600.*ih(i+ivec3(0,0,81)))*(1.-dd)*(1.-dd)*(dd<.12?.6+3.*dd:1.);}}
  return e;}
 // the nearest pad's own ground (QUEUE Q105): sim/world.js siteShape, term for term (change both). q = (east, south) in
@@ -156,8 +163,11 @@ float terr(vec3 pf,float k,out float m,out float ub){m=0.;vec3 g=toGen(pf);vec2 
 float terr(vec3 pf,float k){float m,ub;return terr(pf,k,m,ub);}
 // octaves worth drawing at a footprint fw (m per pixel): the finest kept has a wavelength of at least two pixels
 float octF(float fw){return clamp(log2(25000./(2.*max(fw,.5)))/1.0215+1.,1.,9.);}
-// ...and at distance t: all 9 (the physics' ground, to the millimetre) within 2 km of the camera, easing to 5 by ~20 km
-float octT(float t,float fw){return min(octF(fw),clamp(9.-1.2*log2(max(t,1.)/2000.),5.,9.));}
+// On High let a narrow field of view resolve distant crags. Keep the cheaper distance
+// cap on Low and when each pixel already spans a hillside.
+float octT(float t,float fw){
+ float cap=clamp(9.-1.2*log2(max(t,1.)/2000.),5.,9.);
+ return min(octF(fw),mix(cap,9.,uRockHi*sst(135.,20.,fw)));}
 // march the ray through the shell of possible terrain (sea level to R+uTop). Returns the hit distance (1e30 = none)
 // and the height there (negative: the sea surface over that depth). Altitude along the ray uses cc from the CPU in
 // float64, (t²−2tb+cc)/(|p|+R), so it stays centimetre-accurate even a few metres above the ground.
@@ -487,10 +497,74 @@ vec3 farmland(vec3 pf,vec2 gx,float W,float fw,float frac,vec3 nat,float det,flo
   col=mix(col,mix(mix(vec3(.09,.1,.06),rc,roof),vec3(.12,.115,.1),sst(5.,20.,fw)),vil*.75);
   gLit+=vil*mix(1.-roof,1.,sst(5.,20.,fw))*lampPools(gx+7.,28.,fw);}   // (Q447) the village's lamps, between the roofs
  return col;}
+// A 3D relief lookup so ledges wrap around steep faces. The alpha channel also drives the
+// snow line: frost collects in recesses, with dark stone visible through the thinner patches.
+uniform highp sampler3D uRock;
+float gRockFill;
+vec4 bedrock(vec3 q,float texels){
+ return textureLod(uRock,q,max(0.,log2(max(texels,1.))))-.5;
+}
+void rockFace(vec3 pf,vec3 loc,float h,float fw,float v,float k,
+              inout vec3 npf,inout vec3 col,inout vec3 snow,inout float sn,inout float ice){
+ // The coarse folds and beds are in planet-fixed metres. Below 1 km use loc for precision,
+ // with periods that divide the kilometre by which the origin can move.
+ vec3 p=pf*(uPR+h);
+ vec4 fold=bedrock(p/3870.,fw*(64./3870.));
+ vec4 ledge=bedrock((p+fold.xyz*26.)/730.,fw*(64./730.));
+ vec4 chips=bedrock(loc/125.,fw*(64./125.));
+ vec4 fine=vec4(0.);
+ if(uRockHi>.5&&fw<2.)fine=(bedrock(loc/20.,fw*3.2)+.72*bedrock(loc/4.,fw*16.))*sst(2.,.65,fw);
+ // A tilting bed cut into the slope. The phase follows altitude, distorted by folds.
+ float z=h*.035+dot(p,vec3(.006,-.004,.008))+9.*fold.w+3.*ledge.w;
+ float beds=sin(z)*sin(.39*z+fold.w*6.)*sst(40.,8.,fw)*(1.-.85*v);
+ vec4 grain=fold+.82*ledge+.68*chips+.62*fine;
+ vec3 bump=.54*fold.xyz+.47*ledge.xyz+.41*chips.xyz+.36*fine.xyz;
+ // Ash gullies fan out from a vent. Sample across the slope more often than down it.
+ // Their width grows with distance from the rim and they dissolve toward the foot.
+ float ash=0.;
+ if(v>.15&&fw<54.){
+  vec3 g=toGen(pf),x=g*${VOLF.toFixed(5)},r=ventOffset(x);
+  float d=length(r)*4.;
+  if(d<1.&&ih(ivec3(floor(x))+ivec3(0,0,77))<.55){
+   vec3 planar=r-g*dot(g,r);
+   float radius=max(length(planar),.004);
+   vec3 ray=planar/radius;
+   vec3 q=ray*(.36+.09*d)+floor(x)*.31+fold.xyz*.021;
+   float lod=fw*.0033/radius;
+   vec4 channel=bedrock(q,lod)+.6*bedrock(q*3.7+ledge.xyz*.018,lod*3.7);
+   float flow=sst(.045,.13,d)*sst(1.,.51,d)*sst(54.,14.,fw)*sst(.15,.55,v);
+   vec3 side=cross(g,ray);
+   vec3 axis=vec3(uGen.x*side.x-uGen.y*side.z,side.y,uGen.y*side.x+uGen.x*side.z);
+   bump+=axis*dot(side,channel.xyz)*flow*1.32;
+   ash=flow*clamp(2.6*channel.w+.08,-.85,.85);
+   grain.w+=ash*.34;
+  }
+ }
+ bump-=npf*dot(npf,bump);
+ vec3 broken=normalize(npf+bump);
+ float rake=1.-dot(pf,broken),slope=1.-dot(pf,npf);
+ float rough=mix(slope,rake,.5)+.16*grain.w+.012*beds;
+ float exposed=sst(.038,.19,rough+.027*v);
+ float cap=max(sn,ice);
+ float deposit=sst(.3,.8,cap+.13-grain.w*.6-1.1*rough);
+ float hold=mix(cap,deposit,.82)*(1.-.93*exposed);
+ // Warm talus on shallower ledges, cold slate on cliffs and charcoal on volcanic arcs.
+ vec3 stone=mix(vec3(.184,.151,.121),vec3(.081,.087,.099),sst(.05,.31,rough-.12*beds));
+ stone=mix(stone,mix(vec3(.052,.049,.051),vec3(.15,.084,.054),sst(.05,.67,ash)),sst(.22,.85,v)*.84);
+ stone*=clamp(.94+1.12*grain.w+.105*beds,.32,1.64);
+ float outcrop=max(exposed,max(cap,.83*v));
+ col=mix(col,stone,k*outcrop);
+ snow=mix(snow,vec3(.46,.53,.61)*clamp(1.+.45*grain.w,.75,1.18),k*.7);
+ sn=mix(sn,hold,k);ice=mix(ice,hold,k);
+ float detail=k*mix(.35,1.,outcrop)*(1.-.70*hold);
+ npf=normalize(mix(npf,broken,detail));
+ gRockFill=k*(.65+.35*clamp(grain.w+.5,0.,1.));
+}
 // (Q403, PLAYTEST #99) hw: how much the height changes across this pixel (fwidth in main). The coast was a hard h < 0
 // per pixel, a staircase from afar; now sea and land blend over ±hw/2 (sharp close up, soft from orbit), and the
 // shallow fringe and the beach widen with it
-vec3 tellus(vec3 pf,vec3 npf,float h,vec2 gx,float det,float fade,float fw,float hw,out float ocean){
+vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw,float hw,out float ocean,vec3 loc){
+ gRockFill=0.;
  float sea=hw>1.?sst(.5*hw,-.5*hw,h):step(h,0.);vec3 seaC=vec3(0.);ocean=sea;
  if(sea>0.){float dp=max(-h,0.);vec3 col=mix(vec3(.007,.04,.11),vec3(.003,.016,.06),sst(200.,3000.,dp));col=mix(col,vec3(.006,.03,.045),.45*sst(.55,.85,abs(pf.y)));   // (Q323) greener cold seas
   seaC=mix(col,vec3(.02,.11,.12),pow(sst(70.+.5*hw,0.,dp),2.));                      // shallow turquoise over the shelf
@@ -553,6 +627,9 @@ vec3 tellus(vec3 pf,vec3 npf,float h,vec2 gx,float det,float fade,float fw,float
  // and ~1.2 km noise, more on steeper slopes, none on flat ice sheets), old blue glacier ice in the hollows, and the snow's tone varies
  if(uIv>0.){float ex=vn(pf*300.)*.6+vn(pf*1100.)*.4,bare=sst(.55,.68,ex+.25*sst(.05,.12,slope))*sst(.003,.02,slope);ice*=1.-.85*bare*uIv;sn*=1.-.85*bare*uIv;
   snow=mix(snow,vec3(.42,.52,.62),sst(.6,.78,vn(pf*640.+5.))*.45*uIv*sst(.02,.0,slope))*(1.-.1*uIv+.2*uIv*mid);}
+ float k=sst(155.,34.,fw)*sst(70.,520.,h)*max(sst(.13,.6,max(m,v)),sst(.05,.18,slope));
+ if(uNS>0)k*=sst(2000.,4500.,length(pf-uSites[0].xyz)*uPR);
+ if(k>.001)rockFace(pf,loc,h,fw,v,k,npf,col,snow,sn,ice);
  return mix(mix(col,snow,max(sn,ice)),seaC,sea);}
 // clouds: one thin shell at 3 km. Coverage is the same value noise, in planet-fixed coordinates (so weather turns with the
 // planet) drifting slowly (uCT), with a large-scale term that groups cells into weather systems.
@@ -666,9 +743,12 @@ void main(){
   float fade=sst(4000.,150.,tP),det=fade>0.?detailF(loc,fw):.5,oc;
   // the terrain normal from the height field (planet-fixed), over about a pixel and a half
   vec3 npf=pf;if(hT>=0.){float kF=octT(tP,tP*uPix),eps=max(fw*1.5,1.);vec3 t1=normalize(cross(vec3(0,1,0),pf)+vec3(1e-6,0,0)),t2=cross(pf,t1);
+   // On high ground a one-metre difference amplifies float rounding into visible stripes.
+   // Average the underlying slope over a few metres. The detailed material supplies the fine normal.
+   if(uNS==0||length(pf-uSites[0].xyz)*uPR>4500.)eps=max(eps,mix(1.,8.,sst(600.,1800.,hT)));
    npf=normalize(pf-(t1*(terr(normalize(pf+t1*(eps/uPR)),kF)-hT)+t2*(terr(normalize(pf+t2*(eps/uPR)),kF)-hT))/eps);
    if(uPadK.x>1.5){vec2 q=padXZ(pf);if(dot(q,q)<${SHAPE_R*SHAPE_R}.&&abs(siteShapeG(q))>.05)npf=normalize(mix(npf,pf,.5));}}   // (Q105) the pad's own ground: relief shading halved, so a cut bank facing away from the sun isn't black (the sky's ambient is ~1 %)
-  gLit=0.;vec3 alb=tellus(pf,npf,hT,gx,det,fade,fw,hwT,oc);
+  gLit=0.;vec3 alb=tellus(pf,npf,hT,gx,det,fade,fw,hwT,oc,loc);
   // (Q105) the site's own ground cover, in the nearest pad's frame: Coastal's clearing of cut grass, the jungle's dark,
   // mottled canopy round it (the rails and the assembly building kept clear, down to the beach when wet; the contrast
   // makes the treeline, since an equatorial site's own colour is already rainforest), Isle's pasture on its headland
@@ -712,6 +792,8 @@ void main(){
   float ciS=1.,ciL=0.,ciM=1.;if(uCiP.y>.5&&oc<.5){vec3 pv=loc-uCiL;float e2=max(.73*uCiQ.x,1.03*uCiK);if(dot(pv,pv)<e2*e2){vec3 sp=uProt*uSun,a0=alb;
     alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,vec3(dot(sp,uCiX),dot(sp,uCiZ),dot(sp,uCiU)),ciM,ciS,ciL);alb=mix(a0,alb,uCiF);ciM=mix(1.,ciM,uCiF);ciL*=uCiF;street*=ciM;ciS=mix(1.,mix(.2,1.,ciS),uCiF);}}   // a shadow keeps a fifth: the sky's light, which the ground's own ambient term leaves out
   col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));
+  // Skylight reaches the shaded side of the range even at a low sun.
+  col+=alb*vec3(.21,.30,.46)*gRockFill*sst(-.07,.32,ndl);
   // night lights: a soft glow from orbit; up close they gather onto the streets
   col+=vec3(1.,.6,.25)*(ct.g*mix(1.,.08+1.6*street,fade)*ciM+ciL+${NIGHT_VIL.toFixed(2)}*gLit)*(1.-oc)*.55*(1.-smoothstep(-.12,.05,ndl));   // (Q447) + villages and the site's town
   // (Q323, BEAUTY B6.3, Q268) the sea: the sky reflected by Fresnel (it brightens toward the limb), and a sunglint as a
@@ -1247,6 +1329,45 @@ void main(){float R=uB.x,L=uB.y,re=uB.z;vec3 rd=normalize(vL-uCam);
   C+=Tr*e*st;Tr*=exp(-(uSo*soot+uOp*uI*(core*d*.4+mantle*.25+body*.12))*st);if(max(Tr.r,max(Tr.g,Tr.b))<.02)break;}
  float a=1.-dot(Tr,vec3(.333));
  o=vec4(C*FXK,a);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;   // (Q314) radiance as it is: the core outshines the day and blooms
+// Tellus bedrock. A periodic 64³ height field, with the downhill vector in RGB and the
+// height in A. Mips average the vector before lighting. Every scale samples the same volume.
+// ==== ROCK FIELD BEGIN
+const ROCK_N=64;
+function rockField(){
+  const n=ROCK_N,N=n*n*n,R=rng(405),noise=Float32Array.from({length:N},()=>R()-.5);
+  const idx=(x,y,z)=>((z&(n-1))*n+(y&(n-1)))*n+(x&(n-1));
+  function field(x,y,z,k){
+    const i=Math.floor(x),j=Math.floor(y),l=Math.floor(z),mask=k-1;
+    const x0=i&mask,x1=(i+1)&mask,y0=(j&mask)*n,y1=((j+1)&mask)*n,z0=(l&mask)*n*n,z1=((l+1)&mask)*n*n;
+    const a=x-i,b=y-j,c=z-l;
+    return ((noise[z0+y0+x0]*(1-a)+noise[z0+y0+x1]*a)*(1-b)+(noise[z0+y1+x0]*(1-a)+noise[z0+y1+x1]*a)*b)*(1-c)
+          +((noise[z1+y0+x0]*(1-a)+noise[z1+y0+x1]*a)*(1-b)+(noise[z1+y1+x0]*(1-a)+noise[z1+y1+x1]*a)*b)*c;
+  }
+  const h=new Float32Array(N),out=new Uint8ClampedArray(4*N);
+  for(let z=0,p=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,p++){
+    const a=field(x/16,y/16,z/16,4),b=field(x/8+3+a,y/8-a,z/8+5,8);
+    const c=field(x/4+b,y/4+3,z/4-a,16),d=field(x/2,y/2+b,z/2+7,32);
+    // Broad planes cut by narrow joints and finer broken edges.
+    const seam=Math.max(0,1-14*Math.abs(b+.22*c));
+    h[p]=.56+.79*a+.42*b+.3*c+.18*d+.105*noise[p]-.22*seam;
+  }
+  for(let z=0,p=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,p++){
+    out[4*p]=127.5+460*(h[idx(x-1,y,z)]-h[idx(x+1,y,z)]);
+    out[4*p+1]=127.5+460*(h[idx(x,y-1,z)]-h[idx(x,y+1,z)]);
+    out[4*p+2]=127.5+460*(h[idx(x,y,z-1)]-h[idx(x,y,z+1)]);
+    out[4*p+3]=255*h[p];
+  }
+  return new Uint8Array(out.buffer);
+}
+// ==== ROCK FIELD END
+const ROCK_TEX=(()=>{
+  const t=gl.createTexture(),n=ROCK_N;
+  gl.bindTexture(gl.TEXTURE_3D,t);
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,rockField());
+  gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_3D);gl.bindTexture(gl.TEXTURE_3D,null);
+  return t;
+})();
 // 32³ tiling value noise for the plume's turbulence: one trilinear fetch per octave instead of eight hashes
 const PNOISE=(()=>{const n=32,d=new Uint8Array(n*n*n);let x=12345;for(let i=0;i<d.length;i++){x=(x*1103515245+12345)>>>0;d[i]=x>>>24}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,t);gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,n,n,n,0,gl.RED,gl.UNSIGNED_BYTE,d);

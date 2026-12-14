@@ -925,7 +925,7 @@
     && /const FARM_FX=true;/.test(pg) && /float fline\(float d,float w,float fw,float sz\)/.test(pg) && /farmland\(pf,gx,W,fw,frac,col,det,fade\)/.test(pg)
     && !/vec2 cl2=mod\(floor\(gx\/260\.\),4096\.\)/.test(pg);
   const coast = /float hwT=fwidth\(tP\)<\.3\*tP\?min\(fwidth\(hT\),2000\.\):0\.;/.test(pg) && /float sea=hw>1\.\?sst\(\.5\*hw,-\.5\*hw,h\):step\(h,0\.\);/.test(pg)
-    && /return mix\(mix\(col,snow,max\(sn,ice\)\),seaC,sea\);/.test(pg) && /tellus\(pf,npf,hT,gx,det,fade,fw,hwT,oc\)/.test(pg);
+    && /return mix\(mix\(col,snow,max\(sn,ice\)\),seaC,sea\);/.test(pg) && /tellus\(pf,npf,hT,gx,det,fade,fw,hwT,oc,loc\)/.test(pg);
   check('farmland round settled land, filtered by footprint; the coast blended over the pixel (views 175–177)', farm && coast && /if \(n >= 175 && n <= 177\)/.test(vj),
     `farmland ${farm} · coast ${coast}`);
 }
@@ -1913,4 +1913,27 @@
     && b.every(([x, z]) => Math.hypot(x, z) >= 100 && Math.hypot(x, z) < api.PAD_FLAT)
     && JSON.stringify(a) === JSON.stringify(plan(road, true, 509)),
     `Coastal ${a.length}, Cape ${b.length}, clear ${clear}`);
+}
+
+// aerofx-75. Tellus rock. Generate the volume twice and check its downhill vectors against
+// the encoded height differences across every wrap seam. Flat or clamped edges show up on cliffs.
+{
+  const field = html.slice(html.indexOf('// ==== ROCK FIELD BEGIN'), html.indexOf('// ==== ROCK FIELD END'));
+  const { rockField, n } = new Function('rng', field + '\nreturn {rockField,n:ROCK_N}')(api.rng);
+  const data = rockField(), again = rockField();
+  let seams = 0, aligned = 0, lo = 255, hi = 0;
+  for (let i = 0; i < n ** 3; i++) {
+    const a = data[4*i+3]; lo = Math.min(lo, a); hi = Math.max(hi, a);
+    for (let axis = 0, step = 1; axis < 3; axis++, step *= n) {
+      if (Math.floor(i / step) % n !== 0) continue;
+      const dh = data[4*(i+(n-1)*step)+3] - data[4*(i+step)+3];
+      if (Math.abs(dh) < 4) continue;
+      seams++;
+      if (dh * (data[4*i+axis] - 127.5) > 0) aligned++;
+    }
+  }
+  check('Tellus bedrock repeats with continuous lighting in all axes and stays within 1 MiB before mipmaps',
+    data.length === 4*n**3 && data.length <= 1048576 && hi-lo > 180 && data.every((v, i) => v === again[i])
+      && seams > n*n && aligned === seams,
+    `${n}³ · heights ${lo}–${hi} · ${aligned}/${seams} seam slopes aligned`);
 }
