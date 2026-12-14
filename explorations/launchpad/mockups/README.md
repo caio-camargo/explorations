@@ -1,7 +1,22 @@
 # Launchpad — mock-ups
-**Version**: 0.1.54 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-14 · **Status**: for Caio to pick
+**Version**: 0.1.55 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-14 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
+
+## craft-design/ — fuel tanks (2026-12-14)
+
+Open [the tank study](craft-design/index.html?tanks) or run
+`node mockups/craft-design/export.mjs <path-to-output.html> tanks` from Launchpad for the standalone version.
+Compare the four tank lengths in the 1.25 m family individually, then select Orbiter for the full stack. Top
+shows the exposed end. Mixed places a single amber first stage under painted tanks. Connected ends omit hidden details. The stock command pod stays on all three stacks.
+
+- **00** shows the original Cape tank with its existing finish and fittings.
+- **01** combines a white barrel, dark ribbed collars and exposed lines.
+- **02** pairs amber insulation with pale skirts and a covered service channel.
+
+`tanks.js` supplies the proposed shapes and material changes for the viewer only. The marks on the barrels
+illustrate placement. Before integration resolve program lettering, other schools, side attachments and distant detail.
+Next parts requested are thrusters, fins, decouplers, heat shield and parachute. No design selected yet.
 
 ## craft-design/ — capsule silhouettes (2026-12-14)
 

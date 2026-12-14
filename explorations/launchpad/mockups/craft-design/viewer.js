@@ -3,7 +3,29 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), panes=[...document.querySelectorAll('article')];
-const prog=mkProg(MESH_VS,MESH_FS.replace('o=vec4(max(c,vec3(0.)),1.);',
+const tanks=document.documentElement.dataset.study==='tanks'||location.search.includes('tanks');
+if(tanks){
+  document.title='Launchpad · Fuel tanks';
+  document.querySelector('header b').textContent='Launchpad  /  Design study 02';
+  document.querySelector('h1').textContent='Fuel tanks';
+  $('mode').children[2].textContent='Painted';
+  $('mode').children[3].textContent='Insulated';
+  $('scale').innerHTML=['1 t','2 t','4 t','8 t','Orbiter','Mixed'].map(s=>'<button>'+s+'</button>').join('');
+  $('angle').children[1].textContent='Top';
+  const copy=[
+    ['Current','Cape standard','The original tank, with the game’s existing paint and fittings.'],
+    ['Painted','Ribbed collars','Satin white panels, dark end rings and two exposed lines on the side.'],
+    ['Insulated','Amber shell','Textured insulation between light skirts, with a covered service channel.']
+  ];
+  panes.forEach((p,i)=>{
+    const [label,name,notes]=copy[i];
+    p.querySelector('small').textContent='0'+i+'  /  '+label;
+    p.querySelector('h2').textContent=name;
+    p.querySelector('p').textContent=notes;
+  });
+}
+const fragment=tanks?tankShader(MESH_FS):MESH_FS;
+const prog=mkProg(MESH_VS,fragment.replace('o=vec4(max(c,vec3(0.)),1.);',
   `if(m==4){
     float stripe=Rr.y+.36*Rr.x;
     float box=smoothstep(.39,.42,stripe)*(1.-smoothstep(.5,.54,stripe));
@@ -16,16 +38,17 @@ const cache=new Map();
 function sample(id,scale){
   const key=id+':'+scale;
   if(cache.has(key))return cache.get(key);
-  const names=scale===2?[...PRESETS.Orbiter]:scale===1?['chute','pod']:['pod'];
-  if(id===2)names[names.indexOf('pod')]='crew';
+  const names=tanks?(scale>=4?[...PRESETS.Orbiter]:['t'+2**scale]):scale===2?[...PRESETS.Orbiter]:scale===1?['chute','pod']:['pod'];
+  if(!tanks&&id===2)names[names.indexOf('pod')]='crew';
   const parts=assemble(names).parts.filter(p=>p.on);
-  const mesh=id?capsuleStudy(parts,id):partsMesh(parts);
+  const mesh=id?(tanks?tankStudy:capsuleStudy)(parts,tanks&&scale===5&&id===2?3:id):partsMesh(parts);
   const bottom=Math.min(...parts.map(p=>p.y0)),top=Math.max(...parts.map(p=>p.y0+p.h));
   const model={mesh,parts,mid:(bottom+top)/2,height:top-bottom};
   cache.set(key,model);
   return model;
 }
-let mode=0,scale=0,yaw=.33,pitch=-.22,zoom=1,light=-1,spin=false,frame=0;
+const initialYaw=tanks?-.23:.33,initialPitch=tanks?-.24:-.22;
+let mode=0,scale=tanks?1:0,yaw=initialYaw,pitch=initialPitch,zoom=1,light=-1,spin=false,frame=0;
 function draw(){
   frame=0;
   const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -41,9 +64,9 @@ function draw(){
   for(const [col,id] of ids.entries()){
     const {mesh,parts,mid,height}=sample(id,scale);
     const aspect=w/H,ty=.19,tx=ty*aspect;
-    const avail=Math.max(.26,1-(cv.clientHeight<400?86:180)/cv.clientHeight);
-    const dist=Math.max((height+.18)/avail/ty,(scale===2?3.6:1.56)/tx)*.5/zoom;
-    const a=yaw-Math.PI/4,q=[0,Math.sin(a/2),0,Math.cos(a/2)];
+    const avail=Math.max(.26,1-(cv.clientHeight<400?86:tanks?186:180)/cv.clientHeight);
+    const dist=Math.max((height+.18)/avail/ty,(scale>=(tanks?4:2)?3.6:1.56)/tx)*.5/zoom;
+    const a=yaw-(tanks?0:Math.PI/4),q=[0,Math.sin(a/2),0,Math.cos(a/2)];
     const M=modelQ(q,[0,sy*dist,-cy*dist],[0,-mid,0]);
     const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,-1,-1,0,0,-.1,0];
     const sh=PSSM&&shipShadow([[mesh,M,parts]],L);
@@ -66,12 +89,19 @@ function select(id,n){[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pr
 function group(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>{fn(i);invalidate()})}
 function layout(){
   panes.forEach((p,i)=>{p.hidden=!!mode&&mode!==i+1;p.querySelector('p').hidden=zoom>1.15});
+  if(tanks){
+    const mixed=scale===5;
+    $('mode').children[3].textContent=mixed?'Mixed':'Insulated';
+    panes[2].querySelector('small').textContent=mixed?'02  /  Mixed':'02  /  Insulated';
+    panes[2].querySelector('h2').textContent=mixed?'Amber first stage':'Amber shell';
+    panes[2].querySelector('p').textContent=mixed?'Amber on the lower stage, painted white above it.':'Textured insulation between light skirts, with a covered service channel.';
+  }
   select('mode',mode);select('scale',scale);
 }
 group('mode',i=>{mode=i;layout()});
-group('scale',i=>{scale=i;zoom=1;layout()});
+group('scale',i=>{scale=i;zoom=1;if(tanks&&scale>=4)pitch=-.09;layout()});
 function stop(){spin=false;$('spin').textContent='Rotate'}
-group('angle',i=>{stop();yaw=[0,Math.PI/2,Math.PI,.33][i];pitch=i===3?-.22:-.045;zoom=1;layout()});
+group('angle',i=>{stop();yaw=[0,tanks?-.42:Math.PI/2,Math.PI,initialYaw][i];pitch=i===3?initialPitch:tanks&&i===1?-1.23:-.045;zoom=1;layout()});
 $('light').onclick=()=>{light=-light;$('light').textContent='Light from '+(light<0?'right':'left');invalidate()};
 let last=0;
 function turn(now){if(!spin)return;yaw+=Math.min(now-last,80)*.00048;last=now;invalidate();requestAnimationFrame(turn)}

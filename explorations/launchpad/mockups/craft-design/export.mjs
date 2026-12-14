@@ -1,4 +1,4 @@
-// node export.mjs <output.html> — single, local file, with only the ship renderer.
+// node export.mjs <output.html> [tanks] — single, local file, with only the ship renderer.
 // Anchor to declarations so edits in terrain and sky don't change the selection.
 import {readFileSync,writeFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
@@ -26,4 +26,4 @@ const html=read('index.html').replace(/<script src="([^"]+)"><\/script>/g,(_,fil
   return '<script>\n'+code.replace(/<\/script/gi,'<\\/script')+'\n</script>';
 });
 if(!process.argv[2])throw Error('Supply the output path');
-writeFileSync(process.argv[2],html);
+writeFileSync(process.argv[2],process.argv[3]==='tanks'?html.replace('<html lang="en">','<html lang="en" data-study="tanks">'):html);

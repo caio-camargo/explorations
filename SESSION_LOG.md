@@ -9244,3 +9244,14 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   The first viewer loaded world generation too. The export skips it and the scenery shaders.
 - Awaiting design feedback. Before integration check fit against adjacent parts, picking and silhouette, and simplify
   distant meshes. The shells have 10,858 and 11,698 triangles against 604 today. Science package suggested next.
+
+## 2026-12-14 — Launchpad basic parts, fuel tanks first (Codex, craft-design, local)
+
+- User liked the capsule studies. Start with the basic parts. Fuel tank mock-ups in
+  `explorations/launchpad/mockups/craft-design/` compare the original, a painted tank and an insulated tank.
+  Added `tanks.js`, updated the studio, exporter and mock-up index. No game edits.
+- Local standalone `C:/Users/caioa/dev/launchpad/output/craft-design/tanks.html`. Compare 1, 2, 4 and 8 t,
+  Orbiter and Mixed. An earlier weld bead crossed the emblem on long tanks. Moved the emblem between welds.
+- Checked 11 renders with no GL errors, finite vertex data and identical end heights for every size and the stack.
+  High detail for close inspection. Before integration address LOD, marking rules, other schools and side mounts.
+- Pending feedback on tank finishes. Further requested studies include thrusters, fins, decouplers, heat shield and parachute.
