@@ -1,7 +1,23 @@
 # Launchpad — mock-ups
-**Version**: 0.1.53 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-09 · **Status**: for Caio to pick
+**Version**: 0.1.54 · **Author**: Caio Camargo + Claude (flow session; bodies round 2: sky & bodies beat; suits: effects beat; heads, faces: look & sound) · **Created**: 2026-10-08 · **Updated**: 2026-12-14 · **Status**: for Caio to pick
 **Purpose**: Static pages for choosing how things look, from pictures. **Never loaded by `index.html`**: no game code, no merge risk.
 Stills go to `output/launchpad/mockups/<topic>/`. One line per option; Caio's pick is recorded here and in QUEUE.
+
+## craft-design/ — capsule silhouettes (2026-12-14)
+
+Open [the study](craft-design/index.html) in a WebGL2 browser. For a faster standalone copy run
+`node mockups/craft-design/export.mjs <path-to-output.html>` from Launchpad. The export skips world generation and
+the scenery shaders. The viewer uses the game's Cape meshes under a studio light with a glass reflection and a
+display curve. Rotate all three together or select one, then compare with a parachute or the full Orbiter stack.
+
+- **00** shows the current shell shared by the command pod and crew capsule.
+- **01** gives the command pod a ribbed taper, narrow neck and one framed pane.
+- **02** gives the crew capsule fuller shoulders, two windows and a curved side hatch. The Orbiter view swaps
+  this capsule into the same stack to compare silhouettes.
+
+The new shells in `models.js` are visual proposals. `viewer.js` draws the comparison. Both keep the 1.2 m height.
+The wider sides would need a fit and picking check before integration. Use a simpler distance mesh for flight.
+No choice recorded yet.
 
 ## kit/ — the grammar of text elements ([`ELEMENTS.md`](../ELEMENTS.md), 2026-11-18)
 

@@ -9232,3 +9232,15 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   - `q477`: merge or park Q636.
   - `launchpad/_old-clones/`: delete once Caio says the old stashes are not wanted.
   - Moving `playtest-out` under `dev/launchpad/` needs `PT_OUT`'s default changed in `playtest.mjs` (a code change, CI).
+
+## 2026-12-14 — Launchpad craft and parts design (Codex, craft-design, local)
+
+- Reviewed the Orbiter, Sounding, Big Lunar and Lunar in six reference views on v1.403.
+- Added a 3D comparison under Launchpad `mockups/craft-design/` and indexed it in `mockups/README.md`.
+  The command pod and crew capsule currently share one mesh. Tried a ribbed single-window taper and a light,
+  broader two-window cabin in the Cape style. No edits to game files, shared renderer or other worktrees.
+- Local outputs in `C:/Users/caioa/dev/launchpad/output/craft-design/` include `review.html` and the self-contained
+  `capsules.html`. Nine browser captures with no GL errors. Verified mesh bounds, finite values and unchanged parts.
+  The first viewer loaded world generation too. The export skips it and the scenery shaders.
+- Awaiting design feedback. Before integration check fit against adjacent parts, picking and silhouette, and simplify
+  distant meshes. The shells have 10,858 and 11,698 triangles against 604 today. Science package suggested next.
