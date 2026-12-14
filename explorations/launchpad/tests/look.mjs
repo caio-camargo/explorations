@@ -1937,3 +1937,21 @@
       && seams > n*n && aligned === seams,
     `${n}³ · heights ${lo}–${hi} · ${aligned}/${seams} seam slopes aligned`);
 }
+
+// aerofx-76. Regenerating the nearby field must leave the same stones on the same ground.
+{
+  const section = html.slice(html.indexOf('// ==== SCREE BEGIN'), html.indexOf('// ==== SCREE END'));
+  const { screeField, screeShape, mul, madd, len, siteFrame, terrainH, TELLUS } =
+    new Function(src + '\n' + section + '\nreturn {screeField,screeShape,mul,madd,len,siteFrame,terrainH,TELLUS}')();
+  const dir = [.9305169246763185, -.3436854670220123, -.1265644209435965];
+  const p = mul(dir, TELLUS.R + terrainH(dir)), eye = madd(p, siteFrame(dir).e, 18);
+  const first = screeField(p, new Map()), moved = screeField(eye, first.cache), fresh = screeField(eye, new Map());
+  const shared = [...moved.cache].filter(([id, group]) => group.length && first.cache.get(id) === group);
+  const rocks = shared.flatMap(([, group]) => group);
+  const err = Math.max(...rocks.map(b => Math.abs(len(b.p) - TELLUS.R - terrainH(b.p))));
+  check('Tellus stones stay seated across a field refresh and reuse stable groups',
+    err < .001 && rocks.length > 100 && moved.data.length > 90 && moved.data.length === fresh.data.length
+      && moved.data.every((x,i) => Number.isFinite(x) && x === fresh.data[i])
+      && screeShape().every(Number.isFinite) && rocks.every(b => b.r >= .14 && Math.abs(len(b.normal)-1) < 1e-6),
+    rocks.length + ' reused, ' + moved.data.length/9 + ' drawn, worst centre height error ' + err + ' m');
+}

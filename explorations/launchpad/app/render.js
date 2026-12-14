@@ -116,6 +116,7 @@ function render(){spoolFrame();
    gl.uniform3fv(u.uPc,Cp);gl.uniform1f(u.uPcc,(d-TELLUS.R)*(d+TELLUS.R));gl.uniform1f(u.uPR,TELLUS.R);gl.uniform1f(u.uAR,TELLUS.R+TELLUS.atm);if(u.uTrL)gl.uniform1i(u.uTrL,13);   // (Q322) the air's transmittance table (TRL_TEX)
    gl.uniformMatrix3fv(u.uProt,false,[c,0,s,0,1,0,-s,0,c]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,CITY_TEX);gl.uniform1i(u.uCity,0);
    const cpf=toPF(TELLUS,camW,simT);gl.uniform3fv(u.uPdet,cpf.map(x=>x-Math.round(x/1000)*1000));
+   if(u.uRimEye){const eye=rotY(cpf,-WORLD.lon0);gl.uniform4f(u.uRimEye,...eye,1)}
    {const ns=sitesNear(norm(cpf),4),t=ns[0],f=siteFrame(t.u),a=new Float32Array(16);ns.forEach((x,i)=>a.set([x.u[0],x.u[1],x.u[2],x.h],i*4));
     gl.uniform4fv(u['uSites[0]'],a);gl.uniform1i(u.uNS,ns.length);gl.uniform3fv(u.uPadE,f.e);gl.uniform3fv(u.uPadS,f.s);gl.uniform3f(u.uPadK,t.kind==='pad'?padSchoolOf(t):0,shapeLo(t),siteWet(t)?1:0);   // (Q105) the nearest pad's own ground
     gl.uniform3fv(u.uPadL,mul(t.u,TELLUS.R+t.h).map((x,i)=>x-Math.round(cpf[i]/1000)*1000));
@@ -165,6 +166,9 @@ function render(){spoolFrame();
   const drawMesh=(mesh,M,p)=>{gl.uniformMatrix4fv(m.uM,false,M);gl.uniform1f(m.uLit,lit(p));if(mesh.nMain!=null)meshLod(mesh,Math.hypot(M[12],M[13],M[14]));gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.n)};   // (Q316) a ship far away is drawn without its greebles
   const near=view!=='map'||mode==='editor';
   profMark('pads');if(DF)deskDraw(drawMesh,m,DF);
+  if(!DF&&near&&quality==='high'&&SCREE_FX){
+    try{drawScree(camW,VP)}catch(e){SCREE_FX=false;gl.useProgram(PMESH.p);console.error('scree: '+e.message)}
+  }
   if(!DF){const th=bodyTheta(TELLUS,simT);for(const t of SITES){const site=fromPF(TELLUS,mul(t.u,TELLUS.R+t.h),simT);if(len(sub(site,camW))>3e5)continue;   // every pad nearby, in its own frame
    const f=siteFrame(t.u),M=mat4(rotY(f.e,th),rotY(f.up,th),rotY(f.s,th),sub(site,camW));if(t.kind==='sea')drawMesh(seaHull(),M,site);gl.uniform1f(m.uPadM,1);drawMesh(padFor(t),M,site);const sm=siteMesh(t);if(sm)drawMesh(sm,M,site);gl.uniform1f(m.uPadM,0);   // (each site in its owner's school, Q159)
    if(GROVE_FX&&near&&t.kind==='pad'&&len(sub(site,camW))<1100&&quality==='high'&&[0,3].includes(padSchoolOf(t))){

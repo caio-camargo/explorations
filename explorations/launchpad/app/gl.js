@@ -130,6 +130,32 @@ vec3 ventOffset(vec3 x){
  ivec3 i=ivec3(floor(x));
  return fract(x)-.25-.5*vec3(ih(i+ivec3(0,0,78)),ih(i+ivec3(0,0,79)),ih(i+ivec3(0,0,80)));
 }
+// At flying distances replace the circular step with two slopes meeting in a broken crest.
+// The fade uses a continuous estimate of distance, so it never inherits the old step.
+// Within the boulder field the terrain matches the original landing and tape surface.
+uniform vec4 uRimEye; // camera in the generator frame, w = enabled (off in terrainProbe)
+float ventProfile(vec3 g,vec3 x,vec3 offset,float d,float ground,float rise){
+ float side=(1.-d)*(1.-d);
+ float legacy=side*(d<.12?.6+3.*d:1.);
+ if(d>=.36||uRimEye.w==0.)return legacy;
+ float dist=length(g*(uPR+ground+rise*min(side,.6+1.48*d))-uRimEye.xyz);
+ float fade=sst(170.,840.,dist)*sst(.36,.175,d);
+ if(fade==0.)return legacy;
+ // Per-vent bends, smaller cuts across the crest, and a breach on one side.
+ vec3 p=offset*4.,phase=floor(x)*.71;
+ vec3 fold=sin(phase+mat3(22.,-37.,57.,-31.,19.,41.,9.,28.,-32.)*p);
+ float cut=.5+.29*sin(dot(p,vec3(108.,-74.,85.))+phase.x+fold.y)
+              +.21*sin(dot(p,vec3(68.,153.,-92.))+phase.y);
+ float bend=.013*fold.x+.009*fold.y+.005*fold.z+.005*(cut-.5);
+ float rim=sst(.018,.095,d);
+ float radius=d+.48*rim*bend;
+ float flank=(1.-radius)*(1.-radius);
+ float bowl=.60+1.48*radius;
+ float notch=sst(.15,.92,fold.y)*sst(-.35,.65,fold.x);
+ float crest=min(flank,bowl)-.012*pow(max(0.,1.-abs(flank-bowl)/.048),2.);
+ crest+=rim*(.007*fold.z+.006*(cut-.5)-.014*notch);
+ return mix(legacy,crest,fade);
+}
 float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=w.x,v=w.z,sf=w.w,lat=abs(g.y);
  float e=e0>3500.?3500.+(e0-3500.)*.5:e0,f=${HF0.toFixed(5)},a=1.,rid=0.,hil=0.,wgt=1.;
  // Fade the ridge itself. Interpolating n toward .5 first created a full ridge just before an octave vanished.
@@ -139,8 +165,14 @@ float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=
  float gl=sst(.66,.82,lat)*sst(.08,.35,m)*sst(1800.,400.,e0);
  if(gl>0.){const float F1=${FJ1.toFixed(5)},F2=${FJ2.toFixed(5)};float wv=tn(vec3(g.x*F1,g.y*F1+5.,g.z*F1))-.5,l=abs(tn(vec3(g.x*F2+wv*3.,g.y*F2,g.z*F2+wv*3.))-.5);e-=gl*1500.*(1.-sst(.01,.06,l));}
  if(v>.15){vec3 x=g*${VOLF.toFixed(5)},fl=floor(x);ivec3 i=ivec3(fl);
-  if(ih(i+ivec3(0,0,77))<.55){float dd=length(ventOffset(x))/.25;
-   if(dd<1.)e+=v*(1800.+1600.*ih(i+ivec3(0,0,81)))*(1.-dd)*(1.-dd)*(dd<.12?.6+3.*dd:1.);}}
+  if(ih(i+ivec3(0,0,77))<.55){
+   vec3 offset=ventOffset(x);float dd=length(offset)*4.;
+   if(dd<1.){
+    float rise=v*(1800.+1600.*ih(i+ivec3(0,0,81)));
+    e+=rise*ventProfile(g,x,offset,dd,e,rise);
+   }
+  }
+ }
  return e;}
 // the nearest pad's own ground (QUEUE Q105): sim/world.js siteShape, term for term (change both). q = (east, south) in
 // metres in the pad's frame; uPadK = its school, how far the ground falls (m, negative), wet (1: the fall reaches the sea)
@@ -3530,6 +3562,186 @@ function siteMesh(t){const rd=siteRoad(t);if(!rd)return null;const c=SMESH.get(t
     B(-38,-(W+12),.02,12,.02,7,[.2,.2,.21,2]);   // its car park, across the road
     const R2=rng(77+k);for(let i=0;i<6;i++)if(R2()<.7)B(-46.5+i*3.4,-(W+12)+(R2()<.5?3.5:-3.5),.7,.9,.7,2.1,[[.6,.1,.08,1],[.15,.2,.4,1],[.8,.8,.78,1],[.12,.12,.12,1],[.5,.5,.52,1]][Math.floor(R2()*5)])}   // a few cars
   const mesh=makeMesh(a);SMESH.set(t,{rd,mesh});return mesh}
+// ==== SCREE BEGIN
+// Planet-fixed rows, with an integral number of cells right around each parallel.
+// Only the outer fringe is rebuilt on a short move. Cache empty cells as well.
+function screeField(eye,cache){
+  const R=TELLUS.R,up=norm(eye),next=new Map(),data=[];
+  const rows=Math.ceil(Math.PI*R/9),lat=Math.asin(up[1]),lon=Math.atan2(up[2],up[0]);
+  const row=Math.floor((lat/Math.PI+.5)*rows);
+  for(let j=Math.max(0,row-16);j<=Math.min(rows-1,row+16);j++){
+    const a=(j+.5)*Math.PI/rows-Math.PI/2,n=Math.max(1,Math.round(2*rows*Math.cos(a)));
+    const col=Math.floor(lon/(2*Math.PI)*n);
+    for(let i=col-16;i<=Math.min(col+16,col-16+n-1);i++){
+      const k=(i%n+n)%n,key=j*rows*2+k;
+      const group=cache.get(key)||screeGroup(j,k,rows,n);
+      next.set(key,group);
+      // Allow 15 m of camera travel before refreshing the buffer. Match farD in SCREE_VS.
+      for(const b of group){
+        const d=sub(b.p,eye);
+        if(dot(d,d)<(15+Math.min(114,53+b.r*87))**2)data.push(...d,...b.normal,b.r,b.seed,b.volcanic);
+      }
+    }
+  }
+  return {cache:next,data:new Float32Array(data)};
+}
+function screeGroup(j,k,rows,n){
+  const rand=rng(ih3(j,k,406)*16777216),R=TELLUS.R;
+  const a=(j+.15+.7*rand())*Math.PI/rows-Math.PI/2,b=(k+.15+.7*rand())*2*Math.PI/n;
+  const u=[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];
+  const g=toGen(u),[,m,v,salt]=wSpl(g);
+  const density=sstep(.17,.58,Math.max(m,v))*(1-sstep(.04,.45,salt));
+  if(rand()>density*(.36+.57*tn(g[0]*21000,g[1]*21000,g[2]*21000)))return [];
+  const h=hgtGen(g);
+  if(h<440)return [];
+  const f=siteFrame(u),shift=(axis,d)=>norm(madd(u,axis,d/R));
+  const de=(hgtGen(toGen(shift(f.e,1.5)))-h)/1.5,ds=(hgtGen(toGen(shift(f.s,1.5)))-h)/1.5;
+  if(Math.hypot(de,ds)>1.25)return [];
+  const normal=norm(madd(madd(u,f.e,-de),f.s,-ds));
+  const radius=.27+1.38*rand()**2.6,rocks=[],count=2+Math.floor(rand()*5);
+  for(let i=0;i<count;i++){
+    const r=i?radius*(.16+.38*rand()):radius,theta=rand()*2*Math.PI;
+    if(r<.14)continue;
+    const axis=madd(mul(f.e,Math.sin(theta)),f.s,Math.cos(theta));
+    const dir=i?shift(axis,radius*(1.1+2.1*rand())):u;
+    const p=mul(dir,R+(i?hgtGen(toGen(dir)):h));
+    if(rocks.some(o=>len(sub(p,o.p))<.88*(o.r+r)))continue;
+    rocks.push({p,normal,r,seed:rand(),volcanic:sstep(.25,.72,v)});
+  }
+  return rocks;
+}
+// A split crown, a broad shoulder, and a skirt buried in the slope. Vary the proportions
+// and shear per instance in the vertex shader. The first two triangles are the contact patch.
+function screeShape(){
+  const out=[],rand=rng(406),ring=(r,y,dy,dx)=>Array.from({length:8},(_,i)=>{
+    const a=i*Math.PI/4+.21*rand(),w=r*(.79+.36*rand());
+    return [dx+Math.cos(a)*w,y+dy*(rand()-.5),Math.sin(a)*w];
+  });
+  for(const i of [0,1,2,0,2,3])out.push(i===0||i===3?-1:1,0,i<2?-1:1,0,0,0);
+  const bottom=ring(.77,-.59,.12,0),belt=ring(1,.21,.27,0),top=ring(.62,.71,.33,.13);
+  function face(a,b,c){
+    const normal=norm(cross(sub(b,a),sub(c,a)));
+    for(const v of [a,b,c])out.push(...v,...normal);
+  }
+  for(let i=0;i<8;i++){
+    const j=(i+1)%8;
+    for(const [lo,hi] of [[bottom,belt],[belt,top]]){
+      face(lo[i],hi[i],lo[j]);face(lo[j],hi[i],hi[j]);
+    }
+    face(top[i],[.22,.91,-.07],top[j]);
+  }
+  return new Float32Array(out);
+}
+// ==== SCREE END
+const SCREE_VS=`#version 300 es
+layout(location=0) in vec3 aP;
+layout(location=1) in vec3 aN;
+layout(location=2) in vec3 aBase;
+layout(location=3) in vec3 aUp;
+layout(location=4) in vec3 aRock;
+uniform mat4 uM,uVP;
+uniform float uFc;
+uniform vec3 uSun;
+out vec3 vP,vN;
+out float vW;
+flat out vec3 vRock;
+void main(){
+ vec3 base=(uM*vec4(aBase,1.)).xyz;
+ float r=aRock.x,seed=aRock.y,angle=seed*62.83;
+ float farD=min(114.,53.+r*87.);
+ float fade=1.-smoothstep(.66*farD,farD,length(base));
+ vec3 up=mat3(uM)*aUp;
+ vec3 tangent=normalize(cross(abs(up.y)<.98?vec3(0,1,0):vec3(1,0,0),up));
+ vec3 x=cos(angle)*tangent+sin(angle)*cross(tangent,up);
+ mat3 frame=mat3(x,up,cross(x,up));
+ float height=.58+.83*fract(17.1*seed),width=.54+.48*fract(71.3*seed);
+ float tilt=.53*(fract(29.*seed)-.5);
+ vec3 scale=vec3(1.,height,width);
+ vec3 p=aP*scale;
+ vP=aP;vRock=vec3(seed,aRock.z,fade);
+ if(gl_VertexID<6){
+  vec3 s=transpose(frame)*uSun;
+  vec2 shift=-s.xz*.40*height/max(.35,s.y);
+  p.xz=aP.xz*vec2(1.43,width*1.58)+shift;
+  p.xz+=shift*dot(aP.xz,shift)/max(.12,length(shift));
+  p.y=.085;vN=vec3(0.);
+ }else{
+  p.x+=tilt*p.y;
+  vec3 n=aN/scale;n.y-=n.x*tilt;
+  vN=frame*normalize(n);
+ }
+ vec3 pos=base+frame*(p*r*fade);
+ if(gl_VertexID<6)pos+=up*.076;
+ gl_Position=uVP*vec4(pos,1.);vW=gl_Position.w;
+ gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+}`;
+const SCREE_FS=`#version 300 es
+precision highp float;
+uniform vec3 uSun,uLight,uSky;
+uniform float uFc;
+uniform highp sampler3D uRock;
+in vec3 vP,vN;
+in float vW;
+flat in vec3 vRock;
+out vec4 o;
+void main(){
+ gl_FragDepth=log2(1.+vW)*uFc*.5;
+ if(dot(vN,vN)<.1){
+  // Bias towards the eye instead of lifting the footprint off the slope at grazing angles.
+  gl_FragDepth=log2(1.+max(.01,vW-.22))*uFc*.5;
+  o=vec4(.008,.009,.011,.68*vRock.z*(1.-smoothstep(.37,1.,length(vP.xz))));return;
+ }
+ vec4 grit=texture(uRock,vP*.54+vRock.x*4.)-.5;
+ vec3 n=normalize(vN+.24*grit.xyz);
+ float light=max(0.,dot(n,uSun)),top=smoothstep(-.14,.74,vP.y+grit.w*.31);
+ vec3 stone=mix(vec3(.134,.112,.096),vec3(.084,.068,.063),vRock.y);
+ stone*=clamp(.65+.76*vRock.x+.83*grit.w,.27,1.64);
+ o=vec4(stone*(uLight*light+uSky*(.48+.37*top)+vec3(.011,.016,.026))*(.45+.61*top),1.);
+}`;
+let SCREE_FX=true,screeGL=null;
+function drawScree(camW,VP){
+  const alt=len(camW)-TELLUS.R;
+  if(alt<250||alt>TERR_TOP+200)return;
+  const eye=toPF(TELLUS,camW,simT),up=norm(eye);
+  // Avoid baking a new field on each frame of a high pass.
+  if(Math.abs(alt-hgtGen(toGen(up)))>195)return;
+  if(SITES.some(t=>dot(up,t.u)>1-.5*(5000/TELLUS.R)**2)
+    ||CITIES.some(t=>dot(up,t.u)>1-.5*((t.rad+500)/TELLUS.R)**2))return;
+  if(!screeGL){
+    const P=mkProg(SCREE_VS,SCREE_FS),shape=screeShape();
+    const vao=gl.createVertexArray(),buf=gl.createBuffer(),instances=gl.createBuffer();
+    gl.bindVertexArray(vao);
+    const attr=(i,stride,offset)=>{
+      gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,stride*4,offset*4);
+      if(i>1)gl.vertexAttribDivisor(i,1);
+    };
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,shape,gl.STATIC_DRAW);
+    attr(0,6,0);attr(1,6,3);
+    gl.bindBuffer(gl.ARRAY_BUFFER,instances);attr(2,9,0);attr(3,9,3);attr(4,9,6);
+    screeGL={P,vao,instances,n:shape.length/6-6,cache:new Map()};
+  }
+  const G=screeGL;
+  if(!G.eye||len(sub(eye,G.eye))>15){
+    const field=screeField(eye,G.cache);
+    G.eye=eye;G.cache=field.cache;G.count=field.data.length/9;
+    gl.bindBuffer(gl.ARRAY_BUFFER,G.instances);gl.bufferData(gl.ARRAY_BUFFER,field.data,gl.DYNAMIC_DRAW);
+  }
+  if(!G.count)return;
+  const th=bodyTheta(TELLUS,simT),c=Math.cos(th),s=Math.sin(th);
+  const M=mat4([c,0,-s],[0,1,0],[s,0,c],rotY(sub(G.eye,eye),th));
+  const E=lightEnv(camW),u=G.P.u,day=sstep(-.04,.09,dot(E.up,SUN));
+  gl.useProgram(G.P.p);gl.bindVertexArray(G.vao);
+  gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+  gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uLight,mul(E.sun,day));gl.uniform3fv(u.uSky,E.sky);
+  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,ROCK_TEX);gl.uniform1i(u.uRock,7);gl.activeTexture(gl.TEXTURE0);
+  if(day>0){
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,6,G.count);
+    gl.depthMask(true);gl.disable(gl.BLEND);
+  }
+  gl.drawArraysInstanced(gl.TRIANGLES,6,G.n,G.count);gl.useProgram(PMESH.p);
+}
+
 // (Q509) The two wooded ranges are level to PAD_FLAT. Keep trees within that shelf, off Coastal's
 // beach, the service roads and the gate buildings. One seeded stand per site, fixed as the camera moves.
 // ==== GROVE PLAN BEGIN

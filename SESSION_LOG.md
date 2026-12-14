@@ -38,6 +38,18 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Tellus crater rims and boulders
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.406 in `explorations/launchpad/`. Reshaped the distant volcanic rim and added High detail
+  rock clusters in `app/gl.js` and `app/render.js`. The simulation and landing surface are unchanged.
+- Added views 318–319 in `views.js`, aerofx-76 in `tests/look.mjs`, updated `sim/core.js`, TESTING 441,
+  `NOTES.md` and `notes/look.md`. Lint, numbering, smoke, GPU captures and terrain probe checked.
+- Local gallery at `output/graphics-boulders/compare.html` in the Launchpad workspace.
+  Next check the vehicle shadow on slopes, GPU startup and how the distant rim blends on approach.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tellus rock and snow
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

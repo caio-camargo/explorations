@@ -610,20 +610,23 @@ window.refView = async (n) => {
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }
-  // 313–317. Tellus rock and snow at the same times and coordinates as the v1.405 comparisons.
+  // 313–319. Tellus rock, snow, crater and boulders from the v1.405 and v1.406 comparisons.
   // The Emmar Bay cone is hgtGen cell (5, -44, -120). The second range is the 52° S Q19 benchmark.
-  if (n >= 313 && n <= 317) {
+  if (n >= 313 && n <= 319) {
     toBuilder(); stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click();
     S.landed = false; S.mkLift = true; stage(S); window.simulate = () => {}; S.throttle = 0; S.w = [0, 0, 0];
     const peak = [.9308547222935094, -.34317956529910704, -.12544828394597274];
     const lat = -52 * Math.PI / 180, lon = 121 * Math.PI / 180;
     const ridge = [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)];
+    const block = [.9305169246763185, -.3436854670220123, -.1265644209435965];
     const [u, time, dist, pitch, yaw, name] = [
       [peak, 28590, 5400, .46, 1.8, 'Emmar Bay volcano'],
       [peak, 8580, 1400, .48, 1.15, 'the crater against the sun'],
       [ridge, 11250, 5500, .52, 1.05, 'southern range'],
       [ridge, 11250, 780, .45, -1, 'southern ridge'],
-      [alongAz(peak, 2, 1640 / TELLUS.R), 180, 36, .8, 2, 'volcanic rock']
+      [alongAz(peak, 2, 1640 / TELLUS.R), 180, 36, .8, 2, 'volcanic rock'],
+      [peak, 660, 1800, .97, 1.42, 'Emmar Bay rim'],
+      [alongAz(block, -1.85, 4.8 / TELLUS.R), 28530, 12, .48, 1.33, 'Emmar Bay boulders']
     ][n - 313];
     simT = time; wxAt = time; CLOUD_DT = wxAt - tNow();
     S.r = fromPF(TELLUS, mul(u, TELLUS.R + terrainH(u)), simT); S.v = [0, 0, 0];

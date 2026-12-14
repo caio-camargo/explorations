@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.10 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.11 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3568,3 +3568,27 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   9.6 cm worst case. The global probe has a 7.572 m outlier at sample 3056 (zero-based). It
   uploads only four sites around [1,0,0] even for global points, missing the pad grading 3,787 m
   from Asaro Field. The CPU gives 205.344 m with grading and 212.912 m without it.
+
+## v1.406 — Tellus crater rims and boulders (2026-12-14, look & sound)
+
+- The old vent profile jumps where the inner wall meets the flank at 12% of the cone radius.
+  For the flyover, `ventProfile` in `app/gl.js` meets the two slopes smoothly, shifting the crest
+  around each vent with bends at several scales. The depth and colour passes use the same eye
+  position. The change tapers out on the flank before 36% of the cone radius.
+- The simulation still owns the original ground. To keep landings and old tapes intact the relief
+  fades between estimated eye distances of 840 and 170 m. The circular step can return at close
+  range. Distant rim heights are illustrative and should not be used for landing guidance.
+- High draws clusters of basalt and stone in rocky uplands. `screeField` keys 9 m cells by latitude
+  row and wrapped longitude column. Each centre samples the ground and the group shares a local
+  slope. The buffer uses offsets from its last camera anchor, rotated with the planet each frame.
+  After 15 m of travel only new cells need baking. Small stones fade first, all by 114 m.
+- Two instanced draws in daylight, one for approximate contact shadows and one for rock, with
+  varying width, shear, orientation and height. Steep breaks can clip the shadows. These are
+  visual props without collision. Skip in map view, on Low, near launch sites and around cities.
+  `SCREE_FX` switches the rocks off for comparison. Test aerofx-76 checks the real field at
+  Emmar Bay against a fresh bake after moving 18 m. TESTING 441 covers the visual checks.
+- Reference views 318 (rim) and 319 (boulders). The first renders had a serrated crest. Reduced
+  the small ripples and biased the rock shadow depth to stop speckling. The capsule's own shadow
+  still breaks up on steep ground. On the RTX 5050 Laptop at 1258 × 702 the GPU passes summed to
+  8.56 ms with rocks and 8.75 ms without on a single short run. No clear difference at that scale.
+  Headless Chrome took about three minutes to produce the first frame on this run.
