@@ -615,6 +615,37 @@
     !H.errs.length && impacts.every(x=>x.count===1) && open.bottom===null && open.depth>200 &&
     Math.abs(thin.shore-1.7)<.05 && thin.bottom===0 && Math.abs(deeper.shore-2.8)<.05 &&
     deeper.bottom>0 && deeper.bottom<.1, JSON.stringify(impacts));
+  await H.run('window.refView(328)');
+  const landing=JSON.parse(H.run(`(()=>{
+    const at=t=>{
+      window.seleneSeek(t);
+      const before=selDust.launches.length;
+      render();render();
+      const a=selDust.launches,rcs=a.filter(x=>x.kind===1);
+      return {stable:a.length===before,main:a.filter(x=>!x.kind).length,
+        jets:new Set(rcs.map(x=>x.pf.map(Math.round).join())).size,feet:a.filter(x=>x.kind===2).length,
+        v:S.touchV,throttle:S.throttle,landed:S.landed,finite:a.every(x=>[...x.pf,...x.n,x.k].every(Number.isFinite))}
+    };
+    const burn=at(3.28),pulse=at(4.06),feet=at(4.42),rest=at(8.5);
+    window.seleneSeek(3.28);
+    const old=S.r;S.r=madd(old,norm(old),100);
+    const high=selDustStep(S,null)?.launches.length||0;S.r=old;
+    const rewind=selDustStep(S,selDust).launches.length;
+    return JSON.stringify({burn,pulse,feet,rest,high,rewind})
+  })()`));
+  const {burn,pulse,feet,rest,high,rewind}=landing;
+  check('Selene dust follows the engine, persists at cutoff, fans under four jets, kicks once per foot and clears',
+    !H.errs.length && [burn,pulse,feet,rest].every(f=>f.stable&&f.finite) && burn.main>0 && !burn.jets &&
+    !pulse.throttle && pulse.main>0 && pulse.jets>=4 && !pulse.feet && feet.feet===4 && feet.v>0 && feet.v<1.5 &&
+    rest.landed && !rest.main && !rest.jets && !rest.feet && !high && rewind===burn.main,JSON.stringify(landing));
+  await H.run('window.refView(331)');
+  const jets=JSON.parse(H.run(`(()=>{
+    const f=window.seleneSeek(.78),d=selDustStep(S,null),a=d.launches;
+    S.rcsShots=S.rcsJ.N.map((z,j)=>z.d[1]<=0?j:-1).filter(j=>j>=0);
+    const away=selDustStep(S,null).launches.length;
+    return JSON.stringify([f.pose.throttle,a.length,a.every(x=>x.kind===1),away])
+  })()`));
+  check('only downward jets loft dust in the engine-off drop',jets.join()==='0,4,true,0',JSON.stringify(jets));
 }
 
 // aerofx-17. Heat haze (look & sound effects beat, BEAUTY Q319 B2.6): High only. Each jet firing in air adds a screen

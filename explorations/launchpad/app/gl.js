@@ -3269,6 +3269,100 @@ let IMPACT_FX=true;   // false hides the plume's ground impingement volume (GPU 
 const CUBE=(()=>{const a=[];box(a,[0,0,0],1,1,1,[1,1,1]);return makeMesh(a)})();
 // one volume for all the engines whose jets reach the ground (up to 4 impact points; the strongest engine's propellant).
 // Drawing one per engine overdrew the whole flame channel once per engine: ~6 ms for the Heavy's three on the pad.
+// Selene: the ground throws material, then the grains fly free even if the nozzle moves or shuts off.
+// Keep short batches of launches in the rotating surface frame. No simulation or save state.
+let SEL_DUST_FX=true,selDust=null;
+function selDustStep(s,d){
+  const b=SELENE,t=simT;
+  if(!s.alive||s.body!==b||len(s.r)-b.R>bodyTop(b)+s.len+90)return null;
+  if(!d||d.ship!==s||t<d.t||t-d.t>1.6)d={ship:s,t:-Infinity,launches:[],last:new Map(),feet:new Set()};
+  if(t===d.t)return d;
+  d.t=t;
+  const a=d.launches;
+  while(a.length&&t-a[0].t>=1.6)a.shift();
+  function emit(pf,k,kind){
+    if(a.length>=64)a.shift();
+    a.push({pf:mul(norm(pf),groundR(b,pf)),n:toPF(b,groundNormal(b,pf),t),t,k,kind,seed:(t*731+13*a.length)%997})
+  }
+  if(s.inContact&&!s.roused){
+    for(const f of footPoints(s))if(f.a&&f.p.d.kind==='leg'&&!d.feet.has(f.p)){
+      d.feet.add(f.p);emit(f.a,clamp(s.touchV*.85,.08,1.3),2)}
+  }else d.feet.clear();
+  function jet(id,at,axis,power,reach,kind){
+    if(t-(d.last.get(id)??-Infinity)<(kind ? .119 : .059))return;
+    const r=add(s.r,qrot(s.q,sub(at,s.cm))),dir=qrot(s.q,axis),down=-dot(norm(r),dir);
+    if(down<.2)return;
+    const dist=aglAt(b,r,t)/down;if(dist<0||dist>=reach)return;
+    const k=Math.min(1.6,power*down*sstep(reach,0,dist)**2);
+    if(k<.015)return;
+    d.last.set(id,t);emit(toPF(b,madd(r,dir,dist),t),k,kind)
+  }
+  if(s.throttle>0)for(const e of activeEngines(s)){
+    const {ex,qt}=plumeFrame(e),v=[0,-1,0];
+    jet(e,ex,qt?qrot(qt,v):v,Math.sqrt(e.d.thrust*s.throttle/5),Math.min(85,15+40*e.d.exit),0)}
+  if(!s.landed&&s.rcsJ)for(const j of s.rcsShots||[]){
+    const z=s.rcsJ.N[j];if(z)jet(j,z.at,mul(z.d,-1),.72*Math.sqrt(z.F/150),5,1)}
+  return d
+}
+const PSEL_DUST=mkProg(`#version 300 es
+precision highp float;
+uniform mat4 uVP;
+uniform vec4 uStart[64],uNormal[64],uParams[64];
+uniform vec3 uRight,uUp,uLight;
+uniform float uFc,uG;
+out vec2 uv;out vec4 col;out float vW;
+float rnd(float p){vec3 q=fract(p*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){
+  int i=gl_InstanceID/160,j=gl_InstanceID%160;
+  vec4 o=uStart[i],n=uNormal[i],p=uParams[i];
+  float h=float(j)+p.x, k=n.w, age=o.w, smallJet=step(.5,p.y), foot=step(1.5,p.y);
+  vec3 Y=n.xyz,X=normalize(cross(Y,abs(Y.y)<.9?vec3(0,1,0):vec3(1,0,0))),Z=cross(X,Y);
+  float a=6.283185*rnd(h);
+  vec3 dir=cos(a)*X+sin(a)*Z;
+  float speed=mix(5.,24.,rnd(h+33.7))*mix(1.,.21,smallJet)*mix(1.,.56,foot)*sqrt(k);
+  float vz=mix(.32,1.25,rnd(h+74.2))*mix(1.,.72,smallJet)*min(1.,sqrt(k)+.12);
+  float t=age+.027*rnd(h+2.7),life=2.*vz/uG,phase=t/life;
+  if(phase>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float r=t*speed+.06;
+  vec3 center=o.xyz+dir*r+Y*(.035+t*(vz-.5*uG*t));
+  vec3 vel=dir*speed+Y*(vz-uG*t);
+  // Project the velocity into the camera plane so a streak shortens when seen end-on.
+  vec2 v=vec2(dot(vel,uRight),dot(vel,uUp)),along=v/max(length(v),.001);
+  uv=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1);
+  float fine=step(85.,float(j)), scale=mix(1.,.55,smallJet);
+  float width=mix(.085*scale+.032*r,.012*scale+.0016*r,fine)*(.65+.7*rnd(h+81.));
+  float span=width+length(v)*mix(.052+.07*t,.012,fine);
+  vec2 off=along*uv.x*span+vec2(-along.y,along.x)*uv.y*width;
+  gl_Position=uVP*vec4(center+uRight*off.x+uUp*off.y,1.);
+  vW=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+  float alpha=mix(.20,.55,fine)*min(1.55,k*(1.+.62*smallJet+.36*foot))*(1.-smoothstep(.55,1.,phase))/(1.+.21*r);
+  col=vec4(uLight*mix(.30,1.27,rnd(h+48.))*mix(1.,1.5,fine),alpha);
+}`,`#version 300 es
+precision highp float;
+in vec2 uv;in vec4 col;in float vW;
+uniform float uFc;
+out vec4 frag;
+void main(){
+  float w=max(0.,1.-dot(uv,uv)),a=col.a*w*w;
+  frag=vec4(col.rgb*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;
+}`);
+function drawSelDust(d,VP,camW,right,up,lit){
+  if(!d||!d.launches.length)return;
+  const b=SELENE,base=sub(bodyPos(b,simT),camW),m=d.launches.length,u=PSEL_DUST.u,
+    start=new Float32Array(m*4),normal=new Float32Array(m*4),params=new Float32Array(m*4);
+  for(let i=0;i<m;i++){
+    const a=d.launches[i];
+    start.set([...add(base,fromPF(b,a.pf,simT)),simT-a.t],4*i);
+    normal.set([...fromPF(b,a.n,simT),a.k],4*i);params.set([a.seed,a.kind],4*i)}
+  const p=add(bodyPos(b,simT),S.r),E=lightEnv(p),sun=lit(p)*sstep(-.04,.25,dot(norm(S.r),SUN));
+  gl.useProgram(PSEL_DUST.p);gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uG,b.mu/(b.R*b.R));
+  gl.uniform3fv(u.uRight,right);gl.uniform3fv(u.uUp,up);
+  gl.uniform3fv(u.uLight,E.sun.map((x,i)=>(x*.17*sun+.35*E.sky[i])*[1,.96,.89][i]));
+  gl.uniform4fv(u['uStart[0]'],start);gl.uniform4fv(u['uNormal[0]'],normal);gl.uniform4fv(u['uParams[0]'],params);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m*160);
+  gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)
+}
 // landing dust (airless bodies): one volume for the strongest jet. It starts ~30–40 m up (more for bigger nozzles) and
 // thickens as the nozzle comes down; the cleared patch under the nozzle widens as it gets close.
 function drawDust(G,hits,VP){let h=null,best=0;for(const x of hits){const k=x.thr*(x.re/.25)**2*sstep(30+40*x.re,2,x.sg);if(k>best){best=k;h=x}}if(!h||best<.01)return;

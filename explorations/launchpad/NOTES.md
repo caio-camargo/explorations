@@ -19,7 +19,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 | [`notes/economy.md`](notes/economy.md) | The program, contracts, money, know-how, industry, powers and rivals, dispatch, crew plans, mission design, balance runs | 67 |
 | [`notes/world.md`](notes/world.md) | Terrain and each body's ground, launch sites, geography, the sea, the planet's scale, frame-time studies | 21 |
 | [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 23 |
-| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 35 |
+| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 36 |
 | [`notes/platform.md`](notes/platform.md) | Tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction | 17 |
 
 ---
@@ -521,6 +521,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.396 — the city is not a disc (reach by bearing, wider noise, it keeps to its plain); the support town 7 to 10 km from its pad (was 15 to 35), names kept; fields keep to plains (a slope over 300 m); view 312 (2026-11-30, look & sound parts & pad, QUEUE Q649, Q650, Q651) → [notes/look.md](notes/look.md)
 - v1.397 — the two sans bundled: IBM Plex Sans (one variable file, width 75–100 %) and B612 (regular, bold) in fonts/ as woff2 with their licences, an @font-face each, `--f-paper` and `--f-panel`; ▲ and ▸ drawn in CSS (`.g-tri`, `.g-pr`); nothing restyled yet (flow, Q652, D52) → [notes/flow.md](notes/flow.md)
 - v1.403.3 — smoke depth and shallow splashdowns (2026-12-15, effects) → [notes/look.md](notes/look.md)
+- v1.403.4 — Selene landings and thruster dust (2026-12-15, effects) → [notes/look.md](notes/look.md)
 - v1.403.2 — crash fire, dust and splashdowns (2026-12-14, effects) → [notes/look.md](notes/look.md)
 - v1.403.1 — school hardware, pressure suits and Cape 07 (2026-12-14, craft-merge) → [notes/look.md](notes/look.md)
 - v1.395 — the transonic vapor, second pass: a smooth veil fixed to the hull (it drifted toward the nose: a wrong sign), slimmer and longer, the rear edge eased (look & sound, Q648) → [notes/look.md](notes/look.md)

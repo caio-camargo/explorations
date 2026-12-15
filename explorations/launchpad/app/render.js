@@ -271,7 +271,7 @@ function render(){spoolFrame();
       gl.uniform3fv(pu.uSunL,qrot(qconj(Q),SUN));gl.uniform3fv(pu.uSunC,PSUN);   // (Q319) sunlight on the exhaust, plume-local
       gl.uniform4f(pu.uS,n,tn,sstep(.02,.25,pa)*sstep(8,2,n),pa);const tt=simT*7+e.i*1.7;gl.uniform1f(pu.uI,plumeGain(thr)*(.94+.03*Math.sin(tt*9.1)+.03*Math.sin(tt*23.7)));gl.uniform1f(pu.uOp,P.op);gl.uniform1f(pu.uPf,P.pf||0);gl.uniform1f(pu.uLn,P.len||1);gl.uniform1f(pu.uLm,P.lum||1);gl.uniform2f(pu.uSc,P.sc??1,P.hot||0);gl.drawArrays(gl.TRIANGLES,0,PLUME.n);
       if(S.body.atm)hazeAdd(VP,o,qrot(Q,[0,-1,0]),L,e.d.exit,R,thr*Math.min(1,pa*3),W/H,tanY)}   // (Q319) heat haze in air
-    if(hits.length&&IMPACT_FX){if(S.body.atm)drawImpact(GF,hits,VP);else drawDust(GF,hits,VP)}
+    if(hits.length&&IMPACT_FX){if(S.body.atm)drawImpact(GF,hits,VP);else if(S.body!==SELENE||!SEL_DUST_FX)drawDust(GF,hits,VP)}
     gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}
   // fin-tip vapor after the plumes: the trails don't write depth, so drawn before they'd vanish behind the exhaust even
   // where they're in front of it (they run beside it, a fin span out)
@@ -294,6 +294,8 @@ function render(){spoolFrame();
       gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,O));gl.uniform3fv(u.uLo,lo);gl.uniform3fv(u.uHi,hi);gl.uniform3fv(u.uCam,cl);gl.uniform3f(u.uSunL,dot(SUN,X),dot(SUN,Y),dot(SUN,Z));
       gl.uniform4f(u.uJ,jt.L,jt.a,jt.gone,RCS_JET.op);gl.cullFace(inside?gl.FRONT:gl.BACK);gl.drawArrays(gl.TRIANGLES,0,VBOX.n)}
     if(on){gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}}
+  selDust=near&&mode==='flight'&&SEL_DUST_FX&&IMPACT_FX?selDustStep(S,selDust):null;
+  drawSelDust(selDust,VP,camW,R,U,lit);
   const nowMs=fxNow();   // the effects clock (Q393: stops with the pause); reference views pin it (HOOK.fxT, Q312)
   profMark('booms');if(near&&mode==='flight'&&(splashes.length||booms.length))drawBursts(VP,camW,R,U,nowMs);
   if(booms.length){const u=PBOOM.u,E=lightEnv(camW);gl.useProgram(PBOOM.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);

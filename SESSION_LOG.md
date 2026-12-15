@@ -9296,3 +9296,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Reproduced the sharp missing corner in the ground crash at 3.7 seconds. Fixed explosion depth in app/gl.js and app/render.js. Sampled the local beach slope and added a shallow splash and a plume at seabed contact in app/state.js and gl.js. No physics change.
 - Added views 326–327, extended tests/look.mjs aerofx-16, updated sim/core.js, NOTES.md, notes/look.md and TESTING 450. The smoke suite and check_numbers passed. Captured original and revised WebGL frames with shot.mjs. Local compare.html and preview.html in C:/Users/caioa/dev/launchpad/output/effects/ use those captures and the game scripts respectively.
 - Check a curved shore next. The effect estimates a straight local waterline. The earlier water speed issue remains separate.
+
+## 2026-12-15 — Launchpad v1.403.4, Selene landing dust (Codex, effects)
+
+- High graphics. Surface-relative ballistic regolith under the main engine and cold gas, plus separate kicks at anchored legs. Flight and save behavior unchanged. The launch plane tracks local slope, with approximate return over uneven ground.
+- Reference views 328–331 and TESTING 451. Local standalone viewer at `C:/Users/caioa/dev/launchpad/output/effects/selene.html` with both descents, three cameras, speed, seek and original comparison.
+- Passed the smoke suite, targeted aerofx-16, check_numbers and diff checks. WebGL captured both sequences and the original comparison on High with no GL errors. Local effects branch only.
