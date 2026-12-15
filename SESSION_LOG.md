@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Tellus deserts and salt flats
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.409 in `explorations/launchpad/`. Added wind-shaped dune fields, mineral
+  shorelines and close salt crust in `app/gl.js`. Corrected false sky hits over
+  dry plains. No changes to terrain heights, parts or missions. Updated
+  `sim/core.js` version, `views.js` 327–332, `tests/look.mjs` aerofx-79,
+  `TESTING.md` 444, `NOTES.md` and `notes/look.md`.
+- High and Low checked on the RTX 5050. Gallery at `C:/Users/caioa/dev/launchpad/output/graphics-desert/compare.html`.
+  Smoke passed on rerun after a Nyx timing miss under load. Lint, numbers and
+  basin checks passed. The doc check has ten existing queue dependency findings.
+- Possible next landscape pass, estuaries and coastal wetlands on Tellus.
+  Parts and missions are being worked on separately.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Selene’s impact basins
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

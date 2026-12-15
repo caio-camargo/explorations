@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.13 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.14 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3646,3 +3646,28 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - At view 323 on an RTX 5050 Laptop, 1258 × 702 High, the moon pass measured
   2.07 ms before and 2.24 ms after. The sum of GPU passes went from 7.05 to
   7.31 ms. These are short samples on a shared machine.
+
+## v1.409 — Tellus salt basins and dune fields (2026-12-14, look & sound)
+
+- The pale ovals in the northern desert follow a chain of salt deposits along
+  the range. Compare the whole chain in view 329 with a single basin in 327
+  and the crust up close in 328. The new material follows height relative to
+  each deposit. The main band is dry salt, with clay at its edge and exposed
+  silt in the low spots. The colours don't imply new water or landing rules.
+- At startup `saltLevels` samples the existing relief at salt seeds and blends
+  their heights into climate alpha. Five test sites span 260 to 1,125 m. This
+  uses the existing filtered texture. Test aerofx-79 checks levels, longitude
+  wrap and preservation of temperature, moisture and terrain bounds.
+- Views 330–332 show wind-shaped sand on warm, dry plains. The ridges change
+  the lighting on the existing relief. Their contrast falls with the pixel
+  footprint and they fade near steep slopes, shorelines and launch ranges.
+  The simulation and its replay fingerprint are unchanged.
+- The first pass drew straight, uniform salt polygons and deep blue patches
+  on crossing dunes in low sun. The final pass distorts the salt edges with
+  two scales of grain and limits the combined tilt. At view 332, grazing
+  rays also drew strips of land in empty sky. After the step limit, reject
+  clear misses above the limb in the full pass. Keep the depth seeds and
+  rays that intersect the sea.
+- A matched High flyover near Selpa Port (RTX 5050 Laptop, 1258 × 702)
+  measured 6.77 ms for the sky before and 6.78 ms after. The sum of passes
+  went from 8.67 to 8.83 ms. These are short samples on a shared machine.

@@ -2015,3 +2015,28 @@
     small[at(0)+3]===0 && small[at(18)+3]===dry[at(18)+3] && (await draw(old)).every(neutral)
       && (await draw(fresh)).every((v,i)=>v===dry[i]), 'overlap and mare sequence');
 }
+
+// aerofx-79. Local salt levels occupy only the spare climate channel.
+{
+  const code = html.slice(html.indexOf('// ==== SALT LEVELS BEGIN'),html.indexOf('// ==== SALT LEVELS END'));
+  const { saltLevels, WTW:W, WTH:H, mapU, fromGen, biomeAt } = new Function(src+'\n'+code+
+    '\nreturn {saltLevels,WTW,WTH,mapU,fromGen,biomeAt}')();
+  const data=new Float32Array(W*H*4);
+  for(let k=0;k<W*H;k++)data[4*k]=7, data[4*k+1]=.25, data[4*k+2]=123;
+  saltLevels(data);
+  const level=(i,j)=>data[(i+j*W)*4+3], place=(i,j)=>biomeAt(fromGen(mapU(W,H,i,j)));
+  const basins=[[375,324],[368,319],[407,337],[635,173],[794,339]];
+  const measured=basins.map(([i,j])=>Math.round(level(i,j)));
+  check('The dry basin levels follow local highland and lowland surfaces without changing climate or terrain bounds',
+    basins.every(([i,j])=>place(i,j).id===13 && Math.abs(level(i,j)-place(i,j).h)<90)
+    && level(375,324)>level(635,173)+600 && place(754,327).id===10 && level(754,327)===0
+    && data.every((x,i)=>i%4===3 ? Number.isFinite(x) && x>=0 : x===[7,.25,123][i%4]), measured.join(', ')+' m');
+  // A lone basin on the last column must extend west and east equally.
+  const w=16,h=8,seed=new Float32Array(w*h),tile=new Float32Array(4*w*h);
+  seed[4*w+w-1]=1;
+  new Function('WORLD','WTW','WTH','mapU','hgtGen','c',code+'\nsaltLevels(c)')(
+    {S:seed},w,h,mapU,()=>321,tile);
+  const row=x=>tile[(4*w+x)*4+3];
+  check('Mineral levels wrap across longitude and stop outside the basin',
+    Math.abs(row(0)-321)<.01 && row(0)===row(w-2) && row(4)===0, [row(w-2),row(w-1),row(0),row(4)].join(', '));
+}

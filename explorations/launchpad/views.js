@@ -610,6 +610,24 @@ window.refView = async (n) => {
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }
+  // 327–332. Tellus salt flats and dunes. The indices are texel centres on
+  // the world map, before the rotation that puts the first site at longitude 0.
+  if (n >= 327 && n <= 332) {
+    const [i,j,time,dist,pitch,yaw,name] = [
+      [375,324,9450,46000,1.57,0,'northern salt basin'],
+      [375,324,9450,54,.63,-1,'salt crust'],
+      [379,329,9225,180000,1.57,0,'salt basin chain'],
+      [514,319,16290,30000,.55,2.5,'desert plain'],
+      [754,327,13410,7300,.54,-1.2,'dune field'],
+      [526,332,6030,2200,.44,1.6,'dunes at low sun']
+    ][n-327];
+    await window.refView(313);
+    const u = fromGen(mapU(WTW,WTH,i,j));
+    simT = time; wxAt = time; CLOUD_DT = wxAt - tNow();
+    S.r = fromPF(TELLUS,mul(u,TELLUS.R+terrainH(u)),simT);
+    cam.dist = dist; cam.pitch = pitch; cam.yaw = yaw;
+    render(); await settle(); bare(); return name;
+  }
   // 313–319. Tellus rock, snow, crater and boulders from the v1.405 and v1.406 comparisons.
   // The Emmar Bay cone is hgtGen cell (5, -44, -120). The second range is the 52° S Q19 benchmark.
   if (n >= 313 && n <= 319) {

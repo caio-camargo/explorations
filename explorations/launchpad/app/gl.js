@@ -217,7 +217,12 @@ float march(vec3 d,out float hh,float tS){hh=0.;if(tS<0.)return 1e30;vec2 sh=sph
   tp=t;t+=max(dh/(cs+.22+.8*m),.004*t+.25);k=clamp(log2((m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)/max(dh,.5))+2.,2.,9.);
   if(t>=t1)break;}
  if(!hit){if(t>=t1){if(ts<1e29){hh=terr(uProt*normalize(d*ts-uPc),octT(ts,ts*uPix));return ts;}return 1e30;}
-  vec3 p=d*t-uPc;hh=terr(uProt*normalize(p),octT(t,t*uPix));return t;}   // out of steps right above the ground: call it a hit
+  vec3 p=d*t-uPc;hh=terr(uProt*normalize(p),octT(t,t*uPix));
+  // In low flight an exhausted ray can paint the distant desert in the sky.
+  // Keep coarse seeds and rays headed for the sea, reject clear misses above the limb.
+  float gap=(t*t-2.*t*b+uPcc)/(length(p)+uPR)-hh;
+  if(uSelPre<.5&&ts>1e29&&gap>max(5.,2.*t*uPix)){hh=0.;return 1e30;}
+  return t;}
  float lo=tp,hi=t;for(int i=0;i<5;i++){float tm=.5*(lo+hi);vec3 p=d*tm-uPc;float rl=length(p),alt=(tm*tm-2.*tm*b+uPcc)/(rl+uPR),h=terr(uProt*(p/rl),octT(tm,tm*uPix));
   if(alt<h){hi=tm;hh=h;}else lo=tm;}
  if(hi<ts&&hh<0.)hh=0.;return hi;}
@@ -594,6 +599,99 @@ void rockFace(vec3 pf,vec3 loc,float h,float fw,float v,float k,
  npf=normalize(mix(npf,broken,detail));
  gRockFill=k*(.65+.35*clamp(grain.w+.5,0.,1.));
 }
+// Salt polygons a few metres across. The two nearest crystal cells meet
+// along a raised white lip. Wrap the hash at loc's 1000 m origin shift.
+float saltLip(vec3 loc,float fw){
+ vec4 warp=bedrock(loc/20.,fw*3.2);
+ vec2 p=loc.xz*.25+.19*warp.xy+.043*bedrock(loc/5.,fw*12.8).yz;
+ vec2 f=fract(p),cell=floor(p);
+ vec2 ds=vec2(8.);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+  vec2 d=vec2(x,y),id=mod(cell+d,250.);
+  vec2 r=d+.17+.66*vec2(h3(vec3(id,2.)),h3(vec3(id,8.)))-f;
+  float s=dot(r,r);
+  ds=vec2(min(ds.x,s),min(ds.y,max(ds.x,s)));
+ }
+ float edge=sqrt(ds.y)-sqrt(ds.x);
+ float width=.044+.018*warp.z+.22*fw;
+ return sst(width,.003,edge)*sst(.95,.14,fw)*(.72+.52*warp.w);
+}
+// Sand accumulates on dry low slopes. Larger dunes bend around exposed
+// ground, with finer crests crossing their flanks at an angle.
+void dryGround(vec3 pf,vec3 loc,float h,float level,float sf,float strength,float fw,float hw,
+               inout vec3 npf,inout vec3 col){
+ vec3 p=pf*uPR;
+ float basin=vn(p/32000.+17.),drift=vn(p/8400.),gust=vn(p/1650.);
+ float sediment=.62*basin+.38*drift+.15*(gust-.5)*sst(1500.,350.,fw);
+ float iron=sst(.25,.72,sediment+.16*(vn(p/67000.)-.5));
+ vec3 sand=mix(vec3(.46,.315,.16),vec3(.333,.154,.059),iron);
+ float field=sst(.28,.57,sediment)*sst(.42,.06,sf);
+ vec3 rock=mix(col,vec3(.20,.112,.068),.63*iron+.22);
+ vec3 dry=mix(rock,sand,field)*(.83+.30*drift+.11*gust);
+ vec3 bump=vec3(0.);
+ if(field>.01&&fw<630.){
+  // Integral wave counts round the globe keep the date line continuous.
+  vec2 uv=wUV(pf);
+  vec3 e=normalize(vec3(-pf.z,0.,pf.x)),n=cross(e,pf);
+  float curl=vn(p/3300.+3.)-.5;
+  vec2 q=vec2(uv.x*6400.,uv.y*3200.);
+  float a=6.2831853*fract(q.x+.35*q.y+2.8*drift+1.45*curl+.45*gust);
+  float b=6.2831853*fract(1.25*q.x-.19*q.y+1.6*curl+1.4*gust);
+  // The steeper lee face ends in a narrow crest. Where winds cross, the
+  // shorter wave breaks it into forks and isolated arcs.
+  float crossWind=sst(.21,.78,drift);
+  float slip=a+.51*sin(a-.62)+(.39+.58*crossWind)*sin(b);
+  float bank=sin(slip)+.42*sin(2.*slip);
+  float fan=sst(.18,.63,gust+.24*curl);
+  float resolved=field*sst(510.,115.,fw)*(.38+.62*fan);
+  bump+=resolved*(.28*bank*(e+.35*n)+.17*crossWind*sin(b)*(e-.19*n));
+  dry*=1.+resolved*(.14*cos(slip)+.06*cos(b));
+  if(fw<90.){
+   float c=6.2831853*fract(q.x*5.-1.7*q.y+3.5*gust+vn(p/480.));
+   float small=field*sst(90.,15.,fw)*(.48+.52*fan);
+   bump+=.095*small*sin(c+.37*sin(c))*(e-.34*n);
+   dry*=1.+.062*small*cos(c);
+  }
+ }
+ if(sf>.055){
+  // Real elevation relative to the pan, with wind-blown sediment breaking
+  // up the bands. Widen the transitions when a pixel spans several metres.
+  vec4 wash=bedrock(p/4100.,fw*(64./4100.));
+  float delta=vn(p/470.)-.5;
+  float z=h-level+48.*(gust-.5)+26.*(drift-.5)+36.*wash.w+17.*delta*sst(540.,140.,fw);
+  float blur=min(hw*.5,75.);
+  float pan=sst(.055,.51,sf+.16*(gust-.5)*sst(.055,.19,sf))*sst(230.+blur,85.-blur,z);
+  vec3 clay=mix(vec3(.19,.111,.075),vec3(.41,.204,.119),drift);
+  vec3 crust=mix(vec3(.67,.64,.55),vec3(.81,.80,.73),gust);
+  vec3 silt=mix(vec3(.102,.189,.164),vec3(.35,.195,.127),sst(.35,.64,basin));
+  silt*=.93+.28*(gust-.5)+.29*wash.w;
+  vec3 salt=mix(clay,crust,sst(119.+blur,63.-blur,z));
+  salt=mix(salt,silt,sst(-13.+blur,-49.-blur,z));
+  // Discontinuous deposits left by successive retreats. Lose the narrow
+  // traces before the main salt apron as a pixel covers more ground.
+  float line=sst(11.+blur,1.,abs(z+69.))+.73*sst(9.+blur,1.,abs(z-138.));
+  float stain=sst(15.+blur,2.,abs(z-39.));
+  float trace=sst(38.,5.,hw)*sst(570.,120.,fw);
+  salt=mix(salt,crust,.67*line*trace*sst(.15,.66,gust+.4*wash.w));
+  salt=mix(salt,clay,.52*stain*trace);
+  salt*=1.+.33*wash.w;
+  if(uRockHi>.5&&fw<.95){
+   float rough=bedrock(loc/20.,fw*3.2).w;
+   salt*=1.+sst(.95,.32,fw)*(-.074+.36*rough+.35*saltLip(loc,fw));
+  }
+  dry=mix(dry,salt,pan);
+  bump*=1.-pan;
+ }
+ if(fw<19.){
+  vec4 grit=bedrock(loc/125.,fw*.512);
+  bump+=.13*grit.xyz*sst(19.,5.,fw);
+  dry*=1.+.24*grit.w;
+ }
+ col=mix(col,dry,strength);
+ // Limit extra tilt where crossing slip faces would turn black at low sun.
+ bump*=inversesqrt(1.+6.*dot(bump,bump));
+ npf=normalize(npf+strength*(bump-pf*dot(pf,bump)));
+}
 // (Q403, PLAYTEST #99) hw: how much the height changes across this pixel (fwidth in main). The coast was a hard h < 0
 // per pixel, a staircase from afar; now sea and land blend over ±hw/2 (sharp close up, soft from orbit), and the
 // shallow fringe and the beach widen with it
@@ -612,6 +710,14 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  col=mix(col,vec3(.045,.07,.035),sst(.7,.85,W)*sst(80.,20.,h)*sst(.15,.05,m)*sst(3.,8.,T));   // wetlands
  float mid=fbm(pf*90.+2.);col*=.72+.56*mid;col=mix(col,tfor,sst(.56,.7,fbm(pf*420.))*.4*sst(.3,.5,W)*sst(0.,6.,T));
  col=mix(col,vec3(.62,.6,.55)*(.9+.2*mid),sst(.3,.7,sf));                                    // salt pans
+ // On arid plains, keep dunes away from the sea, mountains and launch ranges.
+ float arid=sst(.345,.235,W)*sst(6.,15.,T)*sst(.23,.084,m)*sst(.42,.09,v);
+ float dry=max(arid,sst(.07,.38,sf))*sst(.067,.013,slope)*sst(9.,42.,h)*sst(4700.,1250.,fw);
+ if(dry>.001)for(int i=0;i<4;i++){
+  if(i>=uNS)break;
+  dry*=sst(2500.,4800.,length(pf-uSites[i].xyz)*uPR);
+ }
+ if(dry>.001)dryGround(pf,loc,h,cl.w,sf,dry,fw,hw,npf,col);
  col=mix(col,vec3(.06,.055,.05),sst(.3,.6,v)*sst(200.,700.,h));                              // basalt on the volcanic arcs
  col=mix(col,vec3(.17,.15,.10),sst(12.+.3*hw,3.,h)*.8);                                     // beaches (wider from afar, Q403)
  col=mix(col,rock*(.8+.4*mid),max(sst(.06,.2,slope),sst(1.,-3.,T)*.55));                    // cliffs, and bare ground above the trees
@@ -1247,9 +1353,30 @@ function mkProg(vs,fs){const p=gl.createProgram();
   if(u.uCache){gl.useProgram(p);gl.uniform1i(u.uCache,8);if(u.uZmax)gl.uniform1i(u.uZmax,7)}   // (G3.5) an array sampler left on unit 0 would clash with the 2D ones there
   if(u.uShT){gl.useProgram(p);gl.uniform1i(u.uShT,16)}   // (Q316) the ship's shadow map keeps unit 16 to itself: a compare sampler can't share a unit with a plain one
   return{p,u}}
-// city texture: 1024×512 equirectangular, built once on the CPU from CITIES (r = built-up density, g = night lights)
+// ==== SALT LEVELS BEGIN
+// Each dry depression has its own mineral shoreline. Sample the actual
+// ground under each salt seed, then share a level across neighbouring seeds.
+// Store metres in the unused climate alpha, leaving the simulation map alone.
+function saltLevels(c){
+  const weight=new Float32Array(WTW*WTH);
+  for(let k=0;k<weight.length;k++){
+    const salt=WORLD.S[k];
+    if(salt<.04)continue;
+    const i=k%WTW,j=Math.floor(k/WTW),g=mapU(WTW,WTH,i,j);
+    const level=Math.max(0,hgtGen(g,6));
+    for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
+      if(j+y<0||j+y>=WTH)continue;
+      const w=salt*salt*Math.max(0,1-(x*x+y*y)/13)**3;
+      const p=(j+y)*WTW+(i+x+WTW)%WTW;
+      c[4*p+3]+=level*w;weight[p]+=w;
+    }
+  }
+  for(let k=0;k<weight.length;k++)if(weight[k])c[4*k+3]/=weight[k];
+}
+// ==== SALT LEVELS END
 // the baked world for the ground shader: heights etc. as exact floats (read with texelFetch), climate filtered
 const WORLD_TEX=(()=>{const n=WTW*WTH,a=new Float32Array(n*4),c=new Float32Array(n*4);
+  saltLevels(c);
   for(let k=0;k<n;k++){a[k*4]=WORLD.E[k];a[k*4+1]=WORLD.M[k];a[k*4+2]=WORLD.V[k];a[k*4+3]=WORLD.S[k];c[k*4]=WORLD.T[k];c[k*4+1]=WORLD.W[k];c[k*4+2]=WORLD.U[k]}
   const mk=(fmt,data,filt)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,fmt,WTW,WTH,0,gl.RGBA,gl.FLOAT,data);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);
