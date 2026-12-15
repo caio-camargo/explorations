@@ -2275,3 +2275,75 @@
   check('The far ridge still appears when a foreground neighbour starts the pass at the eye',
     far===9 && maxError<35,far+'/9 hits, worst difference '+maxError.toFixed(2)+' m');
 }
+
+// aerofx-87. Exercise the city cache up to the first GL call. A change of
+// quality can happen while the camera stays above the very same city.
+{
+  const src=html.slice(html.indexOf('function cityTexSize('),html.indexOf('// A city is built (its plan'));
+  const probe=new Function('quality','CITY_I','cityProg','cityLay','cityEra',src+'\nreturn cityInst');
+  const reuse=(E,N,q,era=2)=>{
+    let freed=0;
+    const c={},old={key:'grid'+era,E,N,free(){freed++}},cache=new Map([[c,old]]),stop={};
+    const instance=probe(q,cache,()=>{throw stop},()=> 'grid',()=>2);
+    try{return instance(c)===old && freed===0 && cache.has(c)}
+    catch(e){if(e!==stop||freed!==1||cache.has(c))throw e;return false}
+  };
+  check('Cities refresh the atlas when its size or era changes and reuse a small town across quality presets',
+    reuse(24000,2048,'high') && reuse(24000,1024,'low')
+    && !reuse(24000,2048,'low') && !reuse(24000,1024,'high')
+    && reuse(12000,1024,'high') && reuse(12000,1024,'low') && !reuse(12000,1024,'high',1));
+}
+
+// aerofx-88. Q656. The globe uses two spare channels of the lights
+// texture. Every city must reach its own tile, with dark borders for
+// filtering, without touching the planet-wide channels. Test both plans.
+{
+  const H=html.replace(/\r\n/g,'\n');
+  const section=name=>H.slice(H.indexOf('// ==== '+name+' BEGIN'),H.indexOf('// ==== '+name+' END'));
+  const {cityLightTiles,cityPlan}=new Function('rng','cityLay',section('CITY PLAN')+section('ORBITAL CITY LIGHTS')
+    +'\nreturn {cityLightTiles,cityPlan}')(api.rng,c=>c.seed%2?'grid':'radial');
+  const W=2048,hh=1024,N=128,d=new Uint8Array(W*hh*4),cities=api.CITIES;
+  const t=performance.now(),table=cityLightTiles(d,W,hh,cities,TELLUS.R),ms=performance.now()-t;
+  let smallest=Infinity,quiet=true;
+  const mapped=cities.every((c,id)=>{
+    const x=Math.floor((Math.atan2(c.u[2],c.u[0])/(2*Math.PI)+.5)*W);
+    const y=Math.floor((Math.asin(c.u[1])/Math.PI+.5)*hh);
+    if(d[(y*W+x)*4+2]!==id+1||Math.abs(table[4*id+3]-4*c.rad)>.01)return false;
+    let active=0;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const n=((Math.floor(id/16)*N+j)*W+id%16*N+i)*4;
+      if(d[n]||d[n+1])return false;
+      if(d[n+3]){active++;if(Math.min(i,j,127-i,127-j)<6)quiet=false}
+    }
+    smallest=Math.min(smallest,active);
+    return active>500 && active<N*N/2;
+  });
+  check('Each city has an isolated orbital light map in the spare channels',
+    mapped && quiet && H.includes("gl.uniform4fv(u['uCityTiles[0]'],CITY_CENTRES)"),
+    cities.length+' cities, minimum '+smallest+' lit samples, '+ms.toFixed(0)+' ms to bake');
+  // Follow the four corners of the buildings on the real hillside,
+  // excluding upper stories. Roof heights are independent of the skirt.
+  const c=cities.find(x=>x.name==='Paly Port'),ex=norm(cross([0,1,0],c.u)),ez=cross(ex,c.u);
+  const gh=(x,z)=>{
+    const h=api.terrainH(norm(add(mul(c.u,TELLUS.R),add(mul(ex,x),mul(ez,z)))));
+    return h<1?null:h-(x*x+z*z)/(2*TELLUS.R);
+  };
+  for(const lay of ['grid','radial']){
+    const P=cityPlan(c,{lay,era:2,gh});
+    let gaps=0,remaining=0;
+    for(const b of P.B){
+      if(b.top>b.h+.01)continue;
+      const cs=Math.cos(b.a),sn=Math.sin(b.a),base=b.y-Math.min(8,1.5+.06*Math.max(b.w,b.d));
+      let lowest=b.y;
+      for(const dx of [-b.w/2,b.w/2])for(const dz of [-b.d/2,b.d/2]){
+        const h=gh(b.x+cs*dx-sn*dz,b.z+sn*dx+cs*dz);
+        if(h!=null)lowest=Math.min(lowest,h);
+      }
+      if(base-lowest>1)gaps++;
+      if(base-lowest>Math.hypot(b.w,b.d))remaining++;
+    }
+    check('Ground-floor walls reach the downhill corners at Paly Port ('+lay+')',
+      gaps>500 && remaining===0 && H.includes('if(aP.y==0.&&aB.w<16.)l.y-=uCityDetail*length(aB.xz);'),
+      gaps+' exposed bases before, '+remaining+' after');
+  }
+}

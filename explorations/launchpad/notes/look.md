@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.20 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.21 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3811,3 +3811,78 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   Low. At 1258 × 702 on High the profiler averaged 10.35 ms with the
   fix over 130 frames and 11.05 ms without it over 120 frames. This
   short comparison at Paly Port is too small to infer a speedup.
+
+## v1.416 — Tellus cities from street level to orbit (2026-12-15, look & sound, Q656)
+
+Views 300–312 and 376–390 compare Kamar (1.218 million, grid),
+Quelka Heights (593,000, radial), Kaos Beach (34,000, launch town)
+and the slopes of Paly Port. The review also used cameras 2 m above
+the terrain, aimed at the centre from 145 m away. The small craft
+in some close views is the reference vehicle.
+
+**What changed, in order of visual impact**
+
+1. In low orbit the night lights turned into large square patches.
+   The world texture samples about 3.9 km per texel. Its unused blue
+   channel now points into a set of 128 × 128 neighbourhood maps in
+   alpha. The shader projects those in the same tangent frame as the
+   buildings, on the existing texture unit. Nearby lamps fade into the
+   district lights. When a pixel covers 800 to 2300 m the global glow
+   takes over. The map uses the mature plan's land use, orientation
+   and principal roads, approximating the terrain as level. Water
+   clips it. Historical growth, hills and the bends in the older
+   streets are more accurate in the close view.
+2. On slopes, base boxes ended in mid-air. In the grid test at Paly
+   Port, 13,209 base boxes had at least one corner more than a metre
+   clear of the CPU terrain. On the radial plan the count was 6,483.
+   Extending just the lower edge by the footprint diagonal reached
+   all those corners. This adds no geometry or terrain samples to the
+   game. A hillside can still bury the uphill wall or cut into a roof.
+3. Towers had identical bright panes. The wall shader adds mullions,
+   recessed glass, blinds and a floor line. Fine details fade away
+   with distance. Window lights vary in colour and have lower peaks.
+   CITY_DETAIL disables these changes and the foundation extension.
+4. Switching quality near a large city reused the wrong texture.
+   cityInst now checks the requested resolution against the cached
+   one before reusing it. Both presets can share a small town's atlas.
+
+**Next work, in order**
+
+- Break up repeated low blocks and roofs, especially around Kaos
+  Beach. Vary roof materials and add a few distinctive roof profiles
+  at close range. Start with a shader pass to keep the draw count flat.
+- Give the network a clearer hierarchy. The suburbs at night are as
+  bright as the centre in places. The lamp pattern particularly misses
+  radial avenues in Quelka Heights. Revisit the sampling and brightness
+  before adding any geometry.
+- Avoid the steepest lots at Paly Port. Check the full footprint against
+  the terrain at planning time and measure the cost of those extra
+  samples. Keep the street rules and the GPU shadow map in agreement.
+- Add large landmarks only where they help navigation. Check approach
+  views first, then the cost of another instanced draw near a city.
+
+TESTING 451, aerofx-73, aerofx-87 and aerofx-88. The light map test
+found a separate tile for all 47 city centres. Baking the tiles took
+about 225–252 ms once in local Node runs. The shoreline and lights
+were inspected in stills. A continuous flight remains a manual check.
+
+The first orbital pass used the pixel footprint alone and spread light
+over the hills behind Kamar in view 306. Keep the local lighting on
+approach and blend in the district map from 12 km to 34 km above sea
+level. The map remains visible on both sides of the 80 km building cutoff.
+
+With a warm cache on the RTX 5050 Laptop, two short profiler samples
+per state in view 303 reported 0.21–0.24 ms for the buildings on High
+at 1258 × 702 and 0.22 ms on Low at 755 × 421. With CITY_DETAIL off
+the same pass measured 0.24–0.29 ms and 0.22 ms respectively. For
+Kaos Beach (309) the samples with detail on ranged from 0.07–0.12 ms
+on High and 0.04–0.06 ms on Low. These timings isolate the draw
+of buildings and exclude the sky pass, startup and city generation.
+The atlas switched 2048 → 1024 → 2048 in view 303 while the count
+stayed at 7,684 boxes.
+
+Final flight cameras on both presets showed a dark bank on approach
+and a similar light pattern at 77 and 82 km. A diffuse halo remains
+around Kamar during the transition at 20 to 29 km. In a fresh Chrome
+profile the first frame took several minutes on both builds. The
+warm timings do not measure that delay.

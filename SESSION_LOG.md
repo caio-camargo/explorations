@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Tellus city review
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.416, Q656 in `explorations/launchpad/`. Reviewed Kamar, Quelka
+  Heights, Kaos Beach and Paly Port. Updated `app/gl.js` and
+  `app/render.js` with district lights in orbit, hillside foundations,
+  window details and correct city texture sizes on quality switches.
+- Added views 376–390 and tests aerofx-87 and aerofx-88. Updated
+  `sim/core.js`, `TESTING.md` 451, `NOTES.md`, `notes/look.md`,
+  `QUEUE.md` and `ROADMAP.md`. The comparison uses local captures
+  at `C:/Users/caioa/dev/launchpad/output/graphics-cities/compare.html`.
+- Next graphics work is more varied low-rise roofs and better road
+  lighting. Keep an eye on the uphill sides of buildings at Paly Port.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Ground-level horizons and city review
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

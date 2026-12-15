@@ -118,6 +118,7 @@ function render(){spoolFrame();
   {const Cp=mul(camW,-1),d=len(Cp),th=bodyTheta(TELLUS,simT),c=Math.cos(th),s=Math.sin(th);
    gl.uniform3fv(u.uPc,Cp);gl.uniform1f(u.uPcc,(d-TELLUS.R)*(d+TELLUS.R));gl.uniform1f(u.uPR,TELLUS.R);gl.uniform1f(u.uAR,TELLUS.R+TELLUS.atm);if(u.uTrL)gl.uniform1i(u.uTrL,13);   // (Q322) the air's transmittance table (TRL_TEX)
    gl.uniformMatrix3fv(u.uProt,false,[c,0,s,0,1,0,-s,0,c]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,CITY_TEX);gl.uniform1i(u.uCity,0);
+   if(u['uCityTiles[0]'])gl.uniform4fv(u['uCityTiles[0]'],CITY_CENTRES);
    const cpf=toPF(TELLUS,camW,simT);gl.uniform3fv(u.uPdet,cpf.map(x=>x-Math.round(x/1000)*1000));
    if(u.uRimEye){const eye=rotY(cpf,-WORLD.lon0);gl.uniform4f(u.uRimEye,...eye,1)}
    if(u.uFjordCraft){
@@ -201,6 +202,7 @@ function render(){spoolFrame();
     if(P){const u=P.u;gl.useProgram(P.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uCam,camW);gl.uniform1f(u.uPR,TELLUS.R);gl.uniform1f(u.uAR,TELLUS.R+TELLUS.atm);gl.uniform1i(u.uTrL,13);   // (the air's transmittance table stays on unit 13)
      for(const[c,M,cp,dc,night]of near){const I=cityInst(c),k=I.count(cityLod(Math.max(0,dc-c.rad)));I.used=cityFr;if(!k)continue;const E=lightEnv(madd(cp,norm(cp),30));
       gl.uniformMatrix4fv(u.uM,false,M);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform1f(u.uLit,lit(cp));gl.uniform1f(u.uNight,night);
+      gl.uniform1f(u.uCityDetail,CITY_DETAIL?1:0);
       if(CIT===I){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,I.tex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(u.uCiT,3);gl.uniform3f(u.uSh,I.E,1,I.E/I.N)}else gl.uniform3f(u.uSh,1,0,1);
       gl.bindVertexArray(I.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,30,k)}
      gl.useProgram(PMESH.p);cityTrim(cityFr)}}}
