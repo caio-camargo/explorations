@@ -563,15 +563,41 @@
     sim && page2 && !!crack, `sim ${sim} · page ${page2} · a broadside Orbiter cracked at ${crack || 'nothing'}`);
 }
 
-// aerofx-16. A splash at splashdown (look & sound effects beat, QUEUE Q267, PLAYTEST #67): the moment the craft hits the
-// sea (s.wet), once, spray thrown up and out and a ring racing across the surface, scaled by touchdown speed and mass.
+// aerofx-16. Exercise the actual page hooks, contact rules and cleanup on a crew capsule.
 {
-  const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
-  const fn = page.match(/function splashFx\(s\)\{[\s\S]*?\/\/ the ring/);
-  const once = /if\(S\.wet&&!S\.mkSplash\)\{S\.mkSplash=true;splashFx\(S\)\}/.test(page);
-  const scaled = fn && /k=clamp\(\(s\.touchV\|\|5\)\/8\*Math\.sqrt\(s\.mass\/3000\),\.3,2\.5\)/.test(fn[0]) && /i<90\+110\*k/.test(fn[0]) && /fxPuff\(madd\(madd\(P,h,r0\),up,\.2\)/.test(fn[0]);
-  const wetSet = /if\(!s\.wet\)\{if\(!touchdown\(s\)\)return;s\.wet=true;/.test(src);
-  check('splashdown: spray and a racing ring once, when the sim sets s.wet, scaled by speed and mass', once && scaled && wetSet, `once ${once} · scaled ${!!scaled} · sim sets s.wet ${wetSet}`);
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot({ renderEvery: 1 });
+  H.run('ttlFound()'); H.click({go:'assembly'});
+  const got = JSON.parse(H.run(`(()=>{
+    const b=TELLUS;
+    function drop(sea,speed) {
+      stackDef=['chute','crew','shield'];resetShip();mode='flight';S.landed=false;S.sas=false;
+      let u;
+      for(let i=0;i<800;i++){
+        u=norm([Math.cos(i*.016),.24,Math.sin(i*.016)]);
+        const h=bodyH(b,toPF(b,mul(u,b.R),simT));
+        if(sea?h < -200:h>80&&h<420)break;
+      }
+      const f=localFrame(u);
+      S.q=qFromBasis(norm(cross(u,f.n)),u,f.n);
+      S.r=mul(u,groundR(b,toPF(b,mul(u,b.R),simT))-S.yBot+.4);
+      S.v=madd(surfVel(b,S.r),u,-speed);S.w=[0,b.rot,0];markT=simT;
+      for(let i=0;i<60&&S.alive&&!S.wet;i++)physStep(S,DT);
+      marksTick();simT+=DT;marksTick();
+      return [S.alive,splashes.length,booms.length,splashes[0]?.k,booms[0]?.size,booms[0]?.water];
+    }
+    const soft=drop(true,4),fast=drop(true,8),sea=drop(true,40),land=drop(false,85);
+    const site=land[4];S.mass*=8;HOOK.boom(b,S.r,simT,3);
+    const bigger=booms.at(-1).size>site;
+    for(let i=0;i<16;i++)waterImpact(b,S.r,1,1);
+    const draw=t=>{drawBursts(null,shipWorld(),[1,0,0],[0,1,0],splashes[0].t0+t);return splashes.length};
+    return JSON.stringify({soft,fast,sea,land,bigger,counts:[draw(0),draw(2000),draw(5000)]});
+  })()`));
+  const {soft,fast,sea,land,bigger,counts}=got;
+  check('splashdown throws water once, a fatal sea hit also explodes, a dry crash only explodes, bursts scale and expire',
+    !H.errs.length && soft[0] && fast[0] && soft[1]===1 && fast[1]===1 && !soft[2] && !fast[2] && fast[3]>soft[3] &&
+    !sea[0] && sea[1]===1 && sea[2]===1 && sea[5] && !land[0] && !land[1] && land[2]===1 && !land[5] &&
+    bigger && counts.join() === '12,12,0', JSON.stringify([got,H.errs.slice(0,2)]));
 }
 
 // aerofx-17. Heat haze (look & sound effects beat, BEAUTY Q319 B2.6): High only. Each jet firing in air adds a screen

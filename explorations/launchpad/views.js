@@ -261,6 +261,33 @@ window.refView = async (n) => {
     cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; render(); window.simulate = () => {}; await settle(); bare();
     return 'Selene, nozzle ' + (len(S.r) - groundR(SELENE, toPF(SELENE, S.r, simT)) + S.yBot).toFixed(1) + ' m up, alive ' + S.alive;
   }
+  // 320–325: the actual contact verdict over land and water. Pin both clocks after
+  // the hit so a slow capture still sees the crown, the cooling folds or the foam.
+  if (n >= 320 && n <= 325) {
+    const sea = n >= 322, safe = sea && n !== 325, age = [.32, 1.45, .34, .85, 2.25, .48][n - 320];
+    stackDef = safe ? ['chute', 'crew', 'shield'] : ['pod', 't2', 'petrel'];
+    editorChanged(); document.getElementById('launch').click(); window.simulate = () => {};
+    const b = TELLUS;
+    let u;
+    for (let j = 0; j < 1000; j++) {
+      u = norm([Math.cos(j * .019), .24, Math.sin(j * .019)]);
+      const h = bodyH(b, toPF(b, mul(u, b.R), simT));
+      if (dot(u, SUN) > .46 && (sea ? h < -200 : h > 80 && h < 420)) break;
+    }
+    const f = localFrame(u);
+    S.landed = false; S.mkLift = true; S.sas = false; S.q = qFromBasis(norm(cross(u, f.n)), u, f.n);
+    S.r = mul(u, groundR(b, toPF(b, mul(u, b.R), simT)) - S.yBot + .4);
+    S.v = madd(surfVel(b, S.r), u, safe ? -7 : -85); S.w = [0, b.rot, 0];
+    markT = simT;
+    for (let i = 0; i < 60 && S.alive && !S.wet; i++) physStep(S, DT);
+    marksTick();
+    for (const e of [...booms, ...splashes]) e.seed = 12.25;
+    HOOK.fxT = fxNow() + age * 1000;
+    if (S.alive) for (let i = 0; i < Math.round(age / DT) && S.alive; i++) physStep(S, DT);
+    cam.yaw = .78; cam.pitch = safe ? .46 : .22; cam.dist = safe ? 12 : sea ? 46 : 74;
+    render(); await settle(); bare();
+    return {age, alive:S.alive, sea:seaAt(b,toPF(b,S.r,simT)), speed:S.touchV, fire:booms.length, spray:splashes.length, gl:gl.getError()};
+  }
   // 90–93: explosions. A rocket destroyed at alt m (HOOK.boom at the ship, size sz), seen age s later (the boom clock is
   // wall time, so the view backdates the boom instead of waiting): [design, alt, sz, age, yaw, pitch, dist, night]
   const ex = { 90: ['Orbiter', 2000, 3, 0.15, 1.75, 0.05, 90], 91: ['Orbiter', 2000, 3, 1.2, 1.75, 0.05, 110], 92: ['Orbiter', 2000, 3, 6, 1.75, -0.25, 220],
@@ -276,7 +303,7 @@ window.refView = async (n) => {
     booms.length = 0; HOOK.boom(S.body, S.r, simT, sz); S.alive = false; S.throttle = 0;
     // (Q312) the boom's clock is pinned at age s: render.js and boomLight read HOOK.fxT, so the fireball is still there
     // however long the capture takes (before, a 0.1 s fireball had burned out by the screenshot)
-    window.simulate = () => {}; const b = booms[booms.length - 1]; HOOK.fxT = b.t0 + age * 1000;
+    window.simulate = () => {}; const b = booms[booms.length - 1]; b.seed = 12.25; HOOK.fxT = b.t0 + age * 1000;
     render(); await settle(); bare();
     return 'boom at ' + ((len(S.r) - TELLUS.R) / 1000).toFixed(2) + ' km, age ' + age + ' s, air ' + b.air.toFixed(2);
   }

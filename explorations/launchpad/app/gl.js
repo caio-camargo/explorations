@@ -1565,7 +1565,7 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
 // uRise: the cloud's centre height (m), uAir: 1 in thick air → 0 in vacuum.
 const BOOM_FS=`#version 300 es
 precision highp float;precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
-uniform vec3 uLo,uHi,uCam,uSunL,uLight,uAmb;uniform float uFc,uT,uIn,uA,uR,uRise,uAir,uSeed;uniform sampler3D uN;
+uniform vec3 uLo,uHi,uCam,uSunL,uLight,uAmb;uniform float uFc,uA,uR,uRise,uAir,uSeed,uGround;uniform sampler3D uN;
 vec3 heat(float k){return k>.66?mix(vec3(1.,.75,.35),vec3(1.,.95,.8),(k-.66)*3.):k>.33?mix(vec3(1.,.38,.08),vec3(1.,.75,.35),(k-.33)*3.):mix(vec3(.35,.05,.01),vec3(1.,.38,.08),k*3.);}
 void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*iv,tn3=min(ta,tb),tf3=max(ta,tb);
  float tN=max(max(tn3.x,tn3.y),max(tn3.z,0.)),tF=min(min(tf3.x,tf3.y),tf3.z);
@@ -1577,16 +1577,148 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  vec3 C=vec3(0.);float T=1.,L=0.,A=0.;
  for(int i=0;i<N;i++){vec3 p=p0+rd*(ds*(float(i)+j)),q=(p-vec3(0.,uRise,0.))/uR;q.y*=1.+.25*uAir*smoothstep(1.,5.,uA);   // the cloud flattens a little as it rises
   float r=length(q);if(r>1.5)continue;
-  vec3 w=q*1.4+uSeed+vec3(0.,-uT*.25,0.);float n=texture(uN,w*.3).r*.55+texture(uN,w*.85+.4).r*.3+texture(uN,w*2.2+.7).r*.15;   // big billows, then detail
-  float e=r+.85*(n-.5),dens=smoothstep(1.,.6,e);if(dens<.01)continue;
-  float hk=clamp(F*(1.35-1.15*e)*(.6+.8*n),0.,1.);vec3 em=heat(hk)*pow(hk,1.4)*24.*dens;
-  float sg=dens*(sm*5.+F*.7),a=1.-exp(-sg*st);
-  float lt=.35+.65*smoothstep(-.4,.9,dot(normalize(q+vec3(1e-4)),uSunL)+.35*(n-.5));
+  if(p.y < -uGround)continue;
+  // Large lobes roll outward while fine folds climb. Advect with age, including across clock wraps.
+  vec3 w=q+vec3(0.,-.16*uA,0.)+uSeed;
+  float l=texture(uN,w*.108).r,m=texture(uN,w*.29+.4).r,n=texture(uN,w*.79+.7).r;
+  float fold=.57*l+.29*m+.14*n;
+  float e=r+.94*(fold-.5),dens=1.-smoothstep(.68,1.,e);if(dens<.01)continue;
+  // Soot collects on the cool outer folds, with isolated hot pockets visible through gaps.
+  float hot=clamp(1.25-1.05*r+1.65*(m-.5)+.85*(n-.5)-.42*uA,0.,1.);
+  float hk=clamp(F*(.12+1.46*hot),0.,1.);
+  vec3 flame=mix(vec3(1.,.068,.004),heat(hk),smoothstep(.56,1.,hk));
+  vec3 em=flame*hk*hk*(7.+42.*exp(-uA*8.))*dens*mix(vec3(1.,.26,.07),vec3(1.),exp(-6.*uA));
+  float sg=dens*(sm*(8.-5.*hot)+F*.76),a=1.-exp(-sg*st);
+  float lt=.14+.86*smoothstep(-.45,.92,dot(normalize(q+vec3(1e-4)),uSunL)+1.2*(m-.5)-.55*(l-.5));
   C+=T*em*st;L+=T*a*lt;A+=T*a;T*=1.-a;if(T<.02)break;}
  vec3 sc=mix(vec3(.07,.065,.06),vec3(.3,.29,.28),smoothstep(1.,6.,uA));   // black soot first, greying as it cools and spreads
  vec3 smk=sc*(uLight*(L/max(A,1e-4))+uAmb*.2)*A;   // sunlit side brighter
  vec3 c=smk+C;
  float al=1.-T;if(al<.003&&max(c.r,max(c.g,c.b))<.003)discard;o=vec4(c,al);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
+// Event geometry, all dimensions in metres. Draw a horizontal patch of foam, the perforated
+// sheet at its leading edge, and ballistic drops. Dry impacts share the particle path.
+const BURST_VS=`#version 300 es
+precision highp float;
+uniform mat4 uVP,uM;uniform vec3 uRight,uUp;
+uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uG,uFloor;
+out vec3 vP;out vec2 vUV;out float vW,vFade;
+float rnd(float i){float x=fract((i+uSeed)*.1031);x*=x+33.33;x*=x+x;return fract(x);}
+void main(){
+ int j=gl_VertexID;float t=uA,k=uK,s=sqrt(k);
+ vec2 d=vec2((j==1||j==3)?1.:-1.,j>=2?1.:-1.);
+ vec3 p;vUV=d;vFade=1.;
+ if(uKind==0){
+  float reach=uRad+6.*s*log(1.+t)+2.;
+  p=vec3(d.x*reach,.075,d.y*reach);
+ }else if(uKind==1){
+  float a=float(j/2)*6.2831853/256.,h=float(j%2);
+  float lobe=.5+.22*sin(7.*a+uSeed)+.16*sin(15.*a)+.12*sin(31.*a-uSeed);
+  float r=uRad+t*s*(2.3+1.6*lobe)*(.77+.23*h)*(1.+.65*max(0.,k-1.));
+  float y=t*(s*(3.3+3.7*lobe)-.5*uG*t);
+  p=vec3(cos(a)*r,.045+max(0.,y)*h,sin(a)*r);
+  vUV=vec2(lobe,h);vFade=smoothstep(0.,.48,y);
+ }else{
+  float id=float(gl_InstanceID),a=id*2.399963+uSeed;
+  float b=rnd(id*7.),c=rnd(id*13.+21.),f=rnd(id*3.+51.);
+  vec3 dir=vec3(cos(a),0.,sin(a)),up=vec3(0.,1.,0.);
+  float w,streak=0.;vec3 vel=vec3(0.);
+  if(uKind==2){
+   // The smallest beads clear the crown. The rest fall through its lower edge.
+   float vy=(2.5+6.5*b)*s,vr=(1.5+5.*c)*s*(1.+.65*max(0.,k-1.));
+   p=dir*(uRad*(.55+.6*f)+t*vr)+up*(.06+t*(vy-.5*uG*t));
+   vel=dir*vr+up*(vy-uG*t);w=(.008+.025*f*f*f)*s;streak=.006;
+   vFade=smoothstep(0.,.18,p.y)*(1.-smoothstep(1.5,2.15,t/s));
+  }else if(uKind==3){
+   float speed=(19.+39.*c)*s,vy=speed*(1.7*b-.72),vr=speed*sqrt(max(0.,1.-vy*vy/(speed*speed)));
+   if(uFloor<2.*k)vy=abs(vy);
+   float drag=exp(-t*.85);
+   p=(dir*vr+up*vy)*((1.-drag)/.85)-up*(.5*uG*t*t);
+   vel=(dir*vr+up*vy)*drag-up*uG*t;
+   w=max((.025+.105*f*f)*s,.0016*length(uM[3].xyz));streak=.022+.031*c;
+   vFade=smoothstep(0.,.2,p.y+uFloor)*(1.-smoothstep(.35+f,1.+1.45*f,t));
+  }else{
+   float phase=t*(.63+.49*b);
+   w=k*(1.4+phase*2.6);
+   p=dir*(k*(2.+(17.+8.*c)*(1.-exp(-phase*2.15))))+up*(.19*w-uFloor);
+   vFade=(1.-smoothstep(.4,3.4,phase))*.66;
+  }
+  vec2 xy=vec2(dot(vel,uRight),dot(vel,uUp));
+  vec2 axis=length(xy)>.001?normalize(xy):vec2(0.,1.);
+  vec2 off=vec2(axis.y,-axis.x)*w*d.x+axis*(w+streak*length(xy))*d.y;
+  p+=uRight*off.x+uUp*off.y;
+ }
+ vP=p;gl_Position=uVP*uM*vec4(p,1.);vW=gl_Position.w;
+ gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+}`;
+const BURST_FS=`#version 300 es
+precision highp float;precision highp sampler3D;
+uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uFloor;
+uniform vec3 uLight;uniform sampler3D uN;
+in vec3 vP;in vec2 vUV;in float vW,vFade;out vec4 o;
+float foam(vec3 p){return dot(vec3(texture(uN,p).r,texture(uN,2.7*p).r,texture(uN,7.2*p).r),vec3(.5,.3,.2));}
+void main(){
+ float t=uA,s=sqrt(uK),a=vFade;vec3 col=uLight;
+ if(uKind==0){
+  float r=length(vP.xz),wave=6.*s*log(1.+t),front=uRad+wave;
+  if(r>front+1.5)discard;
+  vec3 q=vec3(vP.xz/(1.+.24*wave),uSeed+.012*t);
+  float n=foam(.15*q),d=r-front+1.3*(n-.5);
+  float width=.24+.12*s+.045*wave;
+  float crest=1.-smoothstep(0.,width,abs(d));
+  float echo=1.-smoothstep(0.,width*.72,abs(d+wave*.29));
+  float froth=(1.-smoothstep(.36,.95,r/front))*(1.-smoothstep(.7,4.,t));
+  float lace=smoothstep(.31,.67,foam(q*.68)+.7*(n-.5));
+  float white=(crest+.49*echo+.8*froth)*(.13+.89*lace);
+  float trough=.42*(1.-smoothstep(0.,width,abs(d-width)));
+  a=min(.95,white+trough)*(1.-smoothstep(.65,5.,t))*smoothstep(0.,.09,t);
+  col*=mix(vec3(.018,.08,.12),vec3(.57,.82,.98),white/max(.001,white+trough));
+ }else if(uKind==1){
+  float h=vUV.y,n=foam(vec3(vP.xz*.24,uSeed+.065*h-.07*t));
+  a*=smoothstep(.13,.56,n-.29*h)*(1.-smoothstep(.72,1.,h))*.77;
+  col*=mix(vec3(.035,.19,.32),vec3(.78,.95,1.),smoothstep(.36,.74,n+.14*h));
+ }else{
+  float r=length(vUV);if(r>1.)discard;
+  if(uKind==2){a*=1.-smoothstep(.25,1.,r);col*=vec3(.78,.95,1.05);}
+  if(uKind==3){a*=1.-smoothstep(.05,1.,r);col=vec3(20.,5.8,1.1)*(.13+.87*a);}
+  if(uKind==4){
+   float n=foam(vP/(uK*9.)+vec3(uSeed,-t*.064,0.));
+   // Feather over a fraction of the expanding cloud, so the base never cuts a straight line.
+   float base=(vP.y+uFloor)/(uK*(1.4+2.6*t));
+   a*=smoothstep(-.32,.35,base)*(1.-smoothstep(.08,.97,r+.67*(n-.5)));
+   col=col*vec3(.64,.48,.33)*(.42+n)+vec3(3.,.82,.15)*exp(-4.*t);
+  }
+ }
+ if(a<.003)discard;o=vec4(col*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;
+}`;
+const PBURST=mkProg(BURST_VS,BURST_FS);
+// One draw per layer, independent of particle count. Translate in double precision before uploading.
+function drawBursts(VP,camW,right,up,now){
+  const u=PBURST.u,low=quality==='low';let active=false;
+  function setup(e,t,k,rad,floor){
+    const v=fromPF(e.b,e.pf,simT),p=add(bodyPos(e.b,simT),v),o=sub(p,camW);
+    if(len(o)>2500*k)return false;
+    if(!active){active=true;gl.useProgram(PBURST.p);gl.bindVertexArray(null);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+      gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0)}
+    const Y=norm(v),X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0])),Z=cross(X,Y),local=d=>[dot(d,X),dot(d,Y),dot(d,Z)],E=lightEnv(p);
+    gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,o));gl.uniform3fv(u.uRight,local(right));gl.uniform3fv(u.uUp,local(up));
+    gl.uniform3fv(u.uLight,E.sky.map((x,i)=>.006+.54*x+.22*E.sun[i]*Math.max(0,dot(Y,SUN))));
+    gl.uniform1f(u.uA,t);gl.uniform1f(u.uK,k);gl.uniform1f(u.uRad,rad);gl.uniform1f(u.uSeed,e.seed);
+    gl.uniform1f(u.uG,e.b.mu/dot(v,v));gl.uniform1f(u.uFloor,floor);return true}
+  function layer(kind,count){gl.uniform1i(u.uKind,kind);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,kind===1?514:4,count)}
+  for(let i=splashes.length-1;i>=0;i--){
+    const e=splashes[i],t=(now-e.t0)/1000;
+    if(t>=5){splashes.splice(i,1);continue}
+    if(t<0||!setup(e,t,e.k,e.radius,0))continue;
+    layer(0,1);
+    if(t<1.6*Math.sqrt(e.k))layer(1,1);
+    if(t<2.15*Math.sqrt(e.k))layer(2,Math.floor((low?240:860)*e.k))}
+  for(const e of booms){
+    const t=(now-e.t0)/1000;
+    if(t<0||t>5.5||!setup(e,t,e.size,0,e.ground))continue;
+    if(!e.water&&e.air>.05&&e.ground<2*e.size)layer(4,low?20:38);
+    if(t<2.45)layer(3,Math.floor((low?44:94)*Math.sqrt(e.size)))}
+  if(active){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}}
 // ---- bloom and the composite (aerofx; HDR since Q314, BEAUTY B0.2–0.4): the frame is drawn in linear light into a
 // multisampled RGBA16F target, resolved, and shrunk through ½, ¼, ⅛ and 1/16 resolution (a tent each step, so the chain
 // blurs). No threshold: a small share of every pixel's light spreads (uK), so only what is far brighter than sunlit
@@ -2898,8 +3030,8 @@ function drawPlumePool(VP){const g=PLT.g;if(!g)return;const u=PPOOL.u,F=g.F,Rp=M
 // an explosion's flash, as the scene's point light (PLT) while it outshines the plumes: decays over ~0.3 s, then the
 // fireball's glow lingers dimmer for ~1 s
 function boomLight(camW){const now=fxNow();let best=null,bk=0;
-  for(const bm of booms){const a=(now-bm.t0)/1000;if(a<0||a>2)continue;const k=bm.sz*(900*Math.exp(-a/.12)+120*Math.exp(-a/.8));if(k>bk){bk=k;best=[bm,a]}}
-  if(!best||bk<PLT.c[0]+PLT.c[1]+PLT.c[2]+PLT.c2[0]+PLT.c2[1]+PLT.c2[2])return;PLT.c2.fill(0);const[bm,a]=best,ps=fromPF(bm.b,bm.pf,simT),P=sub(add(bodyPos(bm.b,simT),ps),camW),R0=bm.sz*(2+6*Math.sqrt(a));
+  for(const bm of booms){const a=(now-bm.t0)/1000;if(a<0||a>2)continue;const k=bm.size*(900*Math.exp(-a/.12)+120*Math.exp(-a/.8));if(k>bk){bk=k;best=[bm,a]}}
+  if(!best||bk<PLT.c[0]+PLT.c[1]+PLT.c[2]+PLT.c2[0]+PLT.c2[1]+PLT.c2[2])return;PLT.c2.fill(0);const[bm,a]=best,ps=fromPF(bm.b,bm.pf,simT),P=sub(add(bodyPos(bm.b,simT),ps),camW),R0=bm.size*(2+6*Math.sqrt(a));
   PLT.p.set([P[0],P[1],P[2],R0]);PLT.c.set([bk,bk*.62,bk*.3]);
   if(bm.b===TELLUS){const Y=norm(ps),g=groundR(TELLUS,toPF(TELLUS,ps,simT)),h=len(ps)-g;
     if(h>-1&&h<80){const X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0]));PLT.g={F:{X,Y,Z:cross(X,Y)},h:Math.max(h,R0*.5),foot:sub(P,mul(Y,h))}}}}

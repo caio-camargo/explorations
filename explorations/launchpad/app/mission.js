@@ -24,7 +24,7 @@ const mcWatchBtns=x=>x.base!=null?'':mcDue(x)?`<button data-dwgo="${x.id}">Watch
 function watchStart(id){const D=(PROG.dispatch||[]).find(x=>x.id===id&&x.status==='queued');if(!D)return false;const c=(PROG.active||[]).find(x=>x.id===D.cid);
   const w=watchPlan(D,c);if(!w.ok){HOOK.msg(`Can't watch it: ${w.why}`);return false}
   if(w.site)PROG.site=w.site.id;
-  if(S){recFlightEnd(S,recTapeNow());missionEnd(S)}FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;
+  if(S){recFlightEnd(S,recTapeNow());missionEnd(S)}FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;splashes.length=0;
   S=newShip(D.stack);recTape=tapeNew(D.stack,S.site);recTape.byProc=true;recFlightStart(S,recTape);HOOK.rebuild();warpIdx=0;physAcc=0;   // as resetShip, with the dispatch's design
   Object.assign(S.rec,{watch:D.id,noRevert:true});S.watchDoom=w.doom;D.status='watching';D.watch=false;
   procStart(S,w.proc,w.target);S.proc.noRelight=w.noRelight;go('flight');cam.dist=Math.max(18,S.len*1.6);

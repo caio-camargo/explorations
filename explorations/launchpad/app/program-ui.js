@@ -69,14 +69,14 @@ const bayKey=s=>s?s.parts.filter(p=>p.on&&p.d.kind==='bay').map(p=>Math.round(do
 function tNow(){return(S&&S.rec&&S.rec.launched?S.rec.day0:Math.ceil((PROG.day||0)-1e-9))*DAY_S+simT}
 // economy: a deviated dispatch, handed over at the moment it deviated (not rounded to a whole day); no revert
 function takeDeviation(id){const D=(PROG.dispatch||[]).find(x=>x.id===id&&x.status==='deviated');if(!D)return;const q=D.dev.entry;
-  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;
+  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;splashes.length=0;
   const day0=Math.max(PROG.day,q.epoch/DAY_S);advanceDays(day0-PROG.day);if(ORB_ABS)ORB_T0=day0*DAY_S;
   const s=vesselOf(q,q.epoch+(day0*DAY_S-q.epoch));const R=s.rec=recNew();
   Object.assign(R,{launched:true,day0,cost:0,ops:0,fromOrbit:true,dispatched:D.id,noRevert:true,crewInit:1,crewed:crewOn(s)>0,crewOK:true,cg:0,cgMax:0,ccab:290});
   D.status='handed';if(S)recFlightEnd(S,recTapeNow());S=s;recTape=tapeNew(q.stack,S.site);recTape.fromOrbit=true;recFlightStart(S,recTape);HOOK.rebuild();warpIdx=0;physAcc=0;go('flight');cam.dist=Math.max(18,S.len*1.6);cam.pitch=0.12;
   HOOK.msg(`${D.dev.why}: the flight is yours (no revert)`);HOOK.save()}
 function flyEntry(id){const q=(PROG.sats||[]).find(x=>x.id===id&&!x.docked);if(!q||!flyable(q))return;
-  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;
+  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;splashes.length=0;
   const day0=Math.ceil(PROG.day-1e-9);advanceDays(day0-PROG.day);   // a flight starts on a whole day, from orbit as from the pad
   if(ORB_ABS)ORB_T0=day0*DAY_S;
   const snap=progJSON(),s=vesselOf(q,day0*DAY_S);PROG.flyHeld={q:jclone(q),day0};PROG.sats.splice(PROG.sats.indexOf(q),1);   // (R29b) kept for a reload mid-flight
@@ -89,7 +89,7 @@ document.addEventListener('click',e=>{const id=e.target.dataset&&e.target.datase
 function testStart(spec){if(!TEST.on||BLD.isEmpty(stackDef)){HOOK.msg('Tester: put a design on the table first');return false}
   const day0=Math.ceil(PROG.day-1e-9),probe=newShip(stackDef),chk=placeCraft(probe,{...spec,where:spec.where==='beside'&&spec.target==='dummy'?'orbit':spec.where,T:day0*DAY_S});   // a dry run: refused before anything moves (no dummy yet)
   if(!chk.ok){HOOK.msg(`Tester: ${chk.why}`);return false}
-  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;
+  if(S)missionEnd(S);FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;splashes.length=0;
   advanceDays(day0-PROG.day);if(ORB_ABS)ORB_T0=day0*DAY_S;
   const snap=progJSON(),s=newShip(stackDef),R=s.rec=recNew();REVERT0={R,prog:snap};
   Object.assign(R,{launched:true,day0,cost:0,ops:0,fromOrbit:true,tester:{...spec},crewInit:1,crewed:false,crewOK:true,cg:0,cgMax:0,ccab:290});

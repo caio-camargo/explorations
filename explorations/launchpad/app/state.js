@@ -135,10 +135,17 @@ function bldLayout(){const h=$('bldhelp'),a=shown('#editor .left'),b=shown('#edi
 addEventListener('resize',()=>{msgLayout();bldLayout()});
 let evt=false;   // set by any in-flight event message; used to drop out of warp
 HOOK.msg=t=>{const m=document.getElementById('msg');m.textContent=t;m.style.opacity=1;msgTimer=3;evt=true;msgLayout()};
-HOOK.boom=(b,r,t,sz)=>{const h=len(r)-b.R,air=b.atm&&h<b.atm?clamp(density(b,h)/b.rho0*3,0,1):0;
-  booms.push({b,pf:toPF(b,r,t),t0:fxNow(),sz,air,seed:Math.random()*40});
-  if(b!==TELLUS)return;const v0=S&&S.body===b&&len(sub(S.r,r))<200?S.v:surfVel(b,r),R=Math.random,k=Math.sqrt(sz);   // sparks and burning fragments
-  for(let i=0;i<30+20*k;i++){const u=norm([R()-.5,R()-.5,R()-.5]),sp=(15+45*R())*k;fxPuff(r,add(v0,mul(u,sp)),{s0:.08+.08*R()*k,grow:0,a0:.9,life:.3+.9*R(),hot:1.8})}};
+HOOK.boom=(b,r,t,sz)=>{const h=len(r)-b.R,air=b.atm&&h<b.atm?clamp(density(b,h)/b.rho0*3,0,1):0,pf=toPF(b,r,t),
+    own=S&&S.body===b&&r===S.r&&!S.alive,crash=own&&S.crashSpeed!=null,
+    gap=len(r)-groundR(b,pf),surface=crash||gap<=0,water=surface&&seaAt(b,pf);
+  // Place a crash near the first contact, even for a tall stack or a step ending below the surface.
+  // Keep the original size for sound, and scale only the visible radius of the destroyed craft.
+  const size=(water?.38:1)*(crash?sz*clamp(Math.cbrt(S.mass/18000)*(.75+.25*Math.sqrt(S.crashSpeed/60)),.35,1.35):sz),
+    height=surface?clamp(gap,0,size*1.5):gap;
+  booms.push({b,pf:surface?mul(norm(pf),groundR(b,pf)+height):pf,t0:fxNow(),sz,air,seed:Math.random()*40,
+    size,ground:height,water,own});
+  // A fatal sea hit never sets wet. Displace the water as well as playing the explosion.
+  if(water&&b===TELLUS&&!(own&&S.mkSplash))waterImpact(b,r,crash?S.radius:sz,crash?2.5:1.5)};
 HOOK.rebuild=()=>{shipMesh&&shipMesh.free();shipMesh=partsMesh(S.parts.filter(p=>p.on));renderStages();renderSAS()};
 HOOK.sas=()=>renderSAS();   // (Q544) retrograde handed over to stability near the ground: the buttons follow
 HOOK.debris=d=>{d.mesh=partsMesh(d.parts);debris.push(d);sepFx(d);d.impact=d.body.atm||d.body.parent?debrisImpact(d):null;
@@ -160,17 +167,16 @@ function ventTick(dt){for(let i=VENTS.length-1;i>=0;i--){const V=VENTS[i],t=V.t,
     if(!v||!dt){if(!v)VENTS.splice(i,1);continue}const R=Math.random,out=Math.min(V.m,dt*V.m0/6);V.m-=out;if(V.m<1){VENTS.splice(i,1);continue}
     const e=qrot(v.q,[0,V.up,0]),J=add(v.r,qrot(v.q,sub([t.pos[0],t.y0+(V.up>0?t.h:0),t.pos[2]],v.cm))),n=Math.min(12,dt*40*Math.sqrt(V.m/V.m0)+R());
     for(let k=0;k<n;k++){const u=norm([R()-.5,R()-.5,R()-.5]);fxPuff(madd(J,e,.2),add(v.v,add(mul(e,15+25*R()),mul(u,6*R()))),V.air>.02?{s0:.25+.25*R(),grow:2+2*R(),a0:.45,life:4+4*R()}:{s0:.3,grow:9,a0:.35,life:1+R()})}}}
-// (Q267, PLAYTEST #67) a splashdown: spray thrown up and out and a white ring racing across the surface, scaled by the
-// touchdown speed and the mass (k = v/8 · √(t/3), 0.3–2.5; a 3 t capsule at 8 m/s is 1). Inertial puffs (fxPuff: no
-// gravity, so short-lived). A lingering foam patch needs to lie flat on the water: billboard puffs stood up like clouds,
-// so it belongs in the sea's shading with the swell (QUEUE Q267's other half)
-function splashFx(s){const b=s.body;if(b!==TELLUS)return;const R=Math.random,up=norm(s.r),P=mul(up,b.R),v0=surfVel(b,P),
-    k=clamp((s.touchV||5)/8*Math.sqrt(s.mass/3000),.3,2.5),X=norm(cross(up,Math.abs(up[1])<.9?[0,1,0]:[1,0,0])),Z=cross(X,up),r0=(s.radius||1)*1.2;
-  FXSND.push({k:'splash',b,r:P,sz:k,own:s===S});
-  for(let i=0;i<90+110*k;i++){const a=R()*6.2832,h=[X[0]*Math.cos(a)+Z[0]*Math.sin(a),X[1]*Math.cos(a)+Z[1]*Math.sin(a),X[2]*Math.cos(a)+Z[2]*Math.sin(a)];
-    fxPuff(madd(P,h,r0*R()),add(v0,add(mul(up,(3+9*R())*k),mul(h,(2+6*R())*k))),{s0:.06+.1*R()*k,grow:.5+.5*R(),a0:.8,life:.6+.9*R()})}   // spray
-  for(let i=0;i<64;i++){const a=i/64*6.2832+R()*.1,h=[X[0]*Math.cos(a)+Z[0]*Math.sin(a),X[1]*Math.cos(a)+Z[1]*Math.sin(a),X[2]*Math.cos(a)+Z[2]*Math.sin(a)];
-    fxPuff(madd(madd(P,h,r0),up,.2),add(v0,mul(h,(5+3*R())*Math.sqrt(k))),{s0:.15*k+.12,grow:.8,a0:.6,life:1.8+R()})}}   // the ring
+// Splashdowns use the same pause-aware clock as blasts. Anchor the event to the water, independent of hull drift.
+const splashes=[];
+function waterImpact(b,r,radius,k){
+  const P=mul(norm(r),b.R+b.ground.sea);
+  if(splashes.length>=12)splashes.shift();
+  splashes.push({b,pf:toPF(b,P,simT),t0:fxNow(),radius:radius||1,k,seed:Math.random()*40});
+  return P}
+function splashFx(s){const b=s.body;if(b!==TELLUS)return;
+  const k=clamp((s.touchV||5)/8*Math.sqrt(s.mass/3000),.3,2.5),P=waterImpact(b,s.r,s.radius,k);
+  FXSND.push({k:'splash',b,r:P,sz:k,own:s===S})}
 // (Q335, from Q300 v1.142) a spent stage under its chutes: one canopy per chute part (the sim's d.chA is their total
 // area), trailing up the airflow from the chute on risers ~1.3 canopy diameters long, spread a little apart when there are several
 function debrisCanopies(d,camW,drawMesh){const b=d.body,va=sub(d.v,surfVel(b,d.r)),sp=len(va);if(sp<.5)return;const up=mul(va,-1/sp),q=qFromTo([0,1,0],up),
@@ -284,4 +290,4 @@ function revertFlight(){if(S&&S.rec&&S.rec.noRevert){HOOK.msg('No revert: this f
   if(S)missionDiscard(S);resetShip();HOOK.save();go('flight');HOOK.msg('Reverted to launch')}   // the flight is discarded, not settled (Q257)
 // the tape of the flight in progress: the autopilot's played part while it flies, else the pilot's (Q275, the recorder)
 const recTapeNow=()=>player?tapeCut(player):recTape;
-function resetShip(){if(S){recFlightEnd(S,recTapeNow());missionEnd(S)}FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;S=newShip(stackDef);recTape=tapeNew(stackDef,S.site);recFlightStart(S,recTape);HOOK.rebuild();warpIdx=0;physAcc=0}
+function resetShip(){if(S){recFlightEnd(S,recTapeNow());missionEnd(S)}FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;splashes.length=0;S=newShip(stackDef);recTape=tapeNew(stackDef,S.site);recFlightStart(S,recTape);HOOK.rebuild();warpIdx=0;physAcc=0}
