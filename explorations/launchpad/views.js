@@ -610,6 +610,23 @@ window.refView = async (n) => {
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }
+  // 333–338. Coastlines at the same generator coordinates as the delta survey.
+  if (n >= 333 && n <= 338) {
+    const [i,j,time,dist,pitch,yaw,name] = [
+      [217,303,28125,63000,1.57,0,'Paan delta'],
+      [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
+      [743,266,14085,26000,1.5,.2,'Fenka distributaries'],
+      [625,148,17325,26000,1.5,.2,'Alal lagoon'],
+      [217,304.5,28125,15800,.81,2.95,'Paan wetlands'],
+      [217,303,5085,110000,1.57,0,'Paan from orbit']
+    ][n-333];
+    await window.refView(313);
+    const u = fromGen(mapU(WTW,WTH,i,j));
+    simT = time; wxAt = time; CLOUD_DT = wxAt - tNow();
+    S.r = fromPF(TELLUS,mul(u,TELLUS.R+terrainH(u)),simT);
+    cam.dist = dist; cam.pitch = pitch; cam.yaw = yaw;
+    render(); await settle(); bare(); return name;
+  }
   // 327–332. Tellus salt flats and dunes. The indices are texel centres on
   // the world map, before the rotation that puts the first site at longitude 0.
   if (n >= 327 && n <= 332) {

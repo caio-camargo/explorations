@@ -30,6 +30,113 @@ const SEL_GL=(()=>{const R=SELENE.R,Dt=GR_DT/(SELENE.mu/(R*R)),B=grBands(R,GR_C)
 const float SBHI[6]=float[6](${B.map(b=>f(b.Dhi)).join(',')}),SBLO[6]=float[6](${B.map(b=>f(b.Dlo)).join(',')}),SBLAM[6]=float[6](${B.map(b=>f(b.lam)).join(',')}),
  SBUA[6]=float[6](${B.map(b=>f(Math.min(.5,Math.cos(.9553+b.Dhi/R)))).join(',')}),SBRIM[6]=float[6](${rims.map(f).join(',')});const float SBUA0=${f(Math.min(...B.map(b=>Math.min(.5,Math.cos(.9553+b.Dhi/R)))))};
 const float SBREL[6]=float[6](${B.map((b,i)=>f(+((b.Dhi<Dt?.2*b.Dhi:.138*Dt*(b.Dhi/Dt)**.301)+rims[i]).toFixed(1))).join(',')});   // (G4) each band's largest crater, floor to rim: how high it can stand in a shadow ray's way`}})();
+// ==== TIDAL CHANNELS BEGIN
+// Surveyed on the generator grid, with (12,12) at the named texel and
+// one division = 1/4 texel (~1.95 km north to south). Y runs south.
+// Each reach has a half-width, spline knots and, at an outlet, the drift
+// of the plume beyond the last knot. Negative widths taper in at a spring.
+const TIDAL_SITES=[
+  // Paan. A broad alluvial plain with distributaries spilling into two bays.
+  [217,303,[
+    [-.24,[10,-3, 9,-1, 10,1, 9.4,2.5, 11,4, 13,4.3, 12,6, 12.5,7, 11,8.4, 10.6,9.3, 9.5,11.6],[-2.3,8]],
+    [.16,[11,4, 9,4.2, 8,5.8, 7.5,7, 7,8.6],[-6,4]],
+    [.095,[8,5.8, 9,6.5, 8.5,8.5, 7.6,10.4],[-4,5]],
+    [.155,[13,4.3, 14.2,3.8, 15.5,5, 17,5.4, 17.4,7.4],[.2,2]],
+    [.13,[15.5,5, 15.1,6.7, 16.4,8.6, 16,10.3, 15.3,12.8],[3,9]],
+    [.095,[16,10.3, 17.5,10, 18.3,11.8],[5,4]],
+    [.105,[12,6, 10.6,6.6, 11,8.4, 12.2,9, 11.5,10.4, 12,12.6],[.8,6]],
+    [.08,[11,8.4, 9.3,8, 8.1,10.6],[-3.7,4]]
+  ]],
+  // Gorka Bay region. Sinuous temperate estuary and a long offshore current.
+  [4,125,[
+    [-.28,[-3,9, .5,9.3, 2.2,10.5, 3.7,9.8, 5,11.5, 6.4,12, 8,13.6, 10.2,13.6, 11.5,15.8],[4,8]],
+    [.15,[5,11.5, 4,12.7, 5.2,14, 4.8,15.6, 6.2,18.2],[2,6]],
+    [.18,[8,13.6, 7,15, 8.3,15.7, 9.3,17.2],[3,9]],
+    [.09,[7,15, 5.2,14, 3,15, 5.6,19.8],[3,3]],
+    [.15,[10.2,13.6, 11.4,12.6, 13,13, 15,13.7, 17.6,15.4],[5,4]],
+    [.095,[13,13, 13.2,14, 14,15.6],[4,6]]
+  ]],
+  // Fenka. An equatorial river fans out along a sheltered coast.
+  [743,266,[
+    [-.27,[-3,12, .5,12.5, 2,11, 4,12.3, 5.6,10.8, 7.5,11.6, 9,10.5, 11,11.8, 12.3,11.5, 13.4,12.2, 15.4,11.7],[10,-2]],
+    [.16,[7.5,11.6, 7.5,13.1, 9.7,13, 11,14.3, 13.5,14, 16.1,15.3],[8,1.8]],
+    [.10,[11,14.3, 12.7,15.6, 14.1,15.5, 15.3,16.8, 17.5,16.9],[6,-.6]],
+    [.12,[11,11.8, 11.5,13, 13.1,13.6, 15.5,13.1],[8,1.8]],
+    [.15,[9,10.5, 10,9.4, 12.8,10.2, 15,9.8, 16.1,11.2],[7,-3]],
+    [.09,[12.8,10.2, 14.5,11, 15.4,11.7]]
+  ]],
+  // Alal. Short, sheltered plumes, with creeks draining both sides of the lagoon.
+  [625,148,[
+    [-.22,[1,11, 3,13, 5,13, 6.8,15.5, 8.2,16.7, 10.4,16, 11.6,17, 13.8,16.4],[4,1]],
+    [.14,[6.8,15.5, 8.5,14.4, 10.4,14.7, 12.2,14.5, 14.8,14.7],[1,-4]],
+    [.11,[10.4,16, 9.8,17.2, 11,18.5, 13.7,18.3],[.6,4]],
+    [-.17,[26,12, 23.3,11.5, 21,12.8, 18.1,12.1],[-4,-2]],
+    [.095,[21,12.8, 20,14.3, 18.6,14, 17.2,16.7],[-2,1.6]]
+  ]]
+];
+// The four channels store open channel, marsh, dispersed sediment and
+// suspended silt at the head of the plume. Mips preserve narrow branches.
+const TIDAL_N=768;
+function tidalTile(index){
+  const n=TIDAL_N,scale=n/32,data=new Uint8Array(n*n*4),rnd=rng(759+index);
+  function dab(x,y,r,spread,silt){
+    const plume=silt!==undefined;
+    x=(x+4)*scale-.5;y=(y+4)*scale-.5;r*=scale;spread*=scale;
+    // Scan each disk row by row, leaving a one-pixel gutter for bilinear taps.
+    const endY=Math.min(n-2,y+spread);
+    const wash=plume?255*silt:0,core=plume?wash*silt:0;
+    for(let j=Math.max(1,Math.ceil(y-spread));j<=endY;j++){
+      const dy2=(y-j)**2,span=Math.sqrt(spread*spread-dy2),endX=Math.min(n-2,x+span);
+      for(let i=Math.max(1,Math.ceil(x-span));i<=endX;i++){
+        const d=Math.sqrt((x-i)**2+dy2);
+        const p=4*(j*n+i);
+        if(plume){
+          data[p+2]=Math.max(data[p+2],wash*sstep(spread,0,d));
+          if(d<r)data[p+3]=Math.max(data[p+3],core*sstep(r,0,d));
+        }else{
+          data[p]=Math.max(data[p],255*sstep(r+.85,r-.85,d));
+          data[p+1]=Math.max(data[p+1],255*sstep(spread,r,d));
+        }
+      }
+    }
+  }
+  // Smooth each reach through its junctions. Build small blind creeks off
+  // the banks, tapering upstream so they can end among the reeds.
+  for(const [width,path,current] of TIDAL_SITES[index][2]){
+    const w=Math.abs(width),last=path.length-2;
+    for(let k=0;k<last;k+=2){
+      const steps=Math.ceil(Math.hypot(path[k+2]-path[k],path[k+3]-path[k+1])*scale*1.5);
+      const at=(axis,t)=>{
+        const a=path[k+axis],b=path[k+axis+2];
+        const m=(b-path[Math.max(k-2,0)+axis])*.5,l=(path[Math.min(k+4,last)+axis]-a)*.5;
+        return a+(b-a)*t*t*(3-2*t)+t*(1-t)*(m*(1-t)-l*t);
+      };
+      for(let j=0;j<=steps;j++){
+        const t=j/steps,x=at(0,t),y=at(1,t),r=w*(width<0?sstep(0,6,k+2*t):1);
+        dab(x,y,r*(.93+.17*Math.sin(3*x+y)),j%6===0?r*5+.19:r*1.2+.05);
+        if(j===Math.floor(steps/2)&&r>.075){
+          let a=Math.atan2(at(1,.55)-y,at(0,.55)-x)+(rnd()<.5?-1:1)*(1.25+rnd());
+          let u=x,v=y;
+          for(let q=0;q<38;q++){
+            a+=.54*(rnd()-.5);u+=.038*Math.cos(a);v+=.038*Math.sin(a);
+            dab(u,v,.068*(1-q/38),.32);
+          }
+        }
+      }
+    }
+    if(!current)continue;
+    const [dx,dy]=current,len=Math.hypot(dx,dy),turn=(rnd()-.5)*.93;
+    // Minor outflows disperse sooner. A cross-current sweeps the suspended
+    // fraction sideways as the narrow stream fans out over the shelf.
+    const reach=.32+2.5*w,drift=.24+index*.06;
+    for(let i=0;i<28;i++){
+      const t=i/28,bend=turn*t*(1-t)+drift*t*t,size=w*3+.39*len*t;
+      dab(path[last]+(dx*t-dy*bend)*reach,path[last+1]+(dy*t+dx*bend)*reach,size*.49,size*1.54,1-sstep(0,1,t));
+    }
+  }
+  return data;
+}
+// ==== TIDAL CHANNELS END
 const SKY_FS=`#version 300 es
 precision highp float;
 in vec2 vNdc;layout(location=0) out vec4 o;
@@ -692,11 +799,71 @@ void dryGround(vec3 pf,vec3 loc,float h,float level,float sf,float strength,floa
  bump*=inversesqrt(1.+6.*dot(bump,bump));
  npf=normalize(npf+strength*(bump-pf*dot(pf,bump)));
 }
+// Coastal wetlands are planet-fixed. The channel atlas covers only the
+// surveyed inlets. Its knots use the generator grid before the site rotation.
+uniform highp sampler2DArray uTidal;
+vec4 tidalSample(vec3 g,vec3 p,float fw){
+ const vec2 site[${TIDAL_SITES.length}]=vec2[](${TIDAL_SITES.map(([i,j])=>'vec2('+i+'.,'+j+'.)').join(',')});
+ vec2 grid=wUV(g)*vec2(${WTW}.,${WTH}.)-.5;
+ for(int i=0;i<${TIDAL_SITES.length};i++){
+  vec2 d=grid-site[i];
+  d.x-=round(d.x/${WTW}.)*${WTW}.;
+  float edge=max(abs(d.x),abs(d.y));
+  if(edge>=4.)continue;
+  float lod=log2(max(1.,fw*float(textureSize(uTidal,0).x)/(8.*6.2831853*uPR/${WTW}.)));
+  // Deflect both banks together. Break up the offshore front on a wider scale.
+  vec2 s=vec2(vn(p/1830.),vn(p/1920.+7.))-.5;
+  vec2 f=vec2(vn(p/470.+3.),vn(p/450.))-.5;
+  vec2 uv=.5+d*vec2(.125,-.125);
+  vec4 a=textureLod(uTidal,vec3(uv+(.46*s+.12*f)/32.,float(i)),lod);
+  vec2 flow=textureLod(uTidal,vec3(uv+(1.1*s+.39*f)/32.,float(i)),lod).ba;
+  return vec4(a.rg,flow)*sst(4.,3.35,edge)*sst(2900.,850.,fw);
+ }
+ return vec4(0.);
+}
+float gMarsh; // Warm, wet lowlands from the climate sample in tellus().
+vec3 estuary(vec3 pf,vec3 base,float sea,float h,float fw,float slope){
+ if(fw>=2900.||h>245.||h< -760.)return base;
+ vec3 p=pf*uPR;
+ vec4 a=tidalSample(toGen(pf),p,fw);
+ float cover=gMarsh*sst(.023,.003,slope)*(1.-sea);
+ if(cover>.001)for(int k=0;k<4;k++){
+  if(k>=uNS)break;
+  cover*=sst(2500.,4800.,length(pf-uSites[k].xyz)*uPR);
+ }
+ if(max(max(a.g,a.b),cover)<.002)return base;
+ float braid=vn(p/1350.),pool=vn(p/340.+4.)-.5;
+ float grain=bedrock(p/2200.,fw*(64./2200.)).w;
+ float mottled=braid+.61*pool*sst(460.,85.,fw)+.72*grain;
+ if(sea>0.&&max(a.b,a.g)>.001){
+  // Deeper water carries a wider, cooler suspension beyond the ochre shoals.
+  float silt=clamp(a.b*(1.+.51*grain+.19*pool)+.53*a.g,0.,1.);
+  float core=clamp(a.a+.28*a.r,0.,1.);
+  vec3 plume=mix(vec3(.012,.125,.132),vec3(.068,.136,.105),sst(.25,.77,silt+.12*pool));
+  plume=mix(plume,vec3(.171,.132,.063),sst(.13,.88,core+.24*grain));
+  plume=mix(plume,vec3(.037,.118,.117),a.r*sst(-48.,0.,h));
+  base=mix(base,plume,sea*sst(-760.,-280.,h)*sst(.015,.68,silt)*.82);
+ }
+ if(sea>=1.)return base;
+ float fan=sst(245.,118.,h)*sst(.064,.016,slope);
+ float marsh=max(cover*.76,a.g*fan)*sst(2900.,850.,fw);
+ // Reeds on the natural levees, darker backwaters and bright silt bars.
+ vec3 reeds=mix(vec3(.016,.047,.026),vec3(.098,.142,.043),sst(.21,.78,mottled));
+ reeds=mix(reeds,vec3(.042,.084,.066),sst(29.,3.,h)*sst(.59,.25,mottled));
+ float bank=sst(.53,.91,a.g+.27*grain)*fan;
+ vec3 flood=mix(base,reeds,marsh);
+ flood=mix(flood,vec3(.199,.16,.073),bank*sst(.54,.86,mottled)*.68);
+ float stream=a.r*fan;
+ vec3 channel=mix(vec3(.006,.033,.046),vec3(.037,.118,.117),sst(76.,1.,h));
+ channel=mix(channel,vec3(.166,.137,.067),sst(.55,.88,mottled)*sst(58.,0.,h)*.64);
+ gLit*=1.-stream*(1.-sea);
+ return mix(base,mix(flood,channel,stream),1.-sea);
+}
 // (Q403, PLAYTEST #99) hw: how much the height changes across this pixel (fwidth in main). The coast was a hard h < 0
 // per pixel, a staircase from afar; now sea and land blend over ±hw/2 (sharp close up, soft from orbit), and the
 // shallow fringe and the beach widen with it
 vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw,float hw,out float ocean,vec3 loc){
- gRockFill=0.;
+ gRockFill=0.;gMarsh=0.;
  float sea=hw>1.?sst(.5*hw,-.5*hw,h):step(h,0.);vec3 seaC=vec3(0.);ocean=sea;
  if(sea>0.){float dp=max(-h,0.);vec3 col=mix(vec3(.007,.04,.11),vec3(.003,.016,.06),sst(200.,3000.,dp));col=mix(col,vec3(.006,.03,.045),.45*sst(.55,.85,abs(pf.y)));   // (Q323) greener cold seas
   seaC=mix(col,vec3(.02,.11,.12),pow(sst(70.+.5*hw,0.,dp),2.));                      // shallow turquoise over the shelf
@@ -708,6 +875,7 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  vec3 hot=mix(mix(hdes,sav,sst(.3,.42,W)),rainf,sst(.64,.8,W)),tmp=mix(mix(cdes,grass,sst(.24,.36,W)),tfor,sst(.5,.62,W)),cld=mix(stp,taiga,sst(.3,.42,W));
  vec3 col=mix(cld,tmp,sst(4.,10.,T));col=mix(col,hot,sst(15.,21.,T));col=mix(tund,col,sst(-4.,1.,T));
  col=mix(col,vec3(.045,.07,.035),sst(.7,.85,W)*sst(80.,20.,h)*sst(.15,.05,m)*sst(3.,8.,T));   // wetlands
+ gMarsh=sst(.67,.91,W)*sst(76.,24.,h)*sst(3.,8.,T);
  float mid=fbm(pf*90.+2.);col*=.72+.56*mid;col=mix(col,tfor,sst(.56,.7,fbm(pf*420.))*.4*sst(.3,.5,W)*sst(0.,6.,T));
  col=mix(col,vec3(.62,.6,.55)*(.9+.2*mid),sst(.3,.7,sf));                                    // salt pans
  // On arid plains, keep dunes away from the sea, mountains and launch ranges.
@@ -888,7 +1056,9 @@ void main(){
    if(uNS==0||length(pf-uSites[0].xyz)*uPR>4500.)eps=max(eps,mix(1.,8.,sst(600.,1800.,hT)));
    npf=normalize(pf-(t1*(terr(normalize(pf+t1*(eps/uPR)),kF)-hT)+t2*(terr(normalize(pf+t2*(eps/uPR)),kF)-hT))/eps);
    if(uPadK.x>1.5){vec2 q=padXZ(pf);if(dot(q,q)<${SHAPE_R*SHAPE_R}.&&abs(siteShapeG(q))>.05)npf=normalize(mix(npf,pf,.5));}}   // (Q105) the pad's own ground: relief shading halved, so a cut bank facing away from the sun isn't black (the sky's ambient is ~1 %)
+  float bankSlope=1.-dot(npf,pf);
   gLit=0.;vec3 alb=tellus(pf,npf,hT,gx,det,fade,fw,hwT,oc,loc);
+  alb=estuary(pf,alb,oc,hT,fw,bankSlope);
   // (Q105) the site's own ground cover, in the nearest pad's frame: Coastal's clearing of cut grass, the jungle's dark,
   // mottled canopy round it (the rails and the assembly building kept clear, down to the beach when wet; the contrast
   // makes the treeline, since an equatorial site's own colour is already rainforest), Isle's pasture on its headland
@@ -1374,6 +1544,18 @@ function saltLevels(c){
   for(let k=0;k<weight.length;k++)if(weight[k])c[4*k+3]/=weight[k];
 }
 // ==== SALT LEVELS END
+const TIDAL_TEX=(()=>{
+  const t=gl.createTexture(),n=TIDAL_N,target=gl.TEXTURE_2D_ARRAY;
+  gl.bindTexture(target,t);
+  gl.texImage3D(target,0,gl.RGBA8,n,n,TIDAL_SITES.length,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(let i=0;i<TIDAL_SITES.length;i++)
+    gl.texSubImage3D(target,0,0,0,i,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,tidalTile(i));
+  gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(target);gl.bindTexture(target,null);
+  return t;
+})();
 // the baked world for the ground shader: heights etc. as exact floats (read with texelFetch), climate filtered
 const WORLD_TEX=(()=>{const n=WTW*WTH,a=new Float32Array(n*4),c=new Float32Array(n*4);
   saltLevels(c);

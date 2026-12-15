@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.14 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.15 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3671,3 +3671,28 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - A matched High flyover near Selpa Port (RTX 5050 Laptop, 1258 × 702)
   measured 6.77 ms for the sky before and 6.78 ms after. The sum of passes
   went from 8.67 to 8.83 ms. These are short samples on a shared machine.
+
+## v1.410 — Tellus river deltas and coastal wetlands (2026-12-14, look & sound)
+
+- Paan has a broad fan of distributaries, the Gorka Bay region a winding
+  temperate estuary, Fenka an equatorial floodplain and Alal a sheltered
+  lagoon. The labels refer to the nearest cities. Views 333–338 revisit them.
+- The main reaches follow hand-picked waypoints on the existing map. Each
+  outlet ends at a surveyed water point. Its drift vector shapes a plume
+  on the sea. Narrow creeks, reed beds and silt bars break up the banks.
+  Warm, wet lowlands elsewhere share the marsh material.
+- These are visual landmarks. Water contact, landings and the altimeter
+  still use the original relief. The inland channels do not simulate moving
+  water. Steeper slopes suppress the effect. No new parts or missions.
+- The sky pass uses the 2D array binding of unit 9. Four 768 × 768 RGBA8
+  layers with mipmaps cost 12 MiB. Aerofx-80 checks the 24 outflows against
+  terrain height, the junction with each plume, repeatability and tile edges.
+- The first pass made every outlet look like a separate bright streak.
+  Small outflows now disperse sooner and a cross-current spreads the silt.
+  The shader applies the wetland colour once, after the coastline blend.
+- The four maps are built once at startup. Scanning only the disk of each
+  sediment sample brought the build from 170–198 ms to 121–130 ms in three
+  local Node comparisons of the final shapes. All four byte arrays matched.
+- A zero-strength sediment sample used to draw a disk of marsh offshore.
+  The map builder now distinguishes an omitted sediment value from zero.
+  Aerofx-80 checks open water at the ends of the five main currents.

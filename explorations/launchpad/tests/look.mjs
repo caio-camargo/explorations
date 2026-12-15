@@ -2040,3 +2040,41 @@
   check('Mineral levels wrap across longitude and stop outside the basin',
     Math.abs(row(0)-321)<.01 && row(0)===row(w-2) && row(4)===0, [row(w-2),row(w-1),row(0),row(4)].join(', '));
 }
+
+// aerofx-80. The delta atlas and the simulation agree on the location of the coast.
+{
+  const code=html.slice(html.indexOf('// ==== TIDAL CHANNELS BEGIN'),html.indexOf('// ==== TIDAL CHANNELS END'));
+  const {sites,n,bake,height} = new Function(src+'\n'+code+
+    '\nreturn {sites:TIDAL_SITES,n:TIDAL_N,bake:tidalTile,height:(x,y)=>terrainH(fromGen(mapU(WTW,WTH,x,y)))}')();
+  let mouths=0,land=0,sea=0,joined=0,clear=true;
+  for(const [i,[cx,cy,reaches]] of sites.entries()){
+    const a=bake(i),h=(x,y)=>height(cx+(x-12)/4,cy-(y-12)/4);
+    const pixel=(x,y)=>4*(Math.floor((y+4)*n/32)*n+Math.floor((x+4)*n/32));
+    if(i===0){
+      const again=bake(i);
+      check('The channel and plume map is repeatable across loads',
+        a.every((v,k)=>again[k]===v), n+' × '+n);
+    }
+    for(const [w,knots,current] of reaches){
+      if(!current)continue;
+      const x=knots.at(-2),y=knots.at(-1),p=pixel(x,y);
+      mouths++;
+      if(h(knots[0],knots[1])>0)land++;
+      if(h(x,y)<0 && h(x+current[0]*.5,y+current[1]*.5)<0)sea++;
+      // A plume fading to zero must never leave a disk of channel or marsh in open water.
+      if(w<0){
+        const end=pixel(x+current[0],y+current[1]);
+        check('Only suspended sediment reaches the end of the main current at '+cx+','+cy+' / '+x,
+          !a[end] && !a[end+1] && a[end+2]<64, a.slice(end,end+4).join('/'));
+      }
+      const offshore=pixel(x+current[0]*.25,y+current[1]*.25);
+      if(a[p]>150 && a[p+1]>220 && a[p+2]>200 && a[p+3]>170 && a[offshore+2]>64)joined++;
+    }
+    for(let j=0;j<n;j++)for(const k of [j,n*n-n+j,j*n,j*n+n-1]){
+      if(a[4*k]||a[4*k+1]||a[4*k+2]||a[4*k+3])clear=false;
+    }
+  }
+  check('Every surveyed outflow starts inland, joins its plume and disperses offshore',
+    mouths===24 && land===mouths && sea===mouths && joined===mouths && clear,
+    [mouths,land,sea,joined].join('/')+' outlets, inland, offshore, connected. Clear tile edges '+clear);
+}

@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Tellus coastal wetlands
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.410 in `explorations/launchpad/`. Mapped 24 river mouths at Paan, Gorka
+  Bay, Fenka and Alal. Added marsh shading and sediment fans in `app/gl.js`
+  and `app/render.js`. Inland water is visual only. Terrain physics, missions
+  and parts are unchanged. Updated `sim/core.js` version, `views.js` 333–338,
+  `tests/look.mjs` aerofx-80, `TESTING.md` 445, `NOTES.md` and `notes/look.md`.
+- Checked High and Low on the RTX 5050 and fixed spurious disks at the ends
+  of plumes. Gallery at `C:/Users/caioa/dev/launchpad/output/graphics-deltas/compare.html`.
+  Smoke, focused tests, lint, numbers and doc link/header/index checks pass.
+  The full doc checker has ten existing queue dependency findings.
+- Possible next landscape pass, glacier valleys and broken sea ice on Tellus.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tellus deserts and salt flats
 **Source**: Codex · **Status**: Complete locally on `canopy`
 
