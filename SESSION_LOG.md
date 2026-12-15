@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Volcanic islands and calderas
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.413 in `explorations/launchpad/`. Nine terrain-guided lava fields,
+  mineral bands and volcanic shores in `app/gl.js` and `app/render.js`.
+  Existing terrain, landing, parts and missions unchanged. Updated
+  `sim/core.js` version, `views.js` 355–362, `tests/look.mjs` aerofx-84,
+  `TESTING.md` 448, `NOTES.md` and `notes/look.md`.
+- Smoke, focused checks, lint, numbering and doc links, headers and index
+  passed. High and Low gallery with map coordinates and an orbital pass
+  at `C:/Users/caioa/dev/launchpad/output/graphics-volcanoes/compare.html`.
+- Possible next step is to study the overly smooth glacial channels at
+  Paly Port. Keep visual changes aligned with the landing surface.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tropical reefs and atolls
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

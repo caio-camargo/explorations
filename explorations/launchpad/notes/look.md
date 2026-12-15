@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.17 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.18 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3737,3 +3737,27 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - At 1258 × 702 on High, the sky pass over Isquel took 4.44 and 4.28 ms
   with reefs and 4.23 and 3.70 ms without on an RTX 5050 Laptop. Overall
   frame times varied considerably on the shared machine.
+
+## v1.413 — Volcanic islands and calderas on Tellus (2026-12-14, look & sound)
+
+- The nine lava fields start just outside the rims of existing cones.
+  Each branch samples five downhill directions at 125 m intervals,
+  spreads on gentler slopes and ends at a rise, a shore or its length
+  limit. The shader distorts the edges and blends younger charcoal
+  channels into older, oxidised flows. Crater minerals use the vent
+  offsets from hgtGen, including on cones outside the nine fields.
+- The fields share one additional 768 × 768 RGBA8 layer of the estuary
+  texture array, about 3 MiB with mipmaps. No additional sampler.
+  The colours sit below the snow and behind the coastline blend.
+  No change to height, landing, water contact, parts or missions.
+- Toggle VOLCANO_FX to compare views 355–362. TESTING 448. Aerofx-84
+  checks that the bake repeats, the tiles have clear borders and the
+  lobes reach lower ground. Four fields run into the sea.
+- On volcanic arcs the shore grades from black sand into broken surf.
+  A first render gave each lava lobe a continuous orange outline. The
+  final shader uses patchy iron stains and tapered ends instead.
+- RTX 5050 Laptop at 1258 × 702 on High. With the effect on and off,
+  the sky pass at the Emmar Bay summit measured 7.20 and 7.10 ms,
+  and the coastal cone measured 4.96 and 4.89 ms. Short samples on a
+  shared machine. Fenka's channels remain visible at 120 km. At Paly
+  Port the original fjord still has an unusually smooth outline.

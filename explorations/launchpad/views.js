@@ -613,7 +613,8 @@ window.refView = async (n) => {
   // 333–338. Coastlines at the same generator coordinates as the delta survey.
   // 339–346. Glacier troughs, shelf and broken pack. Aim at sea level over water.
   // 347–354. Tropical lagoons and reef passes, one per surveyed island chain.
-  if (n >= 333 && n <= 354) {
+  // 355–362. Volcanic islands, lava fields and crater interiors.
+  if (n >= 333 && n <= 362) {
     const [i,j,time,dist,pitch,yaw,name] = [
       [217,303,28125,63000,1.57,0,'Paan delta'],
       [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
@@ -636,7 +637,15 @@ window.refView = async (n) => {
       [135.2,287.85,3645,39767,0.79,-0.09,'Paan reef flyover'],
       [828.4,204.55,80400,65100,1.566,0,'Kari lagoon'],
       [946.5,203.18,26100,64500,1.566,0,'Goral Beach lagoon'],
-      [306,322.33,8550,46000,1.566,0,'Ortel lagoon']
+      [306,322.33,8550,46000,1.566,0,'Ortel lagoon'],
+      [263.16797,198.40998,8580,1420,0.61,1.15,'Emmar Bay crater minerals'],
+      [263.79726,222.88837,0,6200,0.52,-1.4,'Emmar Bay volcanic shore'],
+      [773.30301,259.98224,14100,10700,1.25,0,'Fenka lava fields'],
+      [773.30301,259.98224,14100,1800,0.85,2.2,'Fenka iron caldera'],
+      [789.51674,300.226,14460,9600,1.3,1.55,'Gorlo basalt channels'],
+      [922.20223,419.69099,20160,6800,0.6,2.6,'Paly Port volcanic island'],
+      [263.79726,222.88837,7980,46500,1.4,0.1,'Emmar Bay island from above'],
+      [773.30301,259.98224,14100,120000,1.5,0,'Fenka from orbit']
     ][n-333];
     await window.refView(313);
     const u = fromGen(mapU(WTW,WTH,i,j));

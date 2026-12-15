@@ -2139,3 +2139,39 @@
     sites.length===8 && dry===sites.length && wet===sites.length && channels===16 && shallowest<0,
     dry+' island chains, '+wet+' lagoons, '+channels+' passes, shallowest sample '+Math.round(-shallowest)+' m');
 }
+
+// aerofx-84. Sample the baked lobes against the same world under them.
+{
+  const code=html.slice(html.indexOf('// ==== LAVA FIELDS BEGIN'),html.indexOf('// ==== LAVA FIELDS END'));
+  const n=+html.match(/const TIDAL_N=(\d+)/)[1],size=n/3;
+  const {vents,bake,height,crater,clear}=new Function(src+'\n'+code+
+    '\nreturn {vents:LAVA_VENTS,bake:lavaAtlas,clear:SITES.every(s=>wSpl(toGen(s.u))[2]<.15),'+
+    'crater:g=>{const [i,j,k]=g.map(x=>Math.floor(x*VOLF));'+
+    'const d=g.map((x,a)=>x*VOLF-[i,j,k][a]-.25-.5*ih3(i,j,k+78+a));'+
+    'return ih3(i,j,k+77)<.55 && wSpl(g)[2]>.15 && Math.hypot(...d)*4<.12},'+
+    'height:(g,x,y)=>{const f=siteFrame(g);'+
+    'return terrainH(fromGen(norm(add(g,add(mul(f.e,x/TELLUS.R),mul(f.n,y/TELLUS.R))))))}}')();
+  const data=bake(n);
+  let fields=0,coasts=0,uphill=0,edge=0;
+  for(const [i,g] of vents.entries()){
+    const summit=height(g,0,0);
+    let dark=0,far=0,sea=false;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const k=4*((Math.floor(i/3)*size+y)*n+i%3*size+x);
+      if(!data[k+3])continue;
+      if(Math.min(x,y,size-1-x,size-1-y)<8)edge++;
+      if(data[k+1]>90)dark++;
+      const dx=(x+.5-size/2)*16000/size,dy=(y+.5-size/2)*16000/size;
+      if(data[k]<120 || Math.hypot(dx,dy)<1500)continue;
+      const z=height(g,dx,dy);
+      if(z>=summit)uphill++;
+      if(z<0)sea=true;
+      else far++;
+    }
+    if(crater(g) && dark>100 && far>100)fields++;
+    if(sea)coasts++;
+  }
+  check('Lava fields extend below their vents, reach real coasts and leave room for mip filtering',
+    clear && fields===9 && coasts>=3 && !uphill && !edge && Buffer.from(data).equals(Buffer.from(bake(n))),
+    fields+' crater fields, '+coasts+' coasts, '+uphill+' high samples, '+edge+' edge samples');
+}

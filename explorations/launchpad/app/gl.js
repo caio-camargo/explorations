@@ -154,6 +154,68 @@ function tidalTile(index){
   return data;
 }
 // ==== TIDAL CHANNELS END
+// ==== LAVA FIELDS BEGIN
+// Nine cones from hgtGen, in generator cell coordinates. The centre is the
+// radial projection of the actual vent, including its sub-cell jitter.
+const LAVA_VENTS=[
+  [6,-26,-125],[5,-44,-120],[-5,3,127],[-8,13,126],[-17,34,121],
+  [-75,97,-35],[-56,107,39],[-32,79,94],[67,-89,-62]
+].map(([i,j,k])=>norm([78,79,80].map((s,a)=>[i,j,k][a]+.25+.5*ih3(i,j,k+s))));
+
+// Bake a 3 × 3 atlas in the last layer of the estuary texture array.
+// Each tile spans 16 km in a local tangent plane. An uphill step
+// ends a branch. On gentle ground the front spreads and can split.
+function lavaAtlas(n){
+  const data=new Uint8Array(n*n*4),size=n/3,scale=size/16000;
+  LAVA_VENTS.forEach((g,index)=>{
+    const {e,n:north}=siteFrame(g),rnd=rng(601+index);
+    const cx=(index%3+.5)*size,cy=(Math.floor(index/3)+.5)*size;
+    const height=(x,y)=>hgtGen(norm(add(g,add(mul(e,x/TELLUS.R),mul(north,y/TELLUS.R)))));
+    function spread(x,y,width,young){
+      const u=cx+x*scale,v=cy+y*scale,r=width*scale;
+      for(let j=Math.floor(v-r);j<=v+r;j++)for(let i=Math.floor(u-r);i<=u+r;i++){
+        const d=((i+.5-u)**2+(j+.5-v)**2)/(r*r);
+        if(d>=1)continue;
+        const k=4*(j*n+i),a=1-d;
+        // Weathered apron, fresh basalt, channel and a diffuse ash margin.
+        data[k]=Math.max(data[k],Math.min(255,Math.max(0,a-.34)*530));
+        if(young){
+          data[k+1]=Math.max(data[k+1],Math.max(0,a-.47)*480);
+          data[k+2]=Math.max(data[k+2],a**5*255);
+        }
+        data[k+3]=Math.max(data[k+3],a*255);
+      }
+    }
+    function run(x,y,angle,width,young,steps,split){
+      let h=height(x,y);
+      for(let s=0;s<steps;s++){
+        let best=Infinity,next;
+        const drift=(rnd()-.5)*.49;
+        for(let k=-2;k<=2;k++){
+          const a=angle+drift+k*.38,xx=x+125*Math.sin(a),yy=y+125*Math.cos(a);
+          const z=height(xx,yy),score=z+k*k*7;
+          if(score<best){best=score;next=[xx,yy,a,z]}
+        }
+        const [xx,yy,a,z]=next;
+        if(z>=h||Math.hypot(xx,yy)>7100)break;
+        const w=width*(.60+.65*sstep(130,12,h-z))*(.76+.41*rnd())*sstep(steps+4,steps*.53,s);
+        spread(xx,yy,Math.max(104,w),young);
+        if(z<=0)break;
+        if(split&&s>7&&h-z<84&&rnd()<.22){
+          split=false;
+          run(xx,yy,a+(rnd()<.5?-1:1)*1.12,width*.58,young,steps-s-1,false);
+        }
+        x=xx;y=yy;angle=a;h=z;
+      }
+    }
+    for(let f=0;f<10;f++){
+      const a=(f+rnd())*Math.PI/5;
+      run(350*Math.sin(a),350*Math.cos(a),a,195+192*rnd(),f%2===0,20+Math.floor(39*rnd()),true);
+    }
+  });
+  return data;
+}
+// ==== LAVA FIELDS END
 const SKY_FS=`#version 300 es
 precision highp float;
 in vec2 vNdc;layout(location=0) out vec4 o;
@@ -826,6 +888,66 @@ void dryGround(vec3 pf,vec3 loc,float h,float level,float sf,float strength,floa
 // Coastal wetlands are planet-fixed. The channel atlas covers only the
 // surveyed inlets. Its knots use the generator grid before the site rotation.
 uniform highp sampler2DArray uTidal;
+// The lava atlas shares the estuaries' sampler. Keep the mip footprint
+// inside its tile, then fade out before the nine tiles can bleed together.
+uniform float uVolcano;
+vec3 lavaTile(vec3 g){
+ const vec3 vent[${LAVA_VENTS.length}]=vec3[](${LAVA_VENTS.map(g=>'vec3('+g.map(x=>x.toFixed(9)).join(',')+')').join(',')});
+ for(int i=0;i<${LAVA_VENTS.length};i++){
+  vec3 c=vent[i],d=(g-c)*uPR;
+  if(dot(d,d)>7800.*7800.)continue;
+  vec3 east=normalize(cross(vec3(0.,1.,0.),c));
+  return vec3(dot(d,east),dot(d,cross(c,east)),float(i));
+ }
+ return vec3(0.,0.,-1.);
+}
+// Cooled flows and iron-stained ash. At all real cones, pick out the
+// mineral bands inside the bowl using the same 3D vent radius as hgtGen.
+void volcanicRock(vec3 g,vec3 pf,vec3 loc,float v,float fw,inout vec3 col){
+ vec3 x=g*${VOLF.toFixed(5)},p=pf*uPR;
+ vec3 off=ventOffset(x);
+ float d=length(off)*4.;
+ float rim=sst(.17,.10,d)*sst(155.,42.,fw);
+ if(rim>0.&&ih(ivec3(floor(x))+ivec3(0,0,77))>=.55)rim=0.;
+ vec3 tile=lavaTile(g);
+ if(tile.z<0.&&rim==0.)return;
+ vec4 folds=bedrock(p/14700.,fw*(64./14700.));
+ vec4 chips=bedrock(p/2120.,fw*(64./2120.));
+ vec4 a=vec4(0.);
+ if(tile.z>=0.){
+  vec2 xy=tile.xy+folds.xy*420.+chips.xy*119.;
+  vec2 uv=vec2(mod(tile.z,3.),floor(tile.z/3.))+.5+xy/16000.;
+  float lod=clamp(log2(max(1.,fw*${TIDAL_N}./48000.)),0.,3.);
+  a=textureLod(uTidal,vec3(uv/3.,${TIDAL_SITES.length}.),lod)*sst(7750.,7200.,length(xy));
+ }
+ if(a.a+rim==0.)return;
+ vec4 grit=bedrock(loc/250.,fw*(64./250.));
+ float grain=chips.w+.65*grit.w;
+ float land=sst(920.,235.,fw);
+ float patchiness=folds.y+.74*chips.x+.36*grain;
+ float flow=sst(.01,.69,a.r+.57*grain);
+ float fresh=sst(.045,.70,a.g+.32*grain);
+ float margin=sst(.035,.64,a.a*(1.+.95*patchiness));
+ vec3 rust=mix(vec3(.092,.044,.026),vec3(.205,.079,.032),sst(-.21,.24,folds.z+chips.y));
+ vec3 cinder=mix(vec3(.048,.042,.043),rust,.65*sst(.0,.35,patchiness));
+ vec3 stone=mix(cinder,vec3(.043,.038,.037),flow);
+ stone=mix(stone,mix(vec3(.010,.012,.016),vec3(.038,.043,.051),a.b),fresh);
+ float cover=margin*mix(.56,1.,max(fresh,sst(-.26,.17,folds.w+.7*grain)));
+ if(rim>0.){
+  float phase=ih(ivec3(floor(x))+ivec3(0,0,81));
+  float r=d+.024*chips.y+.014*grit.y+.032*folds.z;
+  float band=sst(.038,.006,abs(r-.099))*sst(-.20,.14,folds.x+chips.z+.36*grit.z);
+  vec3 ochre=mix(vec3(.33,.143,.028),vec3(.45,.336,.144),sst(-.21,.26,grain+folds.w));
+  vec3 basin=mix(vec3(.045,.027,.024),vec3(.018,.157,.137),sst(.32,.68,phase));
+  vec3 inner=mix(rust,ochre,band);
+  inner=mix(inner,basin,sst(.093,.064,r));
+  stone=mix(stone,inner,rim);
+  cover=max(cover,rim);
+ }
+ cover*=land*sst(.15,.34,v);
+ col=mix(col,stone*clamp(1.+1.47*grain+1.06*folds.w,.44,1.75),cover);
+ gLit*=1.-cover;
+}
 vec4 tidalSample(vec3 g,vec3 p,float fw){
  const vec2 site[${TIDAL_SITES.length}]=vec2[](${TIDAL_SITES.map(([i,j])=>'vec2('+i+'.,'+j+'.)').join(',')});
  vec2 grid=wUV(g)*vec2(${WTW}.,${WTH}.)-.5;
@@ -1077,6 +1199,19 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  float sea=hw>1.?sst(.5*hw,-.5*hw,h):step(h,0.);vec3 seaC=vec3(0.);ocean=sea;
  if(sea>0.){float dp=max(-h,0.);vec3 col=mix(vec3(.007,.04,.11),vec3(.003,.016,.06),sst(200.,3000.,dp));col=mix(col,vec3(.006,.03,.045),.45*sst(.55,.85,abs(pf.y)));   // (Q323) greener cold seas
   seaC=mix(col,vec3(.02,.11,.12),pow(sst(70.+.5*hw,0.,dp),2.));                      // shallow turquoise over the shelf
+  // Fractured basalt shores on the active island arcs. Break the surf
+  // into strands across the shallow shelf, filtering out the finer spray.
+  if(uVolcano>.5&&dp<110.&&fw<430.){
+   float coast=sst(.41,.75,wTex(toGen(pf)).z)*sst(430.,105.,fw);
+   if(coast>0.){
+    vec4 rock=bedrock(pf*(uPR/5200.),fw*(64./5200.));
+    vec4 spray=bedrock(loc/500.,fw*(64./500.));
+    float breakers=sst(36.,4.,abs(dp-14.+22.*rock.y+10.*spray.w));
+    float lace=sst(-.13,.23,rock.x+spray.z+.4*rock.w);
+    vec3 surf=mix(vec3(.015,.143,.172),vec3(.43,.58,.56),breakers*(.14+.86*lace));
+    seaC=mix(seaC,surf,coast*sst(110.,21.,dp));
+   }
+  }
   if(uReefs>.5&&abs(pf.y)<.50&&dp<960.&&fw<3800.)seaC=reefWater(pf,dp,fw,seaC);
   if(uPolar>.5&&abs(pf.y)>.891)seaC=packIce(pf,h,fw,seaC);
   if(sea>=1.)return seaC;}
@@ -1150,6 +1285,13 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  float k=sst(155.,34.,fw)*sst(70.,520.,h)*max(sst(.13,.6,max(m,v)),sst(.05,.18,slope));
  if(uNS>0)k*=sst(2000.,4500.,length(pf-uSites[0].xyz)*uPR);
  if(k>.001)rockFace(pf,loc,h,fw,v,k,npf,col,snow,sn,ice);
+ // The same arcs have dark gravel and black sand just above the wash.
+ if(uVolcano>.5&&v>.41&&h<110.&&fw<430.){
+  vec4 sand=bedrock(pf*(uPR/5200.),fw*(64./5200.));
+  float shore=sst(.41,.75,v)*sst(430.,105.,fw)*sst(80.,11.,h+40.*sand.z);
+  col=mix(col,vec3(.028,.026,.031)*clamp(.95+1.2*sand.w+.5*det,.5,1.7),shore);
+ }
+ if(uVolcano>.5&&v>.15&&fw<920.)volcanicRock(g,pf,loc,v,fw,col);
  if(uPolar>.5&&abs(pf.y)>.83&&T<-.5)glacier(g,pf,loc,fw,slope,T,m,w.x,snow,ice,npf);
  return mix(mix(col,snow,max(sn,ice)),seaC,sea);}
 // clouds: one thin shell at 3 km. Coverage is the same value noise, in planet-fixed coordinates (so weather turns with the
@@ -1763,9 +1905,10 @@ function saltLevels(c){
 const TIDAL_TEX=(()=>{
   const t=gl.createTexture(),n=TIDAL_N,target=gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(target,t);
-  gl.texImage3D(target,0,gl.RGBA8,n,n,TIDAL_SITES.length,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texImage3D(target,0,gl.RGBA8,n,n,TIDAL_SITES.length+1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   for(let i=0;i<TIDAL_SITES.length;i++)
     gl.texSubImage3D(target,0,0,0,i,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,tidalTile(i));
+  gl.texSubImage3D(target,0,0,0,TIDAL_SITES.length,n,n,1,gl.RGBA,gl.UNSIGNED_BYTE,lavaAtlas(n));
   gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -3517,6 +3660,7 @@ let CLOUD_VOL=true;   // false: the flat shell everywhere (A/B)
 let ICE_VARY=true;   // false: the old uniform ice caps on the high ranges (A/B, Q52)
 let POLAR_FX=true;   // false for comparisons without sea ice and ice streams
 let REEF_FX=true;    // false for comparisons without the tropical reef survey
+let VOLCANO_FX=true; // false for comparisons without the lava fields and crater minerals
 let CLOUD_VARY=true;   // false: no 9 km swell in the deck's top heights (A/B, Q65: a more varied deck seen from 8 km)
 let CLOUD_SHADOW_V=true;   // false: the ground keeps the shell's cloud shadow under the volume too (A/B, Q65)
 let CLOUD_DT=0;   // debug/reference views only: shifts the drawn weather in time (s). cloudAt (satellites) ignores it
