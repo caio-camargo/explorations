@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.24 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.25 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3998,3 +3998,37 @@ warm timings do not measure that delay.
   GPU frame of 8.53–8.63 ms on High at 1258 × 702 with the terminal
   visible, 8.12–8.50 ms hidden. On Low at 755 × 421 the ranges were
   6.41–6.48 ms and 6.37–6.43 ms. These exclude building the meshes.
+
+## v1.420 — Tellus airports (2026-12-15, look & sound)
+
+- Ten surveyed airfields. Kaos Beach, Selhav and Isdun Springs have
+  1,500 m runways and two gates. Kari, Paan, Ortel and Toros Heights
+  have 2,150 m runways and four gates. Alven, Selan and Ossel have
+  2,800 m runways and six gates. All 40 passenger jets are parked.
+  These are visual landmarks. They do not alter flight physics,
+  landing checks, traffic, photo scoring or missions.
+- Runway numbers use true headings rounded to tens of degrees. A
+  parallel taxiway connects the runway to marked stands, glazed
+  terminals, hangars and control towers. Dusk brings up edge lights,
+  threshold bars, terminal windows and light pools at the gates.
+  Distant rows of lights merge into dim strips.
+- AIRPORT_FX controls both presets. Port and airport aprons share
+  the planar shadow pass on High. The first gate views showed a
+  missing strip of pavement when long triangles extended behind
+  the camera. Close surfaces now use tiles up to 52 m on each side.
+  The entire tiled apron goes into the shadow mask.
+- Airport sites are separated by over 160 km. Keep one pair of
+  meshes and switch to the close version at 7.1 km, back to distant
+  at 8.2 km. The level surface rises slightly with distance to clear
+  coarser terrain. Scale the meshes out at 65–80 km. The map and
+  assembly desk skip them.
+- Views 427–444, TESTING 455 and aerofx-92 cover all ten sites.
+  The sampled minimum clearance over the terrain is 2.28 m. The
+  largest close body has 43,554 vertices. The test also checks
+  reciprocal headings, wing clearance and apron coverage.
+- Checked all 18 views on High and Low on an RTX 5050 Laptop.
+  No WebGL errors. Two warm samples at Selan (427) gave a GPU
+  frame of 11.02–11.24 ms on High at 1258 × 702 with the airfield
+  visible and 10.37–10.81 ms hidden. On Low at 755 × 421 the
+  ranges were 6.13–6.71 ms and 6.17–6.54 ms. These samples
+  exclude the initial mesh build.

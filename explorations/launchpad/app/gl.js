@@ -5312,6 +5312,312 @@ function drawPadGlow(u,camW){if(padNight<.01)return;const F=padFrame(camW);gl.un
 // towers step back toward the top. Returns boxes {x, z (m east and south of the centre), y (the ground there, from
 // o.gh, which returns null over water), w, d, h, a (turned about the vertical), c (linear rgb), g (0 masonry … 1 glass),
 // top}, tallest first, so a far view draws only the head of the list. Pure: it reads nothing but its arguments and rng.
+// ==== AIRPORTS BEGIN
+// Offsets in the anchor city's tangent frame. The last two numbers
+// clear the surveyed terrain, including the coarser relief at distance.
+function airportSites(){
+  const sites=[],R=TELLUS.R;
+  for(const [seed,dx,dz,yaw,size,h,far] of [
+    [709830456,11153,-4506,4.71239,0,753,775], // Kaos Beach
+    [356911972,16368,7288,3.92699,2,1169,1179], // Alven
+    [119049122,10207,10570,5.49779,1,35,38], // Kari
+    [463896145,-16682,6740,2.35619,2,496,505], // Selan
+    [390802731,-14997,-6677,1.9635,1,538,555], // Paan
+    [622212584,4576,-7926,0,0,184,191], // Selhav
+    [663006309,2319,-16502,4.71239,1,622,625], // Ortel
+    [675929921,10167,-17610,3.92699,2,406,414], // Ossel
+    [518402545,3447,-13824,1.5708,1,576,581], // Toros Heights
+    [934762343,-11941,-417,3.92699,0,84,85] // Isdun Springs
+  ]){
+    const c=CITIES.find(v=>v.seed===seed);if(!c)continue;
+    const e=norm(cross([0,1,0],c.u));
+    const u=norm(add(mul(c.u,R),add(mul(e,dx),mul(cross(e,c.u),dz)))),a=norm(cross([0,1,0],u));
+    const X=add(mul(a,Math.cos(yaw)),mul(cross(a,u),Math.sin(yaw))),Z=cross(X,u);
+    const number=Math.round((90+yaw*180/Math.PI)/10)%36||36;
+    sites.push({name:c.name,seed,size,h,far,u,X,Z,o:mul(u,R),number,half:750+325*size});
+  }
+  return sites;
+}
+function airportPlan(f){
+  const gates=[],count=2+2*f.size;
+  for(let i=0;i<count;i++)gates.push({x:(i-(count-1)/2)*56,k:f.size===0?.74:(i%3===2?.83:1)});
+  return {gates,hall:28*count,edge:28*count+178,ends:[f.number,(f.number+18)%36||36]};
+}
+// ==== AIRPORTS END
+function airportMesh(f,close){
+  const a=[],lights=[],L=f.half,{gates,hall,edge,ends}=airportPlan(f);
+  const tar=[.195,.205,.216],asphalt=[.27,.28,.29],concrete=[.55,.55,.53],steel=[.29,.34,.39],dark=[.105,.135,.16];
+  const white=[.88,.875,.83],silver=[.69,.71,.7],glass=[.12,.25,.31,4],gold=[1,.72,.14],red=[.82,.195,.095];
+  const liveries=[[.08,.45,.52],red,[.12,.31,.6],[.96,.53,.08],[.18,.52,.37]],trim=liveries[f.seed%5];
+  const grass=[663006309,119049122,463896145,390802731].includes(f.seed)?[.49,.445,.295]:
+    f.seed===356911972?[.245,.34,.245]:[.31,.403,.23];
+  const boxAt=(x,y,z,w,h,d,c)=>box(a,[x,y,z],w/2,h/2,d/2,c);
+  const lamp=(x,y,z,w,h,d,c)=>box(lights,[x,y,z],w/2,h/2,d/2,c);
+  function quad(p,q,r,s,c){
+    const n=norm(cross(sub(q,p),sub(r,p)));
+    for(const v of [p,q,r,p,r,s])pv(a,v,n,c);
+  }
+  // Large triangles crossing behind a low camera clip against the
+  // logarithmic depth plane. Keep the visible pavement in short tiles.
+  function rect(x,z,w,d,y,c){
+    const nx=close?Math.ceil(w/52):1,nz=close?Math.ceil(d/52):1;
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const l=x-w/2+i*w/nx,r=l+w/nx,b=z-d/2+j*d/nz,t=b+d/nz;
+      quad([l,y,b],[l,y,t],[r,y,t],[r,y,b],c);
+    }
+  }
+  function stripe(x,z,u,v,w,y,c){
+    const s=w/(2*Math.hypot(u-x,v-z)),dx=(v-z)*s,dz=(x-u)*s;
+    quad([x+dx,y,z+dz],[x-dx,y,z-dz],[u-dx,y,v-dz],[u+dx,y,v+dz],c);
+  }
+  // A level strip with sloping shoulders down into the natural terrain.
+  // Both the aircraft and the buildings stand on the same apron at y=4.
+  const verge=edge+30,bounds=[[-L-52,-216],[L+52,-216],[L+52,80],[verge,80],[verge,338],[-verge,338],[-verge,80],[-L-52,80]];
+  const outer=bounds.map(([x,z])=>[x+Math.sign(x)*96,-38,z+(z<0?-96:96)]);
+  for(let i=0;i<8;i++){
+    const j=(i+1)%8,p=bounds[i],q=bounds[j];
+    const n=close?Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/55):1;
+    const at=(l,r,k)=>l.map((v,b)=>v+(r[b]-v)*k/n);
+    for(let k=0;k<n;k++){
+      const s=at(p,q,k),t=at(p,q,k+1);
+      quad([s[0],3.68,s[1]],[t[0],3.68,t[1]],at(outer[i],outer[j],k+1),at(outer[i],outer[j],k),grass);
+    }
+  }
+  rect(0,-68,2*L+104,296,3.68,grass);
+  rect(0,209,2*verge,258,3.68,grass);
+  if(close)for(let z=-200;z<70;z+=27)rect(0,z,2*L+100,13,3.71,grass.map(v=>v*.96));
+  const deck=a.length/VX;
+  rect(0,189,2*edge,246,4,concrete);
+  const deckN=a.length/VX-deck;
+  if(close){
+    for(let x=-edge+15;x<edge;x+=15)rect(x,189,.11,246,4.03,asphalt);
+    for(let z=81;z<311;z+=15)rect(0,z,2*edge,.11,4.03,asphalt);
+  }
+  // Runway, parallel taxiway and the four links between them.
+  rect(0,-140,2*L+14,62,3.85,asphalt);
+  rect(0,-140,2*L,48,4,tar);
+  rect(0,24,2*L-72,26,3.91,asphalt);
+  for(const sign of [-1,1]){
+    for(const x of [sign*(L-50),sign*(hall+120)]){
+      rect(x,-49,26,153,3.94,asphalt);
+      const side=x>0?-1:1;
+      // Quarter-turn fillets at the taxiway junctions.
+      for(const [z,dir] of [[-116,1],[11,-1]]){
+        quad([x+side*13,3.96,z],[x+side*13,3.96,z+dir*23],[x+side*23,3.96,z+dir*8],[x+side*36,3.96,z],asphalt);
+      }
+      rect(x,-50,1.1,113,4.06,gold);
+      for(const z of [-88,-85])rect(x,z,23,.82,4.08,gold);
+      for(const [z,dir] of [[-140,1],[24,-1]]){
+        let px=x,pz=z+dir*30;
+        for(let j=1;j<=8;j++){
+          const t=j*Math.PI/16,u=x+side*30*(1-Math.cos(t)),v=z+dir*30*(1-Math.sin(t));
+          stripe(px,pz,u,v,1.1,4.08,gold);px=u;pz=v;
+        }
+      }
+    }
+    const x=sign*(hall+56);
+    rect(x,51,31,57,3.95,asphalt);rect(x,75,1,102,4.13,gold);
+    rect(0,-140+sign*22,L*2,1.2,4.14,white);
+    for(let j=0;j<10;j++)rect(sign*(L-24),-140+(j-4.5)*3.8,31,2.3,4.15,white);
+    for(const side of [-1,1]){
+      rect(sign*(L-274),-140+side*13,46,6,4.15,white);
+      for(const d of [147,405])for(let i=0;i<2;i++)rect(sign*(L-d),-140+side*(11+i*4),26,2.2,4.15,white);
+      if(close)for(let i=0;i<3;i++)rect(sign*(L-210+i*18),-140+side*(4+i),100,1.4,4.05,[.15,.16,.17]);
+    }
+    // Two digits read from each approach, reciprocal headings.
+    const number=String(ends[sign<0?0:1]).padStart(2,'0');
+    for(let j=0;j<2;j++){
+      const bits=[63,6,91,79,102,109,125,7,127,111][Number(number[j])];
+      const cx=sign*(L-76),cz=-140-sign*(j-.5)*13;
+      [[-13,0],[ -6.5,4],[6.5,4],[13,0],[6.5,-4],[-6.5,-4],[0,0]].forEach(([dx,dz],i)=>{
+        if(bits&(1<<i))rect(cx+sign*dx,cz-sign*dz,dz?13:2.5,dz?2.5:10,4.17,white);
+      });
+    }
+    for(let x=-L;x<=L;x+=50){
+      lamp(x,4.6,-140+sign*25,2.5,1.05,2.5,Math.abs(x)>L-300?[1,.72,.24]:[1,.97,.86]);
+      if(Math.abs(x)<L-50)lamp(x,4.6,24+sign*14,2,1,2,[.13,.45,1]);
+    }
+    for(let j=-5;j<=5;j++)lamp(sign*L,4.75,-140+4*j,2,1.5,2,[.11,1,.56]);
+  }
+  rect(0,24,2*L-160,1.1,4.08,gold);
+  for(let x=-L+115;x<L-100;x+=54)rect(x,-140,28,1.05,4.18,white);
+  rect(0,125,2*hall+113,1,4.15,gold);
+  for(const {x} of gates){
+    rect(x,171,1,92,4.15,gold);rect(x,216,13,1.1,4.15,gold);
+    for(const j of [-1,1])rect(x+j*25,188,.6,79,4.14,white);
+  }
+  // Service lanes lead to the hangar doors and parking bays.
+  for(const x of [-hall-44,-hall-121,hall+103,hall+143]){
+    rect(x,154,.88,108,4.15,gold);
+    rect(x,195,11,.8,4.16,gold);
+    for(const side of [-1,1])rect(x+side*17,176,.52,55,4.16,white);
+  }
+  rect(0,100,2*(hall+143),.84,4.14,gold);
+  for(let lane=0;lane<2;lane++){
+    const x=lane===0?-hall-88:hall+74;
+    for(let j=0;j<7;j++)stripe(x,151+6*j,x+9,155+6*j,.67,4.14,white);
+  }
+  if(!close){
+    // At orbital distances several lamps fall into the same pixel.
+    // Use dim continuous lines for the light carried by each row.
+    for(const side of [-1,1]){
+      lamp(0,5,-140+side*25,2*L,1,9,[.56,.53,.42]);
+      lamp(0,5,24+side*14,2*L-84,1,6,[.1,.26,.55]);
+      lamp(side*L,5,-140,14,1.5,57,[.07,.79,.46]);
+    }
+    lamp(0,4.4,168,2*hall,1,70,[.21,.17,.11]);
+  }
+  const yard=a.length/VX;
+  // Apron lights and a small baggage train outside the sheds.
+  for(const side of [-1,1]){
+    const u=side*(hall+75);
+    for(let i=0;i<4;i++){
+      const z=166+i*6;
+      boxAt(u,5.12,z,2.8,1.6,4.6,i?steel:gold);
+      boxAt(u,6.18,z,2.6,.55,4.5,white);
+      if(close)for(const s of [-1,1])boxAt(u+s*1.31,4.55,z,.54,1,3.3,dark);
+    }
+  }
+  for(let i=0;i<=gates.length;i++){
+    const x=-hall+i*56;
+    boxAt(x,13,226,.46,18,.46,steel);
+    boxAt(x,22,226,4,.9,1.2,dark);
+    lamp(x,21.8,225.2,3.8,.8,.65,[.92,.83,.61]);
+    for(let j=0;j<12;j++){
+      const edge=t=>[x+39*Math.cos(t*Math.PI/6),4.23,195+43*Math.sin(t*Math.PI/6)];
+      pv(lights,[x,4.23,195],[0,1,0],[.26,.21,.146]);
+      for(const v of [edge(j+1),edge(j)])pv(lights,v,[0,1,0],[0,0,0]);
+    }
+  }
+  // A glazed concourse with a folded canopy, landside check-in hall
+  // and individual boarding bridges. The gates face the parallel taxiway.
+  const roof=15+f.size*2;
+  boxAt(0,9,255,2*hall,10,38,steel);
+  boxAt(0,roof-4,255,2*hall+1,7,39,glass);
+  boxAt(0,roof,255,2*hall+5,1.7,44,trim);
+  boxAt(0,roof+1,255,2*hall+3,1,42,silver);
+  boxAt(0,roof*.5+4,286,hall*1.3,roof,31,silver);
+  boxAt(0,roof+4,286,hall*1.3+4,1.2,35,white);
+  for(let x=-hall;x<hall;x+=14){
+    boxAt(x,roof*.5+2,235,1.1,roof-4,1.6,white);
+    lamp(x+7,roof-4,235.3,11,3,.5,[.86,.62,.34]);
+    if(close){
+      quad([x,roof+1.6,233],[x+7,roof+4,233],[x+7,roof+4,276],[x,roof+1.6,276],white);
+      quad([x+7,roof+4,233],[x+14,roof+1.6,233],[x+14,roof+1.6,276],[x+7,roof+4,276],silver);
+    }
+  }
+  // An octagonal control room with outward-sloping glass and a gallery.
+  const tx=hall+46,tz=221,H=40+f.size*8;
+  boxAt(tx,9,tz,27,10,24,steel);
+  lathe(a,[[6,11,silver],[4.4,H-9,silver],[4.4,H-9,trim],[10,H-4,trim],[11,H-4,steel],
+    [11,H-3,steel],[8,H-3,glass],[10,H+4,glass],[11,H+4,white],[11,H+5,white],[4,H+6,steel]],[tx,0,tz],8);
+  for(let i=0;i<8;i++){
+    const u=Math.cos(i*Math.PI/4),v=Math.sin(i*Math.PI/4);
+    tube(a,[tx+8*u,H-3,tz+8*v],[tx+10*u,H+4,tz+10*v],.25,white,4);
+  }
+  lathe(lights,[[8.8,H-.5,[.32,.65,.86]],[9.42,H+1.5,[.32,.65,.86]]],[tx,0,tz],8,[false,false]);
+  boxAt(tx,H+11,tz,.74,12,.74,red);
+  lamp(tx,H+17,tz,1.5,1.4,1.5,[1,.08,.03]);
+  // Two hangars with barrel roofs and sliding doors.
+  for(const x of [-hall-44,-hall-121]){
+    boxAt(x,13,245,68,18,67,silver);
+    boxAt(x,12,211,57,16,2,dark);
+    boxAt(x,21,210,68,2.2,3,trim);
+    for(let j=-3;j<=3;j++)boxAt(x+j*8,11.8,209.8,7.6,15,.5,j===0&&x<-hall-80?dark:steel);
+    for(let j=0;j<12;j++){
+      const point=(t,z)=>[x-34*Math.cos(t*Math.PI/12),22+9*Math.sin(t*Math.PI/12),z];
+      quad(point(j,211),point(j,279),point(j+1,279),point(j+1,211),j%3===1?[.53,.6,.64]:silver);
+      for(const z of [211,279]){
+        const p=point(j,z),q=point(j+1,z);
+        for(const v of [[x,22,z],p,q])pv(a,v,[0,0,z===211?-1:1],silver);
+      }
+    }
+    lamp(x,20,208.4,52,.85,.4,[1,.69,.32]);
+  }
+  for(const x of [hall+104,hall+143]){
+    boxAt(x,11,261,35,14,61,steel);
+    boxAt(x,18,261,37,1,63,white);
+    boxAt(x,12,230,28,11,1,dark);
+  }
+  // Parked passenger jets. Loft the nose and swept-up tail around
+  // the cabin axis. Scale the wing, engine pods and gear together.
+  gates.forEach(({x,k},index)=>{
+    const colour=liveries[(index+f.seed)%liveries.length];
+    const p=(u,y,z)=>[x+k*u,4+k*y,214+k*(z-22)];
+    const b=(u,y,z,w,h,d,c)=>boxAt(...p(u,y,z),k*w,k*h,k*d,c);
+    const rod=(u,v,r,c)=>tube(a,p(...u),p(...v),k*r,c,close?10:6,true);
+    const stations=[[-22,.18,6],[-17,1.08,5.35],[-12,1.95,4.8],[13,2.06,4.8],
+      [16.5,1.87,4.73],[18.7,1.49,4.45],[20.7,.87,4.16],[22,.06,4.08]];
+    const count=close?14:8;
+    for(let i=1;i<stations.length;i++){
+      const v=(s,j)=>p(s[1]*Math.cos(2*Math.PI*j/count),s[2]+s[1]*Math.sin(2*Math.PI*j/count),s[0]);
+      for(let j=0;j<count;j++){
+        const low=Math.sin(2*Math.PI*(j+.5)/count),s=stations[i-1],t=stations[i];
+        const c=low<-.58?colour:i===5&&low>.2&&low<.92?glass:white;
+        quad(v(s,j),v(s,j+1),v(t,j+1),v(t,j),c);
+      }
+    }
+    for(const side of [-1,1]){
+      const w=(u,y,z)=>p(side*u,y,z);
+      // Swept wings, upturned tips and horizontal stabilisers.
+      quad(w(1,4.1,6),w(19,5.6,-5),w(19,5.6,-7),w(1,4.1,-4),silver);
+      quad(w(1,4.1,6),w(1,3.6,5.9),w(19,5.4,-5),w(19,5.6,-5),steel);
+      quad(w(19,5.6,-5),w(19.8,7.9,-6.4),w(19.8,8,-7.4),w(19,5.6,-7),colour);
+      quad(w(0,6,-14),w(7,6.6,-19.2),w(7,6.6,-21),w(0,6,-19),white);
+      b(7*side,3.9,1.7,.7,2.2,2.6,steel);
+      rod([7*side,2.69,.2],[7*side,2.69,4.9],1.36,colour);
+      rod([7*side,2.69,4.9],[7*side,2.69,5.24],1.37,silver);
+      rod([7*side,2.69,5.24],[7*side,2.69,5.31],1.09,dark);
+      if(close){
+        for(let j=-11;j<=14;j++)b(side*2.01,5.29,j,.16,.48,.49,glass);
+        b(side*2.02,4.24,13,.18,2.32,1.2,silver);
+        b(side*3,2.1,-3,.45,3,.5,steel);
+        rod([side*2.5,.76,-3],[side*3.6,.76,-3],.76,dark);
+      }
+    }
+    quad(p(0,6,-11),p(0,14,-18),p(0,14,-21),p(0,6,-20),colour);
+    if(close){
+      b(0,1.8,14,.37,3,.38,steel);
+      rod([-.46,.57,14],[.46,.57,14],.57,dark);
+      for(const side of [-1,1])quad(p(side*.035,9,-16),p(side*.035,11,-17.6),p(side*.035,11,-20.3),p(side*.035,9,-20),white);
+    }
+    const gateZ=214-9*k;
+    boxAt(x+13,8.6,(236+gateZ)/2,4.2,3.4,236-gateZ,silver);
+    boxAt(x+8,8.6,gateZ,12,3.5,4,white);
+    boxAt(x+13,6.3,gateZ,1.7,4.6,1.9,dark);
+    lamp(x+13,9,gateZ-2.15,3,.88,.4,[.95,.61,.28]);
+    if(close){
+      boxAt(x-15,5.2,214,3,2.4,7,white);
+      boxAt(x-15,6,211,3.1,.88,2.3,glass);
+      boxAt(x-15,6.6,214,2,.5,2,gold);
+    }
+  });
+  return {body:makeMesh(a),lights:makeMesh(lights),deck,deckN,yard};
+}
+let AIRPORT_FX=true,airportCache,airportGL;
+function drawAirport(camW,draw,nightCities){
+  if(!AIRPORT_FX||len(camW)>TELLUS.R+80000)return;
+  const cpf=toPF(TELLUS,camW,simT);
+  for(const f of airportCache??=airportSites()){
+    const d=len(sub(cpf,f.o));if(d>=80000)continue;
+    const close=d<(airportGL?.close?8200:7100);
+    if(airportGL?.site!==f||airportGL.close!==close){
+      airportGL?.body.free();airportGL?.lights.free();
+      airportGL={site:f,close,...airportMesh(f,close)};
+    }
+    const th=bodyTheta(TELLUS,simT),scale=1-sstep(65000,80000,d);
+    const axis=v=>mul(rotY(v,th),scale),up=rotY(f.u,th);
+    // Leave room for the height change as the terrain loses octaves.
+    const h=f.h+(f.far-f.h)*sstep(2000,10200,d),p=mul(up,TELLUS.R+h-4);
+    const M=mat4(axis(f.X),axis(f.u),axis(f.Z),sub(p,camW));
+    draw(airportGL.body,M,p);
+    const sunY=dot(up,SUN),night=1-sstep(-.1,.08,sunY);
+    if(close&&quality==='high'&&sunY>.14)apronShadow(airportGL,M,sunY);
+    if(night>0)nightCities.push([airportGL.body,M,night*.76],[airportGL.lights,M,night*7]);
+    return;
+  }
+}
+
 // ==== HARBOURS BEGIN
 // Surveyed stretches of coast in each city's tangent frame. Z points
 // offshore. A site's fixed heading keeps both quays parallel to land.
@@ -5540,7 +5846,7 @@ function harbourMesh(f,close){
 // Reuse the ship's planar-shadow pass. Mark just the flat apron in
 // stencil, then project the yard and cranes onto it in one draw. Each
 // covered pixel is darkened once, even where several shadows overlap.
-function harbourShadow(mesh,M,sunY){
+function apronShadow(mesh,M,sunY){
   const u=PMESH.u,X=M.slice(0,3),Y=M.slice(4,7),Z=M.slice(8,11),base=M.slice(12,15);
   const slant=mul(sub(SUN,mul(Y,sunY)),1/sunY);
   const plane=madd(base,Y,4.26);
@@ -5548,7 +5854,7 @@ function harbourShadow(mesh,M,sunY){
   gl.stencilFunc(gl.ALWAYS,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
   gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,madd(base,Y,.26)));
   gl.uniform1f(u.uShadow,.48*sstep(.14,.36,sunY));
-  gl.drawArrays(gl.TRIANGLES,mesh.deck,6);
+  gl.drawArrays(gl.TRIANGLES,mesh.deck,mesh.deckN||6);
   gl.colorMask(true,true,true,true);gl.stencilFunc(gl.EQUAL,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.ZERO);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniformMatrix4fv(u.uM,false,mat4(X,mul(slant,-1),Z,madd(plane,slant,4)));
@@ -5574,7 +5880,7 @@ function drawHarbour(camW,draw,nightCities){
     const M=mat4(axis(f.X),axis(f.u),axis(f.Z),sub(p,camW));
     draw(harbourGL.body,M,p);
     const sunY=dot(rotY(f.u,th),SUN),night=1-sstep(-.1,.08,sunY);
-    if(close&&quality==='high'&&sunY>.14)harbourShadow(harbourGL,M,sunY);
+    if(close&&quality==='high'&&sunY>.14)apronShadow(harbourGL,M,sunY);
     if(night>0)nightCities.push([harbourGL.body,M,night*.61],[harbourGL.lights,M,night*6]);
     return;
   }

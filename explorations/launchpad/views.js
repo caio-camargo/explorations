@@ -616,11 +616,23 @@ window.refView = async (n) => {
     [303,1800,4300,.53,1.6], [303,5200,4200,.77,.85], [309,36,220,.6,1.43],
     // 421–426. From seaward, with the waterfront behind the ships.
     [309,95,330,.65,-1.05], [303,172,520,.57,-2.06], [303,130,435,.55,-.97],
-    [303,78,305,.7,-1.18], [303,170,610,-.12,-1.27], [309,260,760,.42,-1.84]
+    [303,78,305,.7,-1.18], [303,170,610,-.12,-1.27], [309,260,760,.42,-1.84],
+    // 427–444. Airport, local target x/z and height above the apron
+    // follow the camera bearing. Positive bearings look from the runway.
+    [303,310,680,.61,.88,3,0,32,4], [303,115,229,.53,.72,1,0,199,10],
+    [309,103,512,.68,.21,0,-132,-129,2], [303,510,810,.56,1.74,2,0,0,4],
+    [303,80,250,.48,2.38,4,50,186,8], [303,1270,530,.67,1.58,3,0,0,0],
+    [303,410,830,-.34,.59,7,0,10,5], [303,61,375,-.08,0,2,-928,-140,0],
+    [309,880,1060,.31,.64,5,0,0,0], [303,207,490,.58,-.5,6,0,123,8],
+    [303,88,234,.64,2.52,8,141,214,22], [309,120,350,.64,1.12,9,0,168,8],
+    [303,4700,2900,.68,.92,3,0,0,0], [303,18000,4700,.57,1.56,1,0,0,0],
+    [303,35000,5000,-.4,1.56,7,0,0,0], [303,32,118,.69,.65,3,28,189,7],
+    [303,335,420,.62,.19,7,-260,-100,0], [303,180,420,-.5,1.36,1,0,94,10]
   ][n - 376];
   if (cityShot || (n >= 300 && n <= 312)) {
     const farm = n >= 403 && n <= 408 ? windSites()[[0,0,3,0,1,6][n-403]] : null;
-    const dock = n >= 409 ? harbourSites()[[0,1,2,3,4,5,6,7,2,2,1,0,0,1,2,3,2,6][n-409]] : null;
+    const dock = n >= 409 && n <= 426 ? harbourSites()[[0,1,2,3,4,5,6,7,2,2,1,0,0,1,2,3,2,6][n-409]] : null;
+    const air = n >= 427 ? airportSites()[cityShot[5]] : null;
     const port = n >= 388 && n <= 390 || n === 402;
     if (cityShot) n = cityShot[0];
     stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
@@ -634,24 +646,26 @@ window.refView = async (n) => {
     const gridShot = cityShot?.length === 7, grid = gridShot ? cityInst(c) : null;
     const turn = grid?.lay === 'grid' ? grid.par[0] : 0;
     let tgtPF = dock ? norm(madd(dock.o,dock.Z,280)) : farm?.u || c.u;
+    if (air) tgtPF = norm(madd(madd(air.o,air.X,cityShot[6]),air.Z,cityShot[7]));
     if (gridShot) {
       const x = cityShot[5], z = cityShot[6], cs = Math.cos(turn), sn = Math.sin(turn);
       tgtPF = norm(add(mul(c.u, TELLUS.R), add(mul(grid.ex, cs*x-sn*z), mul(grid.ez, sn*x+cs*z))));
     }
     const sunCos = cityShot ? cityShot[3] : n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
     let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
-    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = farm || dock ? rotY(mul((farm || dock).X,-1),th2) : norm(cross(tw, [0, 1, 0]));
+    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), site = air || farm || dock, side = site ? rotY(mul(site.X,-1),th2) : norm(cross(tw, [0, 1, 0]));
     const bearing = turn + (cityShot?.[4] || 0), axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
     const u = n === 312 ? rotY(SITES[0].u, th2) : norm(add(tw, mul(axis, off / TELLUS.R)));
-    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (dock ? 18 : farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + (air ? air.h+cityShot[8] : Math.max(0, terrainH(tgtPF)) + (dock ? 18 : farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0))), P), L = norm(aim);
     const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
-    if (farm || dock) S.alive = false; // keep the landmark clear
+    if (site) S.alive = false; // keep the landmark clear
     cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
     CLOUD_DT = 0; wxAt = tNow(); const mid = norm(add(tgtPF, rotY(u, -th2)));
     for (let k = 1; k < 6000; k++) { const T = tNow() + k * 300; if (cloudAt(tgtPF, T) < 0.05 && cloudAt(mid, T) < 0.05) { CLOUD_DT = k * 300; wxAt = T; break } }
     render(); await settle(); bare();
     if (farm) return farm.name + ' wind farm, ' + alt + ' m up';
     if (dock) return dock.name + ' harbour, ' + alt + ' m up';
+    if (air) return air.name + ' airport, ' + alt + ' m up';
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }

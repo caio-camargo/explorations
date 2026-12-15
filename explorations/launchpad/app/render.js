@@ -200,7 +200,10 @@ function render(){spoolFrame();
   if(wind)drawWind(wind,camW,drawMesh);
   profMark('rig');if(!DF){gl.uniform1f(m.uPadM,1);drawPadRig(drawMesh,camW);gl.uniform1f(m.uPadM,0);drawPadCrew(drawMesh,camW);}   // (Q242) not on the desk: the crew wait at the arm in the Rollout   // the pad's moving parts, at the current site (visuals session)
   profMark('cities');const nightCities=[];
-  if(!DF&&view!=='map')drawHarbour(camW,drawMesh,nightCities);
+  if(!DF&&view!=='map'){
+    drawHarbour(camW,drawMesh,nightCities);
+    drawAirport(camW,drawMesh,nightCities);
+  }
   // cities within 60 km of the camera get their buildings (the tangent frame at the city, turned with the planet)
   // (Q394) each city's buildings are one instanced draw in their own program (cityInst, app/gl.js), out to CITY_FAR, the
   // low ones dropped with distance (cityLod); lit by the sun and sky at the city, not at the camera. CITY_FX false: the old boxes

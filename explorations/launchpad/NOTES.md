@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.91 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-15
+**Version**: v2.0.92 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-15
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -491,6 +491,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 
 - v1.404 — Tellus vegetation, Cape and Coastal groves and a survey of photographic targets (Q509 prototype, 2026-12-14) → [notes/look.md](notes/look.md)
 
+- v1.420 — Tellus airports (2026-12-15) → [notes/look.md](notes/look.md)
 - v1.419 — Tellus harbours (2026-12-15) → [notes/look.md](notes/look.md)
 - v1.418 — Tellus outskirts and wind farms (2026-12-15) → [notes/look.md](notes/look.md)
 - v1.417 — Residential roofs, street trees and lighting (2026-12-15) → [notes/look.md](notes/look.md)

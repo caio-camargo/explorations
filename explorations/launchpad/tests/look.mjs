@@ -2576,8 +2576,8 @@
   const shade=new Function('gl','api',`
     const {sub,mul}=api,PMESH={u:{uM:'model'}},SUN=[.6,.8,0];
     const mat4=(...a)=>a,madd=(v,w,s)=>api.add(v,mul(w,s)),sstep=()=>1;
-    ${slice('function harbourShadow(', 'let HARBOUR_FX=')}
-    return harbourShadow;
+    ${slice('function apronShadow(', 'let HARBOUR_FX=')}
+    return apronShadow;
   `)({
     STENCIL_TEST:1,BLEND:2,
     enable:x=>enabled.add(x),disable:x=>enabled.delete(x),
@@ -2594,4 +2594,69 @@
     &&draws[1].first===mesh.yard&&draws[1].count+mesh.yard===mesh.body.length/16
     &&len(sub(add(origin,mul(up,12)),[-6,4.26,0]))<1e-6&&strength===0
     &&!enabled.size&&depth.at(-1)===true&&masks.at(-1).every(Boolean));
+}
+
+// aerofx-92. Survey airport footprints against the real planet and
+// check the close pavement tiles that cross the camera's near plane.
+{
+  const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  const {airportMesh,airportSites,airportPlan}=new Function('api',`
+    const {TELLUS,CITIES,sub,add,norm,mul,cross,len,rng}=api;
+    const rotY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)];
+    const makeMesh=a=>new Float32Array(a);
+    ${slice('const VX=16,PK0=', '// (Q565) a box of solar cells')}
+    ${slice('function tube(out,A,B,r,col,seg=', '// an open lattice tower')}
+    ${slice('// ==== AIRPORTS BEGIN','let AIRPORT_FX=')}
+    return {airportMesh,airportSites,airportPlan};
+  `)(api);
+  const sites=airportSites(),R=TELLUS.R;
+  const wind=new Function('api',`
+    const {CITIES,TELLUS,norm,cross,mul,add,terrainH}=api;
+    ${slice('// ==== WIND SITES BEGIN','// ==== WIND SITES END')}
+    return windSites();
+  `)(api);
+  check('Airport footprints clear launch sites, built-up areas and wind farms',
+    sites.length===10&&sites.every(f=>
+      api.SITES.every(s=>len(sub(mul(s.u,R),f.o))>4500+f.half)
+      &&api.CITIES.every(c=>len(sub(mul(c.u,R),f.o))>1.85*c.rad+f.half+160)
+      &&wind.every(g=>len(sub(g.o,f.o))>f.half+1300)
+      &&sites.every(g=>f===g||len(sub(g.o,f.o))>160000)));
+  let clearance=Infinity,minLand=Infinity,parked=0,geometry=true,markings=true,maxN=0;
+  for(const f of sites){
+    const {gates,edge,ends}=airportPlan(f);
+    // The runway's local +X bearing, measured east from true north.
+    const north=norm(sub([0,1,0],mul(f.u,f.u[1]))),east=cross(north,f.u);
+    const az=Math.atan2(dot(f.X,east),dot(f.X,north))*180/Math.PI;
+    markings&&=Math.abs(((az-ends[0]*10+540)%360)-180)<=5.01
+      &&Math.abs(ends[0]-ends[1])===18&&ends.every(n=>n>=1&&n<=36);
+    parked+=gates.length;
+    geometry&&=gates.every((g,i)=>Math.abs(g.x)+20*g.k<edge
+      &&(!i||g.x-gates[i-1].x>20*(g.k+gates[i-1].k)));
+    // Local tangent height includes the drop away from the centre.
+    for(let x=-f.half;x<=f.half;x+=40)for(let z=-170;z<=(Math.abs(x)<edge?315:65);z+=35){
+      const v=norm(add(f.o,add(mul(f.X,x),mul(f.Z,z))));
+      for(const k of [5,6,7,8,9]){
+        const h=api.terrainH(v,k);
+        minLand=Math.min(minLand,h);
+        clearance=Math.min(clearance,(k===9?f.h:f.far)-h+(x*x+z*z)/(2*R));
+      }
+    }
+    const near=airportMesh(f,true),far=airportMesh(f,false);
+    maxN=Math.max(maxN,near.body.length/16);
+    geometry&&=near.deckN>6&&near.deck+near.deckN<=near.yard&&near.body.length>2*far.body.length;
+    for(const m of [near,far])for(const a of [m.body,m.lights])
+      geometry&&=a.length>0&&a.length%48===0&&a.every(Number.isFinite);
+    let area=0;
+    for(let i=near.deck*16;i<(near.deck+near.deckN)*16;i+=96){
+      const w=near.body[i+32]-near.body[i],d=near.body[i+34]-near.body[i+2];
+      area+=w*d;
+      geometry&&=w<=52.01&&d<=52.01;
+    }
+    geometry&&=Math.abs(area-2*edge*246)<1;
+  }
+  check('All ten runways are dry and clear the surveyed near and coarse terrain',
+    minLand>0&&clearance>1,clearance.toFixed(2)+' m minimum sampled margin');
+  check('Runway numbers follow the axis and reverse at the other threshold',markings);
+  check('Parked jets have wing clearance, tiled aprons cover the shadow mask and distant meshes shed detail',
+    parked===40&&geometry&&maxN<50000,parked+' aircraft, '+maxN+' vertices in the largest close body');
 }

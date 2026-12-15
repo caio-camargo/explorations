@@ -38,6 +38,23 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Airports
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.420 in `explorations/launchpad/`. Added ten airfields, 40
+  parked passenger jets, terminals, hangars and runway lights in
+  `app/gl.js` and `app/render.js`. The airports and ports share
+  the apron shadow pass. Updated `sim/core.js`, `views.js` 427–444,
+  `tests/look.mjs` aerofx-91 and aerofx-92, `TESTING.md` 455,
+  `ROADMAP.md`, `NOTES.md` and `notes/look.md`.
+- Smoke and targeted tests, lint, numbers, headers, links and index
+  passed. The full docs check still lists ten stale queue dependencies.
+  Local gallery at `C:/Users/caioa/dev/launchpad/output/graphics-airports/compare.html`.
+- Next assess connections between airports, ports and city streets.
+  The airfields are scenery only. Parts and missions are untouched.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Coastal harbours
 **Source**: Codex · **Status**: Complete locally on `canopy`
 
