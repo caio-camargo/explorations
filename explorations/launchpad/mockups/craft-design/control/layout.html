@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launchpad · Maneuvering & control</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#10161e;color:#f2f3ef;font:14px system-ui, sans-serif;--accent:#ff9159;--line:#344250;--faint:#a7b6c3}main{height:100dvh;min-height:480px;display:flex;flex-direction:column}button{cursor:pointer;background:transparent;color:#bfccd6;font:inherit;line-height:1.2;border:1px solid transparent;border-radius:5px;padding:8px 12px;white-space:nowrap}
+button:hover{color:white;background:#253443}button.sel{background:#e3ebf0;color:#101923;font-weight:560}button:focus-visible,a:focus-visible{outline:2px solid #ffb085}
+header,footer,nav,.set,.label,aside{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);background:#151d26;gap:20px;padding:13px 22px;flex-wrap:wrap}
+.set{background:#0d131a;padding:3px;gap:3px;border:1px solid #2e3b48;border-radius:8px}
+.logo{display:flex;align-items:center;gap:12px}svg{height:31px;width:31px;color:var(--accent)}h1{font-size:21px;font-weight:575;margin:0;letter-spacing:-.5px}
+code,small{font:600 11px/1.4 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:1.25px;color:var(--accent)}small{color:var(--faint)}nav{gap:9px;flex-wrap:wrap}
+#row{display:flex;flex:1;min-height:0;gap:1px;background:#36414d}
+article{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:#101720}
+.label{position:absolute;top:0;left:0;padding:20px 24px;gap:13px;z-index:2;pointer-events:none}
+strong{font-size:24px;letter-spacing:-.7px;font-weight:560}article code{display:block;color:var(--tone)}.num{color:var(--tone);font-weight:525;font-size:14px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-radius:50%;width:33px;height:33px;display:grid;place-items:center;font-family:monospace}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.note{position:absolute;bottom:0;left:0;right:0;padding:26px 23px 17px;pointer-events:none;background:linear-gradient(transparent,#0a111be6);font-size:13px;color:#c5d2db}
+.note b{font-size:14px;display:block;font-weight:550;margin-bottom:3px;color:#f0f3f6}
+.expand{position:absolute;right:18px;top:20px;border:1px solid #364551;font-size:18px;padding:4px 9px;z-index:3}
+[hidden]{display:none!important}footer{flex-wrap:wrap;border-top:1px solid var(--line);gap:12px;padding:14px 22px;background:#151d26}footer button{border-color:var(--line)}
+#play{color:#15171a;font-weight:600;background:var(--accent);min-width:106px}#range{flex:1;accent-color:var(--accent);min-width:100px;cursor:pointer}output{font:14px monospace;color:#ffab7d;width:40px;text-align:right}aside{gap:20px;padding:8px 24px;color:#93a6b6;background:#0d131a;font-size:12px;justify-content:space-between}
+#reset{font-size:13px}#issue{color:#fa9158;margin:15px}
+@media(max-width:980px){header{gap:10px;padding:10px}button{font-size:12px;padding:7px 8px}.label{padding:15px;gap:7px}.num{display:none}.note{font-size:12px;padding:25px 13px 11px}strong{font-size:19px}.expand{top:17px;right:10px}footer{padding:12px;gap:7px}}
+@media(max-width:670px){#row{overflow-y:auto;flex-direction:column}article{min-height:380px}header{gap:8px}aside{display:none}.logo{gap:7px}h1{font-size:17px}svg{width:24px;height:24px}small{font-size:10px}.set{gap:0}#range{order:2;min-width:100%}footer{gap:4px;justify-content:space-between}#play{min-width:80px}#reset{display:none}}
+header{gap:10px;padding:12px 21px}button{font-size:13px}h1{font-size:20px}#sub{display:flex;justify-content:space-between;align-items:center;padding:8px 21px;gap:12px;border-bottom:1px solid var(--line);background:#121a23}#sub button{padding:5px 11px}#sub button:not(.sel){border:1px solid #384957}#sub small{font-size:11px}#sub .tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}#desc{color:#b5c3cf;font-size:13px}#desc em{font:normal 11px monospace;letter-spacing:1px;color:#ffa36d;text-transform:uppercase}#caption{font-size:12px}button:disabled{opacity:.45;cursor:default}article .label{padding:16px 20px}.expand{top:18px}.note{padding:23px 20px 16px}.note b{font-size:15px}.num{font-size:12px}.badge{color:#ffa675;font-size:10px;margin-left:6px}#play{min-width:105px}.set{gap:1px}#amount{width:66px;white-space:nowrap}#range{min-width:75px}#sub .tools button{white-space:nowrap}
+@media(max-width:1040px){header button{padding:7px;font-size:12px}#sub{padding:7px 10px}header{padding:9px 11px}.note{padding:18px 11px 13px}#desc{display:none}#sub{justify-content:center}.label{padding:10px}h1{font-size:18px}.num{display:none}}
+@media(max-width:670px){#sub small{display:none}#sub button{font-size:11px;padding:5px}#sub .tools{gap:4px}header{justify-content:center}header .set{max-width:100%;overflow:auto}article{min-height:395px}nav{justify-content:center;gap:4px}#range{min-width:100%}body{font-size:12px}footer .set button{padding:5px}.note{font-size:12px}#play{min-width:80px}#amount{width:42px}#sub{gap:3px}}
+.mounted .label{width:100%;background:linear-gradient(#09111bf5,#09111bb8 58%,transparent);padding-bottom:42px;text-shadow:0 1px 4px #000}.mounted .note{padding-top:60px;background:linear-gradient(transparent,#0a111bea 57%,#0a111b)}.mounted .expand{background:#101a25}.mounted .note span{color:#eee}
+@media(max-width:1180px){nav button{padding:7px 8px;font-size:12px}header{gap:6px}}@media(max-width:985px){header{justify-content:center}}@media(max-width:720px){.mounted .label{padding-bottom:30px}#sub .tools{justify-content:center}}
+</style></head><body><main>
+<header><div class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="11"/><circle cx="18" cy="18" r="4"/><path d="M1 18h10m14 0h10M18 1v10m0 14v10"/></svg>
+<div><code>Launchpad &nbsp; / &nbsp; Hardware</code><h1>Maneuvering &amp; control</h1></div></div>
+<nav><div class="set" id="parts"><button data-k="0">RCS quads</button><button data-k="1">Reaction wheels</button><button data-k="2">Verniers</button><button data-k="3">Steerable fins</button></div>
+<div class="set" id="scene"><button data-k="0">Part</button><button data-k="2">Mounted</button><button data-k="1">Craft</button></div></nav></header>
+<div id="sub"><div class="tools"><small>Compare</small><button id="first">Cape · Steppe · Coastal</button><button id="second">Mountain · Arsenal · Isle</button><button id="stock">In game</button></div><div id="desc"></div></div>
+<div id="issue" hidden></div><section id="row"></section>
+<footer><button id="play">▶ Play</button><input type="range" min="0" max="1000" value="0" id="range" aria-label="Animation position"><output id="amount"></output><button id="cover">Fit cover</button><div class="set" id="angle"><button data-k="0">Orbit</button><button data-k="1">Front</button><button data-k="2">Top</button></div><button id="reset">Reset view</button></footer>
+<aside><span id="caption"></span><span>Drag to orbit &nbsp; · &nbsp; Wheel to zoom &nbsp; · &nbsp; Space to play</span></aside></main>

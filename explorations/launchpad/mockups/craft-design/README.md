@@ -1,6 +1,6 @@
 # Launchpad craft studies
 
-**Version** 0.1.1 · **Author** Codex · **Created and updated** 2026-12-14 · **Status** Visual proposals
+**Version** 0.1.2 · **Author** Codex · **Created** 2026-12-14 · **Updated** 2026-12-15 · **Status** Visual proposals
 **Purpose** Compare the standard Cape hardware with new silhouettes before making changes to the game.
 
 Open a local standalone export in a WebGL2 browser for the quickest start. The source page also runs directly,
@@ -75,3 +75,31 @@ Each builder lists its local source files. The game uses lighter render meshes a
 - [Docking hardware](docking/build.mjs) and [checks](docking/check.mjs) produce docking.html and test the three matched pairs.
 - [Pressure suits](suits/build.mjs) and [checks](suits/check.mjs) cover five suits, four poses and two visor states in suits.html.
 - [Cape 07](cape/build.mjs) and [checks](cape/check.mjs) cover scenery, a movable gantry and the seven views in cape.html.
+
+## Standalone WebGL workshops
+
+Run the following from this directory with Node 24. Choose an output directory outside the checkout.
+Each HTML file opens offline in a WebGL 2 browser. Keep generated HTML and mesh snapshots out of Git.
+
+```sh
+node workshops.mjs ../../../../../launchpad-viewers --check
+```
+
+Replace `../../../../../launchpad-viewers` with your export path. To rebuild a subset, append the workshop names,
+for example `node workshops.mjs ../../../../../launchpad-viewers --check station fleet`.
+
+| Workshop | Viewer | What to inspect |
+|---|---|---|
+| [Landing gear](gear/build.mjs) | `gear.html` | Three folding legs on the same lander, including the current leg’s contact points |
+| [Maneuvering and controls](control/build.mjs) | `control.html` | RCS, reaction wheels, the vernier concept and steerable fins |
+| [Meridian](station/build.mjs) | `station.html` | Seven module types, stock habitat and lab comparisons, deployment and separation |
+| [Visiting fleet](fleet/build.mjs) | `fleet.html` | Four vehicle types across six schools, alone or docked at Meridian |
+| [Radial mounts](radial/build.mjs) | `radial.html` | The striped decoupler and six designs between the same tank shells |
+| [Stage transitions](interstage/build.mjs) | `interstage.html` | Enclosed and open interstages, a tapered adapter and the Lunar stack |
+
+[workshops.mjs](workshops.mjs) reads the current checkout through the offline game host.
+Each study has a layout, controls, models and a `check.mjs` geometry test. The
+[reader](workshop-tools.mjs) normalizes line endings for shared shader and geometry code.
+The fleet uses the [station library](station/library.mjs) directly, so it can build by itself.
+The checks cover geometry, attachment points and motion. Inspect lighting and interaction in a browser.
+The exploded views are for inspection. These workshops do not change flight behavior, the part catalog or saved craft.

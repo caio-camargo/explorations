@@ -9284,3 +9284,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - User approved merging the non-payload designs. Built from craft-design through 43897d71. Excluded the two satellite and probe studies and left that session's work alone.
 - Integrated six hardware schools for 17 part types including the ports, both open canopies, three launch suits and Cape 07 scenery. Traverse and Boreal are EVA lab options. The game retains its geographic site, attachment rules and distant meshes. See notes/look.md and mockups/craft-design/README.md.
 - Ran studio geometry checks, the integrated aerofx-74 check and WebGL previews. The generated viewers stay outside the repository in C:/Users/caioa/dev/launchpad/output/craft-merge/viewers.
+
+## 2026-12-15 — Launchpad craft workshops (Codex, craft-merge)
+
+- Published landing gear, maneuvering controls, Meridian, visiting vehicles, radial mounts and stage transitions under [craft-design](explorations/launchpad/mockups/craft-design/README.md). The separate satellite and probe work remains deferred.
+- Build the six standalone WebGL viewers with Node 24 and the shared workshops.mjs command. The exports read mesh references from the current checkout and keep the generated HTML outside Git.
+- Checked all six geometry suites and compared the rebuilt scripts with the reviewed viewers. These studies leave the live part catalog, saves and simulation unchanged.
