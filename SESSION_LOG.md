@@ -9267,3 +9267,14 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   and the underside views get light from below. Orbiter triangles are 5,868 current, 53,878 open, 51,198 panelled.
 - Next decision is the mix of styles. Before any integration simplify distant meshes and check picking, movement,
   compatibility with other parts, schools, animations and effects. Radial and steerable variants are outside this study.
+
+## 2026-12-14 — Launchpad national hardware schools (Codex, craft-design, local)
+
+- Keep the design variants for different countries, per user. The exact assignments by school are proposals.
+  Local studio additions under `explorations/launchpad/mockups/craft-design/` only. Added families.js and updated the
+  viewer, exporter, HTML, README and checks. The earlier variants remain available in their studies.
+- `C:/Users/caioa/dev/launchpad/output/craft-design/families.html` shows six example makers and mixed imports on
+  the same Orbiter. Fins keep the existing profile. Standalone preview only, no save, game or parallel branch edits.
+- CPU checks passed on the 15 views in six schools, mixed supplier selection and the 13 earlier parts views.
+  19 final browser frames with no GL errors. Changed the fin stripes from blended colours and moved overlapping marks.
+- Before integration confirm assignments, apply real per-program hues and sourcing, budget LOD and verify envelopes.

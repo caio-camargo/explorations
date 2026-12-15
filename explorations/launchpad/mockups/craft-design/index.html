@@ -35,6 +35,23 @@ html[data-study=parts] #scale button:is(:nth-child(6),:nth-child(11)){margin-lef
 html[data-study=parts] article{padding:13px 2.2vw}
 html[data-study=parts] p{font-size:13px;line-height:1.35}
 @media(max-width:860px){html[data-study=parts] #scale{flex-wrap:nowrap;overflow:auto}}
+html[data-study=families] header{padding:10px 2vw;gap:8px}
+html[data-study=families] #scale{flex:0 0 100%;border-top:1px solid var(--line);padding-top:8px;gap:4px;flex-wrap:nowrap;overflow:auto}
+html[data-study=families] #scale button{font-size:13px;flex:1 0 auto;padding:6px 8px}
+html[data-study=families] button:disabled{opacity:.42}
+html[data-study=families] main{display:grid;position:relative}
+html[data-study=families] main article{padding:10px 1.35vw;box-shadow:inset 0 0 0 .5px #ffffff22;border:0;min-width:0;overflow:hidden}
+html[data-study=families] main article::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(to right,var(--accent) 50%,var(--second) 50%)}
+html[data-study=families] main article small{display:block;color:#c4ced6;font-size:10px;letter-spacing:.11em}
+html[data-study=families] main article h2,select{font:500 19px system-ui;letter-spacing:-.035em;line-height:1.2;margin:3px 0}
+html[data-study=families] main article p{font-size:13px;white-space:nowrap}
+html[data-study=families] main.grid article{padding:9px 1vw}
+html[data-study=families] main.grid article p{position:absolute;top:14px;right:12px;bottom:auto;margin:0;padding:0;font-size:12px}
+html[data-study=families] main.grid article h2{font-size:17px}
+html[data-study=families] main.grid article small{display:none}
+select{background:#202d38;color:white;border:1px solid #ffffff36;padding:2px 8px;border-radius:5px;pointer-events:auto;cursor:pointer;width:min(92%,180px)}
+@media(max-width:1020px){html[data-study=families] main article p{display:none}html[data-study=families] main article h2{font-size:15px}}
+@media(max-width:700px){html[data-study=families] main.lineup{grid-template-columns:repeat(3,1fr)!important;grid-template-rows:repeat(2,1fr)!important}html[data-study=families] main article small{display:none}select{font-size:14px}}
 </style>
 <body>
 <header><div><b>Launchpad &nbsp; / &nbsp; Design study 01</b><h1>Command pod &amp; crew capsule</h1></div>
@@ -76,6 +93,7 @@ html[data-study=parts] p{font-size:13px;line-height:1.35}
 <script src="models.js"></script>
 <script src="tanks.js"></script>
 <script src="parts.js"></script>
+<script src="families.js"></script>
 <script src="viewer.js"></script>
 </body>
 </html>

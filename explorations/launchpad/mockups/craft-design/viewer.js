@@ -4,7 +4,7 @@
 (()=>{
 const $=id=>document.getElementById(id), panes=[...document.querySelectorAll('article')];
 const studio=document.documentElement.dataset.study||location.search.slice(1);
-const kit=studio==='parts',tanks=studio==='tanks';
+const families=studio==='families',kit=studio==='parts'||families,tanks=studio==='tanks';
 const kitItems=[
   // Selector label, stack, horizontal framing and starting pitch.
   ...['Kestrel','Petrel','Sparrow','Wren','Condor'].map(s=>[s,[s.toLowerCase()],1.52,.21]),
@@ -25,7 +25,7 @@ const kitCopy=[
   ['The original Orbiter in the Cape finish.','An amber first stage, ribbed pod, square fins and copper bell.','The same tank and pod choices with the panelled set.']
 ];
 function caption(i){
-  if(!kit)return;
+  if(!kit||families)return;
   const label=kitItems[i][0],row=kitCopy[Math.max(0,i-4)];
   const titles=i<5?[label,'Open frame','Panelled mount']:[
     ['Fin ring','Clipped tips','Swept tips'],['Separation ring','Exposed joint','Covered joint'],
@@ -39,7 +39,56 @@ function caption(i){
     p.querySelector('p').textContent=row[j];
   });
 }
-if(kit){
+const choices=[0,1,3];
+let comparison=0;
+function makerPair(id){
+  if(comparison===2)return id===1?[choices[0],choices[2]]:[choices[id],choices[id]];
+  const n=comparison===1?choices[id]:id;
+  return [n,n];
+}
+function makerLayout(){
+  const all=comparison===0,imports=comparison===2;
+  const options=FAMILIES.map(f=>'<option>'+f.name+'</option>').join('');
+  const count=all?6:3,rows=all&&![9,12,13].includes(scale)?2:1;
+  const main=cv.parentElement;
+  main.style.gridTemplateColumns='repeat('+(count/rows)+',1fr)';
+  main.style.gridTemplateRows='repeat('+rows+',1fr)';
+  main.classList.toggle('grid',rows>1);
+  main.classList.toggle('lineup',all&&rows===1);
+  panes.forEach((pane,i)=>{
+    pane.hidden=i>=count;
+    if(pane.hidden)return;
+    const [base,top]=makerPair(i),f=FAMILIES[base],g=FAMILIES[top];
+    pane.style.setProperty('--accent',f.trim);
+    pane.style.setProperty('--second',g.trim);
+    const mixed=imports&&i===1;
+    pane.innerHTML='<small>'+(mixed?'Combined':imports?(i?'Upper maker':'Lower maker'):('0'+(base+1)+' / School'))+'</small>'+
+      (all?'<h2>'+f.name+'</h2>':mixed?'<h2>'+f.name+' + '+g.name+'</h2>':'<select aria-label="School '+(i+1)+'">'+options+'</select>')+
+      '<p>'+(mixed?g.name+' above, '+f.name+' below':f.paint)+'</p>';
+    const drop=pane.querySelector('select');
+    if(drop){drop.selectedIndex=base;drop.onchange=()=>{choices[i]=drop.selectedIndex;makerLayout();invalidate()}}
+  });
+  select('mode',comparison);select('scale',scale);
+  for(const [i,b] of [...$('scale').children].entries()){
+    b.disabled=imports&&i!==12;
+  }
+}
+function setupFamilies(){
+  document.documentElement.dataset.study='families';
+  document.title='Launchpad · Hardware schools';
+  document.querySelector('header b').textContent='Launchpad  /  Design study 04';
+  document.querySelector('h1').textContent='Hardware schools';
+  $('mode').innerHTML='<button>All six</button><button>Compare three</button><button>Imports</button>';
+  kitItems.push(['Tank',['t2'],1.56,-.22],['Crew',['crew'],1.56,-.18]);
+  $('scale').innerHTML=kitItems.map(([name])=>'<button>'+name+'</button>').join('');
+  $('angle').children[1].textContent='Below';
+  $('angle').children[2].textContent='Above';
+  while(panes.length<6){
+    const pane=document.createElement('article');cv.parentElement.appendChild(pane);panes.push(pane);
+  }
+}
+if(families)setupFamilies();
+if(kit&&!families){
   document.title='Launchpad · Basic parts';
   document.querySelector('header b').textContent='Launchpad  /  Design study 03';
   document.querySelector('h1').textContent='Basic parts';
@@ -71,7 +120,7 @@ if(tanks){
     p.querySelector('p').textContent=notes;
   });
 }
-const fragment=tanks||kit?tankShader(MESH_FS):MESH_FS;
+const fragment=families?familyShader(MESH_FS):tanks||kit?tankShader(MESH_FS):MESH_FS;
 const prog=mkProg(MESH_VS,fragment.replace('o=vec4(max(c,vec3(0.)),1.);',
   `if(m==4){
     float stripe=Rr.y+.36*Rr.x;
@@ -83,27 +132,33 @@ const prog=mkProg(MESH_VS,fragment.replace('o=vec4(max(c,vec3(0.)),1.);',
 SCHOOL_FORCE=0;
 const cache=new Map();
 function sample(id,scale){
-  const key=id+':'+scale;
+  const pair=families?makerPair(id):null;
+  const key=(pair?pair.join('-'):id)+':'+scale;
   if(cache.has(key))return cache.get(key);
   const names=kit?[...(kitItems[scale][1]||PRESETS.Orbiter)]:tanks?(scale>=4?[...PRESETS.Orbiter]:['t'+2**scale]):scale===2?[...PRESETS.Orbiter]:scale===1?['chute','pod']:['pod'];
   if(!kit&&!tanks&&id===2)names[names.indexOf('pod')]='crew';
   const parts=assemble(names).parts.filter(p=>p.on);
-  const mesh=kit?kitMesh(parts,id,scale===9):id?(tanks?tankStudy:capsuleStudy)(parts,tanks&&scale===5&&id===2?3:id):partsMesh(parts);
+  const mesh=families?familyMesh(parts,...pair,scale===9):kit?kitMesh(parts,id,scale===9):id?(tanks?tankStudy:capsuleStudy)(parts,tanks&&scale===5&&id===2?3:id):partsMesh(parts);
   const bottom=Math.min(...parts.map(p=>p.y0)),top=Math.max(...parts.map(p=>p.y0+p.h));
   const low=kit?mesh.bb[1]:bottom,high=kit?mesh.bb[4]:top;
   const model={mesh,parts,mid:(low+high)/2,height:high-low};
+  if(families&&cache.size>=12){
+    const first=cache.keys().next().value;
+    cache.get(first).mesh.free();
+    cache.delete(first);
+  }
   cache.set(key,model);
   return model;
 }
-const initialYaw=kit?-.52:tanks?-.23:.33,initialPitch=kit?kitItems[0][3]:tanks?-.24:-.22;
-let mode=0,scale=tanks?1:0,yaw=initialYaw,pitch=initialPitch,zoom=1,light=-1,spin=false,frame=0;
+const initialYaw=families?-.24:kit?-.52:tanks?-.23:.33,initialPitch=families?-.085:kit?kitItems[0][3]:tanks?-.24:-.22;
+let mode=0,scale=families?12:tanks?1:0,yaw=initialYaw,pitch=initialPitch,zoom=1,light=-1,spin=false,frame=0;
 function draw(){
   frame=0;
   const dpr=Math.min(2,window.devicePixelRatio||1);
   const W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);
   if(!W||!H)return;
   if(W!==cv.width||H!==cv.height){cv.width=W;cv.height=H}
-  const ids=mode?[mode-1]:[0,1,2],w=W/ids.length;
+  const ids=families?(comparison===0?[0,1,2,3,4,5]:[0,1,2]):mode?[mode-1]:[0,1,2];
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -111,9 +166,14 @@ function draw(){
   const L=norm([light*.82,lowLight?-.9:.92,.76]),sy=Math.sin(pitch),cy=Math.cos(pitch);
   const V=[1,0,0,0,0,cy,-sy,0,0,sy,cy,0,0,0,0,1];
   for(const [col,id] of ids.entries()){
+    const rect=families?panes[id].getBoundingClientRect():null;
+    const canvasBox=families?cv.getBoundingClientRect():null;
+    const w=rect?Math.round(rect.width*dpr):W/ids.length,viewH=rect?Math.round(rect.height*dpr):H;
+    const vx=rect?Math.round((rect.left-canvasBox.left)*dpr):Math.round(w*col);
+    const vy=rect?Math.round((canvasBox.bottom-rect.bottom)*dpr):0;
     const {mesh,parts,mid,height}=sample(id,scale);
-    const aspect=w/H,ty=.19,tx=ty*aspect;
-    const avail=Math.max(.26,1-(cv.clientHeight<400?86:kit?161:tanks?186:180)/cv.clientHeight);
+    const aspect=w/viewH,ty=.19,tx=ty*aspect;
+    const avail=families?Math.max(.29,1-(rect.height<310?74:135)/rect.height):Math.max(.26,1-(cv.clientHeight<400?86:kit?161:tanks?186:180)/cv.clientHeight);
     const span=kit?kitItems[scale][2]:scale>=(tanks?4:2)?3.6:1.56;
     const length=kit?Math.max(height+.1,Math.abs(cy)*height+Math.abs(sy)*span*.89+.105):height+.18;
     const dist=Math.max(length/avail/ty,span/tx)*.5/zoom;
@@ -121,7 +181,7 @@ function draw(){
     const M=modelQ(q,[0,sy*dist,-cy*dist],[0,-mid,0]);
     const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,-1,-1,0,0,-.1,0];
     const sh=PSSM&&shipShadow([[mesh,M,parts]],L);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(Math.round(col*w),0,Math.round(w),H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(vx,vy,Math.round(w),viewH);
     gl.useProgram(prog.p);
     const u=prog.u;
     gl.uniformMatrix4fv(u.uVP,false,mmul(P,V));gl.uniform1f(u.uFc,2/Math.log2(dist+height+4));
@@ -139,6 +199,7 @@ function invalidate(){if(!frame)frame=requestAnimationFrame(draw)}
 function select(id,n){[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))}
 function group(id,fn){[...$(id).children].forEach((b,i)=>b.onclick=()=>{fn(i);invalidate()})}
 function layout(){
+  if(families){makerLayout();return}
   panes.forEach((p,i)=>{p.hidden=!!mode&&mode!==i+1;p.querySelector('p').hidden=zoom>1.15});
   if(tanks){
     const mixed=scale===5;
@@ -149,7 +210,13 @@ function layout(){
   }
   select('mode',mode);select('scale',scale);
 }
-group('mode',i=>{mode=i;layout()});
+group('mode',i=>{
+  if(families){
+    comparison=i;zoom=1;
+    if(i===2){scale=12;pitch=initialPitch;yaw=initialYaw}
+  }else mode=i;
+  layout();
+});
 group('scale',i=>{scale=i;zoom=1;
   if(kit){stop();yaw=initialYaw;pitch=kitItems[i][3];caption(i)}
   if(tanks&&scale>=4)pitch=-.09;layout()});
