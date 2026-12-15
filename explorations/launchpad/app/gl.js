@@ -5312,6 +5312,274 @@ function drawPadGlow(u,camW){if(padNight<.01)return;const F=padFrame(camW);gl.un
 // towers step back toward the top. Returns boxes {x, z (m east and south of the centre), y (the ground there, from
 // o.gh, which returns null over water), w, d, h, a (turned about the vertical), c (linear rgb), g (0 masonry … 1 glass),
 // top}, tallest first, so a far view draws only the head of the list. Pure: it reads nothing but its arguments and rng.
+// ==== HARBOURS BEGIN
+// Surveyed stretches of coast in each city's tangent frame. Z points
+// offshore. A site's fixed heading keeps both quays parallel to land.
+function harbourSites(){
+  const R=TELLUS.R,sites=[];
+  for(const [seed,dx,dz,yaw,size] of [
+    [709830456,-1724,996,2.66902,0], // Kaos Beach
+    [773568808,509,-755,-.9432,1],   // Alal
+    [322422652,3439,4733,1.4591,2],  // Oshav
+    [845197494,1671,-965,-.24449,1], // Lois
+    [390802731,1946,3510,.62016,2],  // Paan
+    [356981014,-5287,5670,1.83725,2],// Lyal Bay
+    [578382399,-1006,-289,-2.93562,0],// Goral Beach
+    [934762343,613,-2139,-1.68243,0] // Isdun Springs
+  ]){
+    const c=CITIES.find(v=>v.seed===seed);if(!c)continue;
+    const east=v=>norm(cross([0,1,0],v)),e=east(c.u);
+    const u=norm(add(mul(c.u,R),add(mul(e,dx),mul(cross(e,c.u),dz)))),o=mul(u,R),a=east(u);
+    const Z=add(mul(a,Math.cos(yaw)),mul(cross(a,u),Math.sin(yaw))),X=cross(u,Z);
+    sites.push({name:c.name,seed,size,u,o,X,Z});
+  }
+  return sites;
+}
+
+// All dimensions in metres. Share the same dock edges, ship stations
+// and crane rails between the close and distant meshes.
+function harbourPlan(f){
+  const w=150+58*f.size,ships=[{x:f.size===2?-86:0,z:325,k:[.76,.93,1][f.size],dir:1}];
+  if(f.size===2)ships.push({x:156,z:320,k:.62,dir:-1});
+  const arms=[[-1,1],[1,-1]].map(([side,hand])=>{
+    const x=side*(w+125),z=402+25*f.size;
+    const end=side*94+(f.seed%2?46:-46);
+    let land=-28;
+    while(land>-124&&terrainH(add(f.o,add(mul(f.X,x),mul(f.Z,land))))<2.5)land-=8;
+    return [[x,land],[x,z-60],[x+hand*78,z+40],[end,z+40]];
+  });
+  return {w,ships,arms};
+}
+// ==== HARBOURS END
+function harbourMesh(f,close){
+  const a=[],lights=[],R=rng(f.seed+806),{w,ships,arms}=harbourPlan(f),size=f.size;
+  const dark=[.105,.14,.17],steel=[.3,.36,.4],stone=[.42,.42,.4],rim=[.68,.66,.6],white=[.85,.84,.77];
+  const red=[.79,.19,.1],gold=[.98,.63,.13],glass=[.095,.22,.29,4],pale=[.64,.69,.71];
+  const paint=[red,[.11,.48,.52],[.22,.36,.52],[.68,.34,.19],gold,white,[.25,.43,.37],[.54,.21,.16]];
+  const crane=[gold,red,[.13,.52,.58]][f.seed%3];
+  const block=(x,y,z,l,h,b,c)=>box(a,[x,y,z],l/2,h/2,b/2,c);
+  const bar=(p,q,r,c)=>tube(a,p,q,r,c,5);
+  const lamp=(x,y,z,l,h,b,c)=>box(lights,[x,y,z],l/2,h/2,b/2,c);
+  const amber=[1,.68,.32],cool=[.68,.86,1];
+  const face=(p,q,r,s,c)=>{
+    const n=norm(cross(sub(q,p),sub(r,p)));
+    for(const v of [p,q,r,p,r,s])pv(a,v,n,c);
+  };
+  // Causeway rises from the beach and meets the yard at deck level.
+  function ramp(x,z){return [x,1.2+(z+48)*2.8/122,z]}
+  face(ramp(-19,-48),ramp(-19,74),ramp(19,74),ramp(19,-48),steel);
+  for(const x of [-19,19]){
+    face([x,-3,-48],ramp(x,-48),ramp(x,74),[x,-3,74],stone);
+    if(close)bar(ramp(x,-48),ramp(x,74),.68,rim);
+  }
+  block(0,.5,187,w*2,6.96,230,steel);
+  const deck=a.length/VX;
+  face([-w,4,72],[-w,4,302],[w,4,302],[w,4,72],[.48,.47,.435]);
+  if(close)for(let z=-35;z<68;z+=12)bar(ramp(0,z),ramp(0,z+6),.26,white);
+  block(0,3.9,302,w*2,.8,1.7,rim);
+  for(const side of [-1,1]){
+    block(w*side,3.9,187,1.6,.65,230,rim);
+    block(w*.5*side,3.9,72,w-1,.6,1.6,rim);
+  }
+  // Bent rubble arms and tapered entry lights. Vary the exposed
+  // stone without changing the layout when switching detail levels.
+  const rubble=rng(f.seed+12);
+  arms.forEach((path,index)=>{
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[u,v]=path[i],l=Math.hypot(u-x,v-z),phi=Math.atan2(v-z,u-x);
+      rbox(a,[(x+u)/2,-.9,(z+v)/2],l/2+3.6,2.9,10,stone,phi);
+      rbox(a,[(x+u)/2,2.35,(z+v)/2],l/2+1.8,.65,5.6,rim,phi);
+      if(close)for(let t=0;t<l;t+=5.5)for(const j of [-1,1]){
+        const b=j*(8+3*rubble()),grey=.27+.23*rubble();
+        rbox(a,[x+((u-x)*t-(v-z)*b)/l,.3+rubble(),z+((v-z)*t+(u-x)*b)/l],3.5,1.2+rubble(),2.8,[grey,grey*.98,grey*.92],phi+rubble());
+      }
+    }
+    const [x,z]=path.at(-1),c=index?red:[.09,.48,.34];
+    lathe(a,[[6,1,steel],[6,4,steel],[3,4,white],[2.5,9,white],[2.5,9,c],[2.1,14,c],[3,14,dark],[3,15,dark],[1.6,15,white],[1.6,18,white],[2,18,c],[.15,20,c]],[x,0,z],10);
+    lamp(x,16.6,z,3.6,2.8,3.6,index?[1,.06,.025]:[.08,1,.52]);
+  });
+  // Container stacks. The distant version replaces a whole stack
+  // with a single box. Both versions use the same colour sequence.
+  function stack(x,y,z,h,k){
+    const c=paint[Math.floor(R()*paint.length)];
+    if(!close){block(x,y+1.35*k*h,z,12*k,2.7*k*h,2.48*k,c);return}
+    for(let i=0;i<h;i++){
+      const col=i&&i%2?paint[(paint.indexOf(c)+3)%paint.length]:c;
+      block(x,y+(i+.5)*2.7*k,z,12*k,2.61*k,2.45*k,col);
+    }
+  }
+  // Dark bays, cross aisles and a central road along the causeway.
+  const yard=a.length/VX,cols=size+2;
+  for(const side of [-1,1])for(let col=0;col<cols;col++){
+    const base=side*(45+col*58);
+    for(let j=0;j<3;j++){
+      const z=163+j*34;
+      block(base,4.035,z,52,.07,20,[.29,.285,.27]);
+      for(let i=0;i<4;i++)for(let row=0;row<5;row++){
+        if(R()<.14)continue;
+        stack(base+(i-1.5)*12.45,4.1,z+(row-2)*3,1+Math.floor(R()*(size+2)),1);
+      }
+      if(close)block(base,4.06,z+11,51,.12,.32,gold);
+    }
+  }
+  if(close){
+    for(let x=-w+6;x<w;x+=12){
+      block(x,4.11,253,6,.22,.35,white);
+      block(x,1.8,303,1.8,4.7,1.25,dark);
+      block(x,4.7,300,1.5,1.5,1.4,gold);
+    }
+    for(let z=81;z<245;z+=12)block(0,4.09,z,.4,.18,6,white);
+    for(const z of [264,294])block(0,4.12,z,2*w,.24,1,dark);
+    for(const x of [-12,12])block(x,4.07,156,.36,.14,160,white);
+  }
+  // Two loading sheds with ridges, skylights and recessed doors.
+  for(const side of [-1,1]){
+    const x=side*(w*.41),l=w*.55,lo=x-l/2,hi=x+l/2;
+    block(x,4.12,110,l+5,.24,49,steel);
+    block(x,11,110,l,14,41,pale);
+    for(const j of [-1,1]){
+      const z=110+j*22;
+      face([lo-1,18,z],[lo-1,23,110],[hi+1,23,110],[hi+1,18,z],j===1?steel:[.44,.51,.54]);
+      if(close)for(let i=lo+9;i<hi-5;i+=14){
+        block(i,9,110+20.6*j,8,10,.5,dark);
+        block(i,15,110+20.7*j,9,.6,.6,rim);
+        lamp(i,15.4,110+21*j,5,.6,.4,amber);
+        bar([i,18.2,z],[i,23.2,110],.3,pale);
+      }
+    }
+    for(const u of [lo,hi])face([u,18,89],[u,23,110],[u,18,131],[u,17,110],pale);
+  }
+  for(const side of [-1,1])for(const z of [96,124]){
+    const x=(w-21)*side,h=23+size*4;
+    lathe(a,[[12,4,steel],[12,6,steel],[12,6,white],[12,h-3,white],[12,h-3,red],[12,h,red],[11.8,h,pale],[1,h+1,pale]],[x,0,z],close?18:9);
+  }
+  // Hull stations run from the transom to the bow. Flare the hull
+  // above a red boot stripe, with the bridge just aft of the cargo.
+  for(const {x,z,k,dir} of ships){
+    const p=(u,y,v)=>[x+u*k*dir,y*k,z+v*k];
+    const b=(u,y,v,l,h,d,c)=>block(...p(u,y,v),l*k,h*k,d*k,c);
+    const hull=size===1?[.1,.33,.36]:[.09,.18,.29];
+    const stations=[[-111,12],[-98,18],[-80,19],[68,19],[86,16],[103,8],[115,.6]];
+    const lines=[[-8,.7],[2,.93],[11,1],[12,1]];
+    for(let i=1;i<stations.length;i++){
+      const [u,w0]=stations[i-1],[v,w1]=stations[i];
+      for(const s of [-1,1])for(let j=1;j<lines.length;j++){
+        const [y0,a0]=lines[j-1],[y1,a1]=lines[j];
+        face(p(u,y0,w0*s*a0),p(v,y0,w1*s*a0),p(v,y1,w1*s*a1),p(u,y1,w0*s*a1),[null,red,hull,rim][j]);
+      }
+      face(p(u,12,-w0),p(u,12,w0),p(v,12,w1),p(v,12,-w1),steel);
+    }
+    for(const [u,r] of [stations[0],stations.at(-1)])for(let j=1;j<lines.length;j++){
+      const [y0,a0]=lines[j-1],[y1,a1]=lines[j];
+      face(p(u,y0,-r*a0),p(u,y1,-r*a1),p(u,y1,r*a1),p(u,y0,r*a0),j===1?red:hull);
+    }
+    for(let i=0;i<11;i++)for(let j=-5;j<=5;j++){
+      const h=2+Math.floor(R()*3),v=p(-55+i*12.7,12,j*3);
+      stack(v[0],v[1],v[2],h,k);
+    }
+    b(-78,22,0,21,20,25,white);
+    b(-77,32,0,18,3,38,white);
+    b(-77,34,0,17,2.5,34,glass);
+    b(-77,35.7,0,19,1.1,37,white);
+    b(-96,22,0,9,20,12,red);b(-96,32,0,9,4,12,dark);
+    b(-77,41,0,1,10,1,white);b(-77,44,0,1,1,8,white);
+    b(97,17,0,.8,10,.8,rim);
+    if(close)for(let i=0;i<4;i++)b(-78,16+i*4,0,21.2,1.4,25.3,glass);
+    lamp(...p(-77,34,0),17.2*k,1.3*k,34.2*k,amber);
+    lamp(...p(-77,46,0),1.4,1.4,1.4,red);
+    // Portal frames on two rails. Cables hold the seaward jib and
+    // the counterweight, with a suspended spreader over each hold.
+    for(const offset of (k<.7?[12]:size===2?[-40,16,65]:[-28,48])){
+      const cx=x+dir*k*offset;
+      for(const j of [-1,1]){
+        const u=cx+j*10;
+        for(const v of [264,294]){
+          block(u,6,v,7,3.5,3,dark);
+          bar([u,7,v],[cx+j*6,49,v],1.75,crane);
+          if(close)bar([u,12,v],[cx-j*6,46,v],.57,crane);
+        }
+        bar([u,8,264],[u,8,294],1.45,crane);
+        bar([cx+j*6,49,264],[cx+j*5,80,291],1.22,crane);
+        bar([cx+j*6,49,294],[cx+j*5,80,291],1.4,crane);
+        for(const v of [242,321,353])bar([cx+j*5,79,291],[cx+j*4,50,v],.36,steel);
+        block(cx+j*4,49,297,2.2,3.1,118,crane);
+        if(close){
+          for(let q=0;q<11;q++)bar([cx+j*4,50+q%2*3,240+q*10],[cx+j*4,53-q%2*3,250+q*10],.42,crane);
+          block(cx+j*4,53,296,.8,.8,114,crane);
+          bar([cx+j*3,49,z],[cx+j*3,30,z],.18,dark);
+        }
+      }
+      block(cx,79,291,12,3,3,crane);
+      block(cx,51,247,13,8,14,white);
+      block(cx,47,z,12,3,6,steel);
+      block(cx,29.5,z,12,1.4,3,gold);
+      block(cx,46,301,6,5,5,glass);
+      lamp(cx,81,291,2,1,2,[1,.1,.04]);
+      lamp(cx,46,301,6.1,1.8,5.1,cool);
+    }
+  }
+  // Pools fade to black at the rim so the additive pass leaves the
+  // pavement untouched there. Lights use the city's dusk threshold.
+  for(const side of [-1,1])for(let i=0;i<=size+1;i++){
+    const x=side*(27+i*(w-45)/(size+1));
+    for(const z of [141,248]){
+      block(x,17,z,.8,26,.8,steel);
+      block(x,30,z,6,1.5,2,dark);
+      lamp(x,29.6,z,6.2,1.2,2.2,cool);
+      for(let j=0;j<12;j++){
+        const edge=t=>[x+22*Math.cos(t*Math.PI/6),4.26,z+22*Math.sin(t*Math.PI/6)];
+        pv(lights,[x,4.26,z],[0,1,0],[.29,.21,.13]);
+        for(const v of [edge(j+1),edge(j)])pv(lights,v,[0,1,0],[0,0,0]);
+      }
+    }
+    for(let z=90;z<302;z+=24)lamp(side*(w-1),4.65,z,1.7,.9,1.7,amber);
+  }
+  return {deck,yard,body:makeMesh(a),lights:makeMesh(lights)};
+}
+
+// Reuse the ship's planar-shadow pass. Mark just the flat apron in
+// stencil, then project the yard and cranes onto it in one draw. Each
+// covered pixel is darkened once, even where several shadows overlap.
+function harbourShadow(mesh,M,sunY){
+  const u=PMESH.u,X=M.slice(0,3),Y=M.slice(4,7),Z=M.slice(8,11),base=M.slice(12,15);
+  const slant=mul(sub(SUN,mul(Y,sunY)),1/sunY);
+  const plane=madd(base,Y,4.26);
+  gl.depthMask(false);gl.enable(gl.STENCIL_TEST);gl.colorMask(false,false,false,false);
+  gl.stencilFunc(gl.ALWAYS,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+  gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,madd(base,Y,.26)));
+  gl.uniform1f(u.uShadow,.48*sstep(.14,.36,sunY));
+  gl.drawArrays(gl.TRIANGLES,mesh.deck,6);
+  gl.colorMask(true,true,true,true);gl.stencilFunc(gl.EQUAL,1,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.ZERO);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(u.uM,false,mat4(X,mul(slant,-1),Z,madd(plane,slant,4)));
+  gl.drawArrays(gl.TRIANGLES,mesh.yard,mesh.body.n-mesh.yard);
+  gl.uniform1f(u.uShadow,0);gl.disable(gl.BLEND);gl.disable(gl.STENCIL_TEST);
+  gl.clear(gl.STENCIL_BUFFER_BIT);gl.depthMask(true);
+}
+let HARBOUR_FX=true,harbourCache,harbourGL;
+function drawHarbour(camW,draw,nightCities){
+  if(!HARBOUR_FX||len(camW)>TELLUS.R+80000)return;
+  const cpf=toPF(TELLUS,camW,simT);
+  for(const f of harbourCache??=harbourSites()){
+    const d=len(sub(cpf,f.o));if(d>=80000)continue;
+    // The sites are more than 160 km apart. Retain only the current
+    // terminal, and give the detail switch a little hysteresis.
+    const close=d<(harbourGL?.close?6500:5500);
+    if(harbourGL?.site!==f||harbourGL.close!==close){
+      harbourGL?.body.free();harbourGL?.lights.free();
+      harbourGL={site:f,close,...harbourMesh(f,close)};
+    }
+    const th=bodyTheta(TELLUS,simT),scale=1-sstep(65000,80000,d);
+    const axis=v=>mul(rotY(v,th),scale),p=fromPF(TELLUS,f.o,simT);
+    const M=mat4(axis(f.X),axis(f.u),axis(f.Z),sub(p,camW));
+    draw(harbourGL.body,M,p);
+    const sunY=dot(rotY(f.u,th),SUN),night=1-sstep(-.1,.08,sunY);
+    if(close&&quality==='high'&&sunY>.14)harbourShadow(harbourGL,M,sunY);
+    if(night>0)nightCities.push([harbourGL.body,M,night*.61],[harbourGL.lights,M,night*6]);
+    return;
+  }
+}
+
 // ==== WIND SITES BEGIN
 // Surveyed patches of dry ground. Offsets in the anchor city's tangent
 // frame keep these landmarks fixed as the city grows through its eras.

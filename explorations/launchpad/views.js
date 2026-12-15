@@ -608,10 +608,19 @@ window.refView = async (n) => {
     [308,470,1660,.52,1.9,3320,2400], [311,900,3090,.57,2.36],
     // 403–408. Wind farms, looking along the rows and across both banks.
     [309,132,285,.6,.75], [309,385,1020,.46,.32], [303,106,345,.24,2.45],
-    [309,1500,650,.68,1.6], [303,57,242,.6,1.53], [309,95,434,.13,.23]
+    [309,1500,650,.68,1.6], [303,57,242,.6,1.53], [309,95,434,.13,.23],
+    // 409–420. Shore approaches, deck details and lights at dusk.
+    [309,132,396,.59,1.04], [303,226,675,.7,2.02], [303,380,1100,.43,1.18],
+    [303,105,365,.61,2.24], [303,850,600,.67,1.65], [303,66,275,.32,.71],
+    [309,172,530,.41,2.75], [309,510,840,.58,1.32], [303,245,665,-.28,1.3],
+    [303,1800,4300,.53,1.6], [303,5200,4200,.77,.85], [309,36,220,.6,1.43],
+    // 421–426. From seaward, with the waterfront behind the ships.
+    [309,95,330,.65,-1.05], [303,172,520,.57,-2.06], [303,130,435,.55,-.97],
+    [303,78,305,.7,-1.18], [303,170,610,-.12,-1.27], [309,260,760,.42,-1.84]
   ][n - 376];
   if (cityShot || (n >= 300 && n <= 312)) {
-    const farm = n >= 403 ? windSites()[[0,0,3,0,1,6][n-403]] : null;
+    const farm = n >= 403 && n <= 408 ? windSites()[[0,0,3,0,1,6][n-403]] : null;
+    const dock = n >= 409 ? harbourSites()[[0,1,2,3,4,5,6,7,2,2,1,0,0,1,2,3,2,6][n-409]] : null;
     const port = n >= 388 && n <= 390 || n === 402;
     if (cityShot) n = cityShot[0];
     stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
@@ -624,24 +633,25 @@ window.refView = async (n) => {
     CITY_ERA = n === 312 ? null : n < 303 ? 0 : n === 309 ? 1 : 2;
     const gridShot = cityShot?.length === 7, grid = gridShot ? cityInst(c) : null;
     const turn = grid?.lay === 'grid' ? grid.par[0] : 0;
-    let tgtPF = farm?.u || c.u;
+    let tgtPF = dock ? norm(madd(dock.o,dock.Z,280)) : farm?.u || c.u;
     if (gridShot) {
       const x = cityShot[5], z = cityShot[6], cs = Math.cos(turn), sn = Math.sin(turn);
       tgtPF = norm(add(mul(c.u, TELLUS.R), add(mul(grid.ex, cs*x-sn*z), mul(grid.ez, sn*x+cs*z))));
     }
     const sunCos = cityShot ? cityShot[3] : n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
     let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
-    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = farm ? rotY(mul(farm.X,-1),th2) : norm(cross(tw, [0, 1, 0]));
+    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = farm || dock ? rotY(mul((farm || dock).X,-1),th2) : norm(cross(tw, [0, 1, 0]));
     const bearing = turn + (cityShot?.[4] || 0), axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
     const u = n === 312 ? rotY(SITES[0].u, th2) : norm(add(tw, mul(axis, off / TELLUS.R)));
-    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (dock ? 18 : farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
     const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
-    if (farm) S.alive = false; // keep the camera target clear of the rotor
+    if (farm || dock) S.alive = false; // keep the landmark clear
     cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
     CLOUD_DT = 0; wxAt = tNow(); const mid = norm(add(tgtPF, rotY(u, -th2)));
     for (let k = 1; k < 6000; k++) { const T = tNow() + k * 300; if (cloudAt(tgtPF, T) < 0.05 && cloudAt(mid, T) < 0.05) { CLOUD_DT = k * 300; wxAt = T; break } }
     render(); await settle(); bare();
     if (farm) return farm.name + ' wind farm, ' + alt + ' m up';
+    if (dock) return dock.name + ' harbour, ' + alt + ' m up';
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }

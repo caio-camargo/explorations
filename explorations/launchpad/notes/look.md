@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.23 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.24 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3966,3 +3966,35 @@ warm timings do not measure that delay.
   Laptop at 1258 × 702 put the warm GPU frame in view 403 at
   9.14–9.40 ms enabled and 9.19–9.22 ms disabled. These samples
   exclude the extra CPU cost of building a city plan.
+
+## v1.419 — Tellus harbours (2026-12-15, look & sound)
+
+- Eight terminals occupy surveyed stretches of coast. Kaos Beach,
+  Goral Beach and Isdun Springs have small wharves. Alal and Lois
+  have medium terminals. At Oshav, Paan and Lyal Bay a second ship
+  shares the quay. All eleven ships stay moored. These are scenery
+  with no collision, traffic, economy, mission or scoring changes.
+- Each site has a causeway, two breakwaters, entrance beacons, a
+  container yard and overhead cranes. At dusk, the additive city
+  lights pass draws the beacons, crane lights, bridge windows and
+  pools of light around the yard. The ground and water shaders are
+  unchanged. High projects shadows onto the close apron with a
+  stencil mask. Ships and breakwaters have no water reflections.
+  The first Isdun Springs capture showed a gap at the beach.
+  Each breakwater now extends inland to meet its own shore.
+- HARBOUR_FX controls both presets. The ports are over 160 km apart,
+  so one cached pair of meshes serves the visible site. Draw the
+  close version inside 5.5 km and keep it until 6.5 km on the way
+  out. Distant stacks use one box per column. Scale out from 65 to
+  80 km. The map and the assembly desk skip this pass.
+- Views 409–426 cover all eight sites, a night approach, a high
+  pass and a close look at the cargo. TESTING 454 and aerofx-91
+  check siting, water depth and geometry. The minimum sampled
+  clearance beneath the hulls is 3.0 m. The largest close body
+  has 111,270 vertices. Building a new pair of meshes is a one-time
+  cost at the detail transition or on arrival at another port.
+- Checked all 18 views in both presets on an RTX 5050 Laptop.
+  No WebGL errors. Two short samples over Oshav (411) gave a warm
+  GPU frame of 8.53–8.63 ms on High at 1258 × 702 with the terminal
+  visible, 8.12–8.50 ms hidden. On Low at 755 × 421 the ranges were
+  6.41–6.48 ms and 6.37–6.43 ms. These exclude building the meshes.

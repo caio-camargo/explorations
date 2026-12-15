@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Coastal harbours
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.419 in `explorations/launchpad/`. Added eight container ports,
+  eleven moored ships, entrance lights and apron shadows in `app/gl.js`
+  and `app/render.js`. Updated `sim/core.js`, `views.js` 409–426,
+  `tests/look.mjs` aerofx-91, `TESTING.md` 454, `ROADMAP.md`,
+  `NOTES.md` and `notes/look.md`.
+- Smoke and targeted tests, lint, numbers, headers, links and index
+  passed. The full docs check still lists ten stale queue dependencies.
+  Local gallery at `C:/Users/caioa/dev/launchpad/output/graphics-harbours/compare.html`.
+- Next assess the landmarks in aerial photos. The terminals are
+  scenery only. Other sessions own parts and missions.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Hillside towns and wind farms
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

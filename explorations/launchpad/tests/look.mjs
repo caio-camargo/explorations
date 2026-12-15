@@ -2498,3 +2498,100 @@
       && len(sub(m.slice(9),next[i].slice(9)))<1e-8:JSON.stringify(m)===JSON.stringify(next[i]))&&
     Math.abs(len(far[0].slice(0,3))-.5)<1e-6&&!frame(13,21600).length);
 }
+
+// aerofx-91. Use the actual coastline, vessel stations and vertex
+// builders. Capture the vertex data in place of uploading it to WebGL.
+{
+  const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  const {harbourMesh,harbourSites,harbourPlan}=new Function('api',`
+    const {TELLUS,CITIES,sub,add,norm,mul,cross,len,rng,terrainH}=api;
+    const rotY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)];
+    const makeMesh=a=>new Float32Array(a);
+    ${slice('const VX=16,PK0=', '// (Q565) a box of solar cells')}
+    ${slice('function tube(out,A,B,r,col,seg=', '// an open lattice tower')}
+    ${slice('// ==== HARBOURS BEGIN','let HARBOUR_FX=')}
+    return {harbourMesh,harbourSites,harbourPlan};
+  `)(api);
+  const sites=harbourSites(),R=TELLUS.R;
+  check('The eight ports keep clear of pads and never need two visible terminal meshes',
+    sites.length===8&&JSON.stringify(sites)===JSON.stringify(harbourSites())&&sites.every(f=>
+      Math.abs(dot(f.X,f.Z))<1e-8&&dot(cross(f.X,f.u),f.Z)>.999999
+      &&api.SITES.every(s=>len(sub(f.o,mul(s.u,R)))>4200)
+      &&sites.every(g=>g===f||len(sub(f.o,g.o))>160000)));
+  let shipsSeen=0,minDepth=Infinity,grounded=true,maxN=0,lights=0,meshOK=true;
+  for(const f of sites){
+    const {w,ships,arms}=harbourPlan(f);
+    const H=(x,z)=>api.terrainH(add(f.o,add(mul(f.X,x),mul(f.Z,z))));
+    grounded&&=H(0,-48)>1.2&&H(0,74)<0&&arms.every(([[x,z]])=>H(x,z)>1)&&arms[1].at(-1)[0]-arms[0].at(-1)[0]>=150;
+    for(let x=-w;x<=w;x+=10)for(let z=72;z<=302;z+=23)grounded&&=H(x,z)<0;
+    for(const s of ships){
+      shipsSeen++;
+      // Bound the entire hull, including its widest beam at both ends.
+      for(let i=-111;i<=115;i+=2)for(let j=-19;j<=19;j+=2){
+        const x=s.x+i*s.k*s.dir,z=s.z+j*s.k;
+        minDepth=Math.min(minDepth,-H(x,z)-8*s.k);
+        grounded&&=z>304&&Math.abs(x)<w;
+      }
+    }
+    const far=harbourMesh(f,false),near=harbourMesh(f,true);
+    maxN=Math.max(maxN,near.body.length/16);
+    lights+=near.lights.length/16;
+    meshOK&&=near.body.length>far.body.length*2&&far.body.length>0;
+    for(const m of [near,far])for(const a of [m.body,m.lights])
+      meshOK&&=a.length%48===0&&a.length>0&&a.every(Number.isFinite);
+  }
+  check('Eight causeways meet dry land, all quays sit offshore and the eleven hulls clear the seabed',
+    grounded&&shipsSeen===11&&minDepth>2,shipsSeen+' hulls, minimum clearance '+minDepth.toFixed(1)+' m');
+  check('Harbour meshes have finite triangles and night lights, with less than half the body vertices at distance',
+    meshOK&&maxN<120000&&lights>0,maxN+' vertices in the largest close mesh');
+  // Follow a camera through both thresholds and on to another terminal.
+  // Freeze planet rotation, count resource releases and inspect the
+  // actual colour and light draws without needing a WebGL context.
+  const frame=new Function('api','sites',`
+    const {TELLUS,len,sub,mul,dot}=api;
+    const quality='low',simT=0,toPF=(_,v)=>v,fromPF=toPF,rotY=v=>v,bodyTheta=()=>0;
+    const mat4=(...axes)=>axes,sstep=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+    const harbourSites=()=>sites;
+    let builds=0,frees=0,SUN;
+    const mesh=()=>({free(){frees++}});
+    function harbourMesh(){builds++;return {body:mesh(),lights:mesh()}}
+    ${slice('let HARBOUR_FX=','// ==== WIND SITES BEGIN')}
+    return (site,d,night=false,enabled=true)=>{
+      const f=sites[site],glows=[];
+      HARBOUR_FX=enabled;SUN=mul(f.u,night?-1:1);
+      let calls=0;
+      drawHarbour(mul(f.u,TELLUS.R+d),()=>calls++,glows);
+      return [builds,frees,calls,glows.length,harbourGL?.close].join(',');
+    };
+  `)(api,sites);
+  check('Port detail changes once each way, reuses the buffer at dusk and releases both buffers on travel',
+    frame(0,7200)==='1,0,1,0,false'&&frame(0,6000)==='1,0,1,0,false'
+    &&frame(0,5000)==='2,2,1,0,true'&&frame(0,6000,true)==='2,2,1,2,true'
+    &&frame(0,7000)==='3,4,1,0,false'&&frame(0,82000)==='3,4,0,0,false'
+    &&frame(1,1000,true,false)==='3,4,0,0,false'&&frame(1,1000,true)==='4,6,1,2,true');
+  // A point 8 m over the apron casts 6 m of shadow when the sun
+  // points along (0.6,0.8,0). Verify both draws and the restored state.
+  const draws=[],masks=[],depth=[],enabled=new Set();
+  let model,strength;
+  const shade=new Function('gl','api',`
+    const {sub,mul}=api,PMESH={u:{uM:'model'}},SUN=[.6,.8,0];
+    const mat4=(...a)=>a,madd=(v,w,s)=>api.add(v,mul(w,s)),sstep=()=>1;
+    ${slice('function harbourShadow(', 'let HARBOUR_FX=')}
+    return harbourShadow;
+  `)({
+    STENCIL_TEST:1,BLEND:2,
+    enable:x=>enabled.add(x),disable:x=>enabled.delete(x),
+    stencilFunc(){},stencilOp(){},blendFunc(){},clear(){},
+    colorMask:(...v)=>masks.push(v),depthMask:v=>depth.push(v),
+    uniformMatrix4fv:(_,t,m)=>{model=m},uniform1f:(_,k)=>{strength=k},
+    drawArrays:(_,first,count)=>draws.push({first,count,model})
+  },api);
+  const mesh=harbourMesh(sites[0],true);
+  shade({...mesh,body:{n:mesh.body.length/16}},[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],.8);
+  const [,up,,origin]=draws[1].model;
+  check('Apron shadows start on the quay, project down-sun and restore colour and depth writes',
+    draws.length===2&&draws[0].first===mesh.deck&&draws[0].count===6&&mesh.deck<mesh.yard
+    &&draws[1].first===mesh.yard&&draws[1].count+mesh.yard===mesh.body.length/16
+    &&len(sub(add(origin,mul(up,12)),[-6,4.26,0]))<1e-6&&strength===0
+    &&!enabled.size&&depth.at(-1)===true&&masks.at(-1).every(Boolean));
+}
