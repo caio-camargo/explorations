@@ -9290,3 +9290,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - In app/state.js, gl.js and render.js, scaled crash fire, smoke, sparks, ground dust and water displacement. Flight reset paths in mission.js and program-ui.js clear the water events. Safe splashdowns throw spray that falls into a patch of fading foam. No change to landing or damage rules.
 - Added views 320–325, expanded tests/look.mjs aerofx-16, bumped sim/core.js and updated NOTES.md, notes/look.md and TESTING 450. The 405-section smoke run passed. A local interactive preview built from the game and views.js is in C:/Users/caioa/dev/launchpad/output/effects/preview.html.
 - FLAG: Investigate the water forces separately if revisiting damage. An 85 m/s capsule drop in the test geometry reached the touchdown check at 2.23 m/s. Verify the look at a shoreline where the local foam patch can cross onto land.
+
+## 2026-12-15 — Launchpad v1.403.3, smoke clipping and shoreline (Codex, effects)
+
+- Reproduced the sharp missing corner in the ground crash at 3.7 seconds. Fixed explosion depth in app/gl.js and app/render.js. Sampled the local beach slope and added a shallow splash and a plume at seabed contact in app/state.js and gl.js. No physics change.
+- Added views 326–327, extended tests/look.mjs aerofx-16, updated sim/core.js, NOTES.md, notes/look.md and TESTING 450. The smoke suite and check_numbers passed. Captured original and revised WebGL frames with shot.mjs. Local compare.html and preview.html in C:/Users/caioa/dev/launchpad/output/effects/ use those captures and the game scripts respectively.
+- Check a curved shore next. The effect estimates a straight local waterline. The earlier water speed issue remains separate.

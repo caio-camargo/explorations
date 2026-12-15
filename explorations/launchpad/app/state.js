@@ -169,13 +169,28 @@ function ventTick(dt){for(let i=VENTS.length-1;i>=0;i--){const V=VENTS[i],t=V.t,
     for(let k=0;k<n;k++){const u=norm([R()-.5,R()-.5,R()-.5]);fxPuff(madd(J,e,.2),add(v.v,add(mul(e,15+25*R()),mul(u,6*R()))),V.air>.02?{s0:.25+.25*R(),grow:2+2*R(),a0:.45,life:4+4*R()}:{s0:.3,grow:9,a0:.35,life:1+R()})}}}
 // Splashdowns use the same pause-aware clock as blasts. Anchor the event to the water, independent of hull drift.
 const splashes=[];
-function waterImpact(b,r,radius,k){
+// Sample the seabed once per shallow splash, along the same axes used by drawBursts.
+// Positive depth points into the water. Over a few metres the slope also gives the
+// local shoreline direction. A steep beach and a thin sheet of water behave differently.
+function splashBed(b,P){
+  const depth=seaDepth(b,toPF(b,P,simT));if(depth>25)return [depth,0,0];
+  const Y=norm(P),X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0])),Z=cross(X,Y);
+  const slope=d=>(seaDepth(b,toPF(b,madd(P,d,3),simT))-seaDepth(b,toPF(b,madd(P,d,-3),simT)))/6;
+  return [Math.max(0,depth),slope(X),slope(Z)]}
+function waterImpact(b,r,radius,k,craft=null){
   const P=mul(norm(r),b.R+b.ground.sea);
   if(splashes.length>=12)splashes.shift();
-  splashes.push({b,pf:toPF(b,P,simT),t0:fxNow(),radius:radius||1,k,seed:Math.random()*40});
+  splashes.push({b,pf:toPF(b,P,simT),t0:fxNow(),radius:radius||1,k,seed:Math.random()*40,
+    bed:splashBed(b,P),craft,entry:simT,bottom:null});
   return P}
+// groundContact stamps the start of the step. seaCheck runs at its end. Catch
+// same-step contact too, but never the touch left over from the launch pad.
+function splashContact(s){
+  if(s.touchT==null)return;
+  for(const e of splashes)if(e.craft===s&&e.bottom==null&&s.touchT>=e.entry-DT-1e-6)
+    e.bottom=Math.max(0,s.touchT+DT-e.entry)}
 function splashFx(s){const b=s.body;if(b!==TELLUS)return;
-  const k=clamp((s.touchV||5)/8*Math.sqrt(s.mass/3000),.3,2.5),P=waterImpact(b,s.r,s.radius,k);
+  const k=clamp((s.touchV||5)/8*Math.sqrt(s.mass/3000),.3,2.5),P=waterImpact(b,s.r,s.radius,k,s===S?s:null);
   FXSND.push({k:'splash',b,r:P,sz:k,own:s===S})}
 // (Q335, from Q300 v1.142) a spent stage under its chutes: one canopy per chute part (the sim's d.chA is their total
 // area), trailing up the airflow from the chute on risers ~1.3 canopy diameters long, spread a little apart when there are several

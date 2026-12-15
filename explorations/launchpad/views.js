@@ -261,10 +261,10 @@ window.refView = async (n) => {
     cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; render(); window.simulate = () => {}; await settle(); bare();
     return 'Selene, nozzle ' + (len(S.r) - groundR(SELENE, toPF(SELENE, S.r, simT)) + S.yBot).toFixed(1) + ' m up, alive ' + S.alive;
   }
-  // 320–325: the actual contact verdict over land and water. Pin both clocks after
+  // 320–327: the actual contact verdict over land and water. Pin both clocks after
   // the hit so a slow capture still sees the crown, the cooling folds or the foam.
-  if (n >= 320 && n <= 325) {
-    const sea = n >= 322, safe = sea && n !== 325, age = [.32, 1.45, .34, .85, 2.25, .48][n - 320];
+  if (n >= 320 && n <= 327) {
+    const sea = n >= 322, safe = sea && n !== 325, age = [.32, 1.45, .34, .85, 2.25, .48, 1.9, 2][n - 320];
     stackDef = safe ? ['chute', 'crew', 'shield'] : ['pod', 't2', 'petrel'];
     editorChanged(); document.getElementById('launch').click(); window.simulate = () => {};
     const b = TELLUS;
@@ -273,6 +273,14 @@ window.refView = async (n) => {
       u = norm([Math.cos(j * .019), .24, Math.sin(j * .019)]);
       const h = bodyH(b, toPF(b, mul(u, b.R), simT));
       if (dot(u, SUN) > .46 && (sea ? h < -200 : h > 80 && h < 420)) break;
+    }
+    // Two real Tellus beaches. Move seaward from the zero contour along the local slope.
+    const shore = n >= 326;
+    if (shore) {
+      const [edge, uphill, metres] = n === 326
+        ? [[.8170676868306949,.5734623443633284,-.05950911471743755],[-.1733313265,.1458886504,-.9739983331],1.7]
+        : [[.7534651179939977,.5734623443633283,-.3216073002336957],[-.1459972038,.6228613499,.7685886775],2.8];
+      u = fromPF(b, norm(madd(mul(edge, b.R), uphill, -metres)), simT);
     }
     const f = localFrame(u);
     S.landed = false; S.mkLift = true; S.sas = false; S.q = qFromBasis(norm(cross(u, f.n)), u, f.n);
@@ -283,8 +291,9 @@ window.refView = async (n) => {
     marksTick();
     for (const e of [...booms, ...splashes]) e.seed = 12.25;
     HOOK.fxT = fxNow() + age * 1000;
-    if (S.alive) for (let i = 0; i < Math.round(age / DT) && S.alive; i++) physStep(S, DT);
-    cam.yaw = .78; cam.pitch = safe ? .46 : .22; cam.dist = safe ? 12 : sea ? 46 : 74;
+    if (S.alive) for (let i = 0; i < Math.round(age / DT) && S.alive; i++) { physStep(S, DT); splashContact(S) }
+    cam.yaw = shore ? .25 : .78; cam.pitch = shore ? .95 : safe ? .46 : .22;
+    cam.dist = shore ? 13 : safe ? 12 : sea ? 46 : 74;
     render(); await settle(); bare();
     return {age, alive:S.alive, sea:seaAt(b,toPF(b,S.r,simT)), speed:S.touchV, fire:booms.length, spray:splashes.length, gl:gl.getError()};
   }

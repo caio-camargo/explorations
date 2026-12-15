@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.9 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.10 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3508,3 +3508,9 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - Tellus splashdowns throw a sheet of water and droplets that fall back under gravity. Churn and two broken crests spread on the surface for five seconds. Fatal sea impacts add water even when the sim returns from touchdown before setting wet. Spent stages use the same renderer. Low draws fewer drops and sparks. The surface patch uses a local tangent plane and can cross a shoreline.
 - Reference views 320–321 show a dry crash, 322–324 a safe crew capsule at three ages, 325 a fatal sea impact. Test aerofx-16 drives the page through all three outcomes and checks scaling, event limits and expiry. TESTING 450.
 - The existing water forces can take a fast capsule below the failure threshold within a single step. In the aerofx-16 drop geometry, an initial 85 m/s yielded 2.23 m/s at judgement while 40 yielded 30.34. The effects follow that verdict. No change to forces, damage rules or sound.
+
+## v1.403.3 — smoke depth and shallow splashdowns (2026-12-15, effects)
+
+- The ground crash at 3.7 s showed the corner of the volume when the expanding box passed the camera. Rasterize its back faces throughout, then depth-test the first smoke sample against the scene. The lower edge of each dust puff also fades before reaching the local ground plane.
+- A shallow splash now samples the seabed at the hit and three metres to each side on two axes. The resulting local slope makes the foam slow and thin at the beach. The initial sheet and spray rise less in shallow water. A hull touching bottom stirs a sandy plume that drifts into deeper water. Sharp bends in the beach can still disagree with the local slope. Fatal water impacts and detached stages have no subsequent hull contact signal, so they use the depth response alone.
+- Views 326 and 327 use two actual Tellus beaches. At 4.5 cm the capsule reached the bed during the entry step. At 41.2 cm it took two more steps (40 ms). The initial shore distances were 1.7 and 2.8 m, estimated from the slope as 1.70 and 2.81 m. Test aerofx-16 checks both and the open sea. No changes to water or terrain physics. TESTING 450.

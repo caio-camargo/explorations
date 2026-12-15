@@ -598,6 +598,23 @@
     !H.errs.length && soft[0] && fast[0] && soft[1]===1 && fast[1]===1 && !soft[2] && !fast[2] && fast[3]>soft[3] &&
     !sea[0] && sea[1]===1 && sea[2]===1 && sea[5] && !land[0] && !land[1] && land[2]===1 && !land[5] &&
     bigger && counts.join() === '12,12,0', JSON.stringify([got,H.errs.slice(0,2)]));
+  // Run both shoreline views in the headless page. The skin of water and the
+  // deeper drop both reach the bottom. A normal splash never starts the silt.
+  const views = readFileSync(new URL('./views.js', import.meta.url), 'utf8');
+  H.run(views.replace('new Promise(r => setTimeout(r, 150))', 'Promise.resolve()'));
+  const impacts=[];
+  for (const id of [322,326,327]) {
+    await H.run('window.refView('+id+')');
+    impacts.push(JSON.parse(H.run(`(()=>{
+      const e=splashes[0], [depth,x,z]=e.bed;
+      return JSON.stringify({depth,shore:depth/Math.hypot(x,z),bottom:e.bottom,count:splashes.length});
+    })()`)));
+  }
+  const [open,thin,deeper]=impacts;
+  check('the splash samples both beach slopes and stirs sediment once the hull touches bottom',
+    !H.errs.length && impacts.every(x=>x.count===1) && open.bottom===null && open.depth>200 &&
+    Math.abs(thin.shore-1.7)<.05 && thin.bottom===0 && Math.abs(deeper.shore-2.8)<.05 &&
+    deeper.bottom>0 && deeper.bottom<.1, JSON.stringify(impacts));
 }
 
 // aerofx-17. Heat haze (look & sound effects beat, BEAUTY Q319 B2.6): High only. Each jet firing in air adds a screen

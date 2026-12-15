@@ -1561,16 +1561,21 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  vec3 c=uAlb*(uLit*ph+.02)*(L/max(1.-T,1e-4));
  float al=1.-T;o=vec4(c*al,al);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
 // explosions: a raymarched fireball that turns into a rising, lit smoke cloud (in air) or flashes and thins out (vacuum).
-// Local frame: y up (radial), origin at the blast; the box proxy (IMP_VS) follows the cloud. uA: age (s), uR: radius (m),
+// Local frame: y up (radial), origin at the blast; the box proxy (BOOM_VS) follows the cloud. uA: age (s), uR: radius (m),
 // uRise: the cloud's centre height (m), uAir: 1 in thick air → 0 in vacuum.
+// Always rasterize the exit face. The eye can move inside the expanding proxy.
+// Fragment depth comes from the first smoke on the ray, so clipping the box itself
+// against the scene (or using log depth on vertices behind the eye) would cut a hole.
+const BOOM_VS=`#version 300 es
+layout(location=0) in vec3 aP;uniform mat4 uVP,uM;uniform vec3 uLo,uHi;out vec3 vL;out float vW;
+void main(){vL=mix(uLo,uHi,aP*.5+.5);gl_Position=uVP*uM*vec4(vL,1.);vW=gl_Position.w;gl_Position.z=0.;}`;
 const BOOM_FS=`#version 300 es
 precision highp float;precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
 uniform vec3 uLo,uHi,uCam,uSunL,uLight,uAmb;uniform float uFc,uA,uR,uRise,uAir,uSeed,uGround;uniform sampler3D uN;
 vec3 heat(float k){return k>.66?mix(vec3(1.,.75,.35),vec3(1.,.95,.8),(k-.66)*3.):k>.33?mix(vec3(1.,.38,.08),vec3(1.,.75,.35),(k-.33)*3.):mix(vec3(.35,.05,.01),vec3(1.,.38,.08),k*3.);}
 void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*iv,tn3=min(ta,tb),tf3=max(ta,tb);
  float tN=max(max(tn3.x,tn3.y),max(tn3.z,0.)),tF=min(min(tf3.x,tf3.y),tf3.z);
- // (VBOX's faces wind outward: outside, its front faces are drawn; inside, its back faces. Either way the march runs
- // over the ray's whole stretch inside the box, from the entry, or the eye)
+ float first=tF;
  vec3 p0=uCam+rd*tN;float t1=max(0.,tF-tN);
  const int N=40;float ds=t1/float(N),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),st=ds/uR;
  float F=exp(-uA/(.35+.5*uAir)),sm=uAir*(1.-exp(-uA/.6))*(1.-smoothstep(7.,14.,uA))+.35*(1.-uAir)*exp(-uA/.8);
@@ -1583,6 +1588,7 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
   float l=texture(uN,w*.108).r,m=texture(uN,w*.29+.4).r,n=texture(uN,w*.79+.7).r;
   float fold=.57*l+.29*m+.14*n;
   float e=r+.94*(fold-.5),dens=1.-smoothstep(.68,1.,e);if(dens<.01)continue;
+  first=min(first,tN+ds*(float(i)+j));
   // Soot collects on the cool outer folds, with isolated hot pockets visible through gaps.
   float hot=clamp(1.25-1.05*r+1.65*(m-.5)+.85*(n-.5)-.42*uA,0.,1.);
   float hk=clamp(F*(.12+1.46*hot),0.,1.);
@@ -1594,12 +1600,13 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  vec3 sc=mix(vec3(.07,.065,.06),vec3(.3,.29,.28),smoothstep(1.,6.,uA));   // black soot first, greying as it cools and spreads
  vec3 smk=sc*(uLight*(L/max(A,1e-4))+uAmb*.2)*A;   // sunlit side brighter
  vec3 c=smk+C;
- float al=1.-T;if(al<.003&&max(c.r,max(c.g,c.b))<.003)discard;o=vec4(c,al);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
+ float al=1.-T;if(al<.003&&max(c.r,max(c.g,c.b))<.003)discard;o=vec4(c,al);gl_FragDepth=log2(1.+vW*first/max(length(vL-uCam),1e-5))*uFc*.5;}`;
 // Event geometry, all dimensions in metres. Draw a horizontal patch of foam, the perforated
 // sheet at its leading edge, and ballistic drops. Dry impacts share the particle path.
 const BURST_VS=`#version 300 es
 precision highp float;
 uniform mat4 uVP,uM;uniform vec3 uRight,uUp;
+uniform vec4 uBed; // depth at impact, gradient along X and Z, first bed contact in seconds
 uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uG,uFloor;
 out vec3 vP;out vec2 vUV;out float vW,vFade;
 float rnd(float i){float x=fract((i+uSeed)*.1031);x*=x+33.33;x*=x+x;return fract(x);}
@@ -1609,12 +1616,13 @@ void main(){
  vec3 p;vUV=d;vFade=1.;
  if(uKind==0){
   float reach=uRad+6.*s*log(1.+t)+2.;
-  p=vec3(d.x*reach,.075,d.y*reach);
+  p=vec3(d.x*reach,uBed.x < 25. ? .018 : .075,d.y*reach);
  }else if(uKind==1){
   float a=float(j/2)*6.2831853/256.,h=float(j%2);
   float lobe=.5+.22*sin(7.*a+uSeed)+.16*sin(15.*a)+.12*sin(31.*a-uSeed);
   float r=uRad+t*s*(2.3+1.6*lobe)*(.77+.23*h)*(1.+.65*max(0.,k-1.));
-  float y=t*(s*(3.3+3.7*lobe)-.5*uG*t);
+  float shallow=smoothstep(0.,1.25,uBed.x);
+  float y=t*(s*(3.3+3.7*lobe)*mix(.50,1.,shallow)-.5*uG*t);
   p=vec3(cos(a)*r,.045+max(0.,y)*h,sin(a)*r);
   vUV=vec2(lobe,h);vFade=smoothstep(0.,.48,y);
  }else{
@@ -1624,7 +1632,7 @@ void main(){
   float w,streak=0.;vec3 vel=vec3(0.);
   if(uKind==2){
    // The smallest beads clear the crown. The rest fall through its lower edge.
-   float vy=(2.5+6.5*b)*s,vr=(1.5+5.*c)*s*(1.+.65*max(0.,k-1.));
+   float vy=(2.5+6.5*b)*s*mix(.57,1.,smoothstep(0.,1.25,uBed.x)),vr=(1.5+5.*c)*s*(1.+.65*max(0.,k-1.));
    p=dir*(uRad*(.55+.6*f)+t*vr)+up*(.06+t*(vy-.5*uG*t));
    vel=dir*vr+up*(vy-uG*t);w=(.008+.025*f*f*f)*s;streak=.006;
    vFade=smoothstep(0.,.18,p.y)*(1.-smoothstep(1.5,2.15,t/s));
@@ -1652,6 +1660,7 @@ void main(){
 }`;
 const BURST_FS=`#version 300 es
 precision highp float;precision highp sampler3D;
+uniform vec4 uBed; // depth at impact, gradient along X and Z, first bed contact in seconds
 uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uFloor;
 uniform vec3 uLight;uniform sampler3D uN;
 in vec3 vP;in vec2 vUV;in float vW,vFade;out vec4 o;
@@ -1660,6 +1669,9 @@ void main(){
  float t=uA,s=sqrt(uK),a=vFade;vec3 col=uLight;
  if(uKind==0){
   float r=length(vP.xz),wave=6.*s*log(1.+t),front=uRad+wave;
+  float localDepth=uBed.x+dot(vP.xz,uBed.yz);
+  if(localDepth<=0.)discard;
+  front-=min(wave*.36,max(0.,uBed.x-localDepth)*2.4);
   if(r>front+1.5)discard;
   vec3 q=vec3(vP.xz/(1.+.24*wave),uSeed+.012*t);
   float n=foam(.15*q),d=r-front+1.3*(n-.5);
@@ -1670,10 +1682,26 @@ void main(){
   float lace=smoothstep(.31,.67,foam(q*.68)+.7*(n-.5));
   float white=(crest+.49*echo+.8*froth)*(.13+.89*lace);
   float trough=.42*(1.-smoothstep(0.,width,abs(d-width)));
-  a=min(.95,white+trough)*(1.-smoothstep(.65,5.,t))*smoothstep(0.,.09,t);
-  col*=mix(vec3(.018,.08,.12),vec3(.57,.82,.98),white/max(.001,white+trough));
+  // Slow the shoreward crest, let it gather briefly along the waterline,
+  // then drain. A real bottom strike stirs an ochre patch under the foam.
+  float depth=localDepth,slope=length(uBed.yz);
+  float wet=smoothstep(.001,.004+.42*slope,depth);
+  float shallows=1.-smoothstep(.02,1.3,uBed.x);
+  float wash=(1.-smoothstep(0.,.015+.58*slope,depth))*smoothstep(.01,.06,slope)
+             *smoothstep(-.35,.12,-d)*(1.-smoothstep(.3,2.2,-d));
+  float tau=t-uBed.w;
+  float plume=smoothstep(0.,.28,tau)*(1.-smoothstep(1.1,4.8,tau))*shallows;
+  vec2 drift=uBed.yz/max(.04,slope)*max(tau,0.)*.38;
+  float mudR=uRad+1.7*sqrt(max(0.,tau))*s;
+  float mud=plume*(1.-smoothstep(.24,1.12,length(vP.xz-drift)/mudR+.8*(n-.5)));
+  float alpha=min(.95,(white+trough+wash*lace)*(1.-.38*shallows))*(1.-smoothstep(.65,5.,t))*smoothstep(0.,.09,t);
+  vec3 frothCol=mix(vec3(.018,.08,.12),vec3(.57,.82,.98),(white+wash)/max(.001,white+wash+trough));
+  float sediment=.75*mud*(1.-alpha);
+  col*=(alpha*frothCol+sediment*vec3(.46,.31,.135))/max(.001,alpha+sediment);
+  a=wet*(alpha+sediment);
  }else if(uKind==1){
   float h=vUV.y,n=foam(vec3(vP.xz*.24,uSeed+.065*h-.07*t));
+  a*=smoothstep(0.,.015+.35*length(uBed.yz),uBed.x+dot(vP.xz,uBed.yz));
   a*=smoothstep(.13,.56,n-.29*h)*(1.-smoothstep(.72,1.,h))*.77;
   col*=mix(vec3(.035,.19,.32),vec3(.78,.95,1.),smoothstep(.36,.74,n+.14*h));
  }else{
@@ -1684,7 +1712,7 @@ void main(){
    float n=foam(vP/(uK*9.)+vec3(uSeed,-t*.064,0.));
    // Feather over a fraction of the expanding cloud, so the base never cuts a straight line.
    float base=(vP.y+uFloor)/(uK*(1.4+2.6*t));
-   a*=smoothstep(-.32,.35,base)*(1.-smoothstep(.08,.97,r+.67*(n-.5)));
+   a*=smoothstep(.01,.39,base)*(1.-smoothstep(.08,.97,r+.67*(n-.5)));
    col=col*vec3(.64,.48,.33)*(.42+n)+vec3(3.,.82,.15)*exp(-4.*t);
   }
  }
@@ -1710,6 +1738,7 @@ function drawBursts(VP,camW,right,up,now){
     const e=splashes[i],t=(now-e.t0)/1000;
     if(t>=5){splashes.splice(i,1);continue}
     if(t<0||!setup(e,t,e.k,e.radius,0))continue;
+    gl.uniform4f(u.uBed,...e.bed,e.bottom??99);
     layer(0,1);
     if(t<1.6*Math.sqrt(e.k))layer(1,1);
     if(t<2.15*Math.sqrt(e.k))layer(2,Math.floor((low?240:860)*e.k))}
@@ -1808,7 +1837,7 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  float ph=1.+.5*pow(max(dot(rd,uSunL),0.),6.);   // a little brighter looking up-sun through it (droplets scatter forward)
  o=vec4(uCol*ph*al,al);gl_FragDepth=log2(1.+vW*clamp(ts,a,b)/length(vL-uCam))*uFc*.5;}`;
 const PJET=mkProg(IMP_VS,JET_FS);
-const PSKY=mkProg(QUAD_VS,SKY_FS),PMESH=mkProg(MESH_VS,MESH_FS),PLINE=mkProg(LINE_VS,LINE_FS),PPLUME=mkProg(PLUME_VS,PLUME_FS),PSMOKE=mkProg(SMOKE_VS,SMOKE_FS);const PPLASMA=mkProg(PLASMA_VS,PLASMA_FS);const PIMP=mkProg(IMP_VS,IMP_FS);const PVTR=mkProg(VTR_VS,VTR_FS);const PBLM=mkProg(QUAD_VS,BLOOM_FS),PCOMP=mkProg(QUAD_VS,COMP_FS);const PBOOM=mkProg(IMP_VS,BOOM_FS);const PDUST=mkProg(IMP_VS,DUST_FS);const PCOV=mkProg(QUAD_VS,COV_FS);const PPOOL=mkProg(POOL_VS,POOL_FS);const PVAPOR=mkProg(PLASMA_VS,VAPOR_FS);
+const PSKY=mkProg(QUAD_VS,SKY_FS),PMESH=mkProg(MESH_VS,MESH_FS),PLINE=mkProg(LINE_VS,LINE_FS),PPLUME=mkProg(PLUME_VS,PLUME_FS),PSMOKE=mkProg(SMOKE_VS,SMOKE_FS);const PPLASMA=mkProg(PLASMA_VS,PLASMA_FS);const PIMP=mkProg(IMP_VS,IMP_FS);const PVTR=mkProg(VTR_VS,VTR_FS);const PBLM=mkProg(QUAD_VS,BLOOM_FS),PCOMP=mkProg(QUAD_VS,COMP_FS);const PBOOM=mkProg(BOOM_VS,BOOM_FS);const PDUST=mkProg(IMP_VS,DUST_FS);const PCOV=mkProg(QUAD_VS,COV_FS);const PPOOL=mkProg(POOL_VS,POOL_FS);const PVAPOR=mkProg(PLASMA_VS,VAPOR_FS);
 // ---- (Q316, BEAUTY B1.3) the ship's own shadows, High only (SHIP_SHADOW; Low: off). One depth map from the light,
 // fitted to the ship: boosters shade the core, fins the skirt, a wide stage the narrow one under it. The ship (and what
 // is docked to it) is drawn once more with MESH_VS's moving parts (PSSM: the same vertex shader without the log depth,
@@ -2659,6 +2688,7 @@ function marksTick(){const dt=markT==null||simT<markT?0:Math.min(simT-markT,5);m
   iceTick(dt,pad,pr);   // (Q639) ice off the tanks at liftoff, vapor from them on the pad
   ventTick(dt);   // (Q294) broken tanks venting
   if(S.wet&&!S.mkSplash){S.mkSplash=true;splashFx(S)}   // (Q267) the moment it hits the sea
+  if(S.wet&&S.mkSplash)splashContact(S);
   if(S.landed&&S.water)surfFx(S,b,S.r,S.q,S.yTop-S.yBot,S.radius||1,dt);   // (Q335) afloat: the waterline laps
   for(const e of eng){const top=e.y0+e.h;markOf(e).soot=Math.min(1,markOf(e).soot+dt*base/60);
     for(const p of S.parts){const dy=p.y0-top;if(!p.on||p===e||dy<-.01||dy>3||Math.abs(p.pos[0]-e.pos[0])>.05||Math.abs(p.pos[2]-e.pos[2])>.05)continue;
