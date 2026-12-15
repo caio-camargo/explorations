@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.21 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.22 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3886,3 +3886,45 @@ and a similar light pattern at 77 and 82 km. A diffuse halo remains
 around Kamar during the transition at 20 to 29 km. In a fresh Chrome
 profile the first frame took several minutes on both builds. The
 warm timings do not measure that delay.
+
+## v1.417 — Residential roofs, trees and street lighting (2026-12-15, look & sound)
+
+- The city plan now marks residential blocks. They keep their original
+  footprints and random sequence. Some retain flat roofs. Others have
+  a ridge along the longer side, hipped ends and tile, slate or metal
+  finishes. Ground floors have inset doorways and masonry bases.
+  Building meshes use 42 vertices per instance, up from 30. The city
+  still draws its buildings in one call. The coarse shadow map still
+  uses the height of the eaves.
+- Grid streets have lane markings and avenue crossings. Avenues have
+  two rows of lamps. Side streets have one, and suburban lamps are
+  dimmer and further apart. The radial layout follows the local arc
+  or spoke for its lamps. The previous lattice missed many spokes.
+- High adds trees to residential verges, parks and courtyards in mild
+  or warm cities with enough moisture. They share the pad grove mesh
+  design, with a separate instance buffer. Rows come from the blocks.
+  The camera moves between 220 m cells. Trees shrink from 590 to 900 m,
+  with the next cell covering all the trees still in view. Trees are
+  visual only and do not cast individual shadows on the street.
+- An early Kamar sample had five trunks inside buildings. The revised
+  placement bins the visible area's building footprints and checks
+  each candidate against the rotated walls. Narrow gaps trim the crown
+  or skip the tree. The High tree pass can reuse the packed instance
+  data for this, at up to 768 kB of retained CPU memory per eligible
+  city plus row coordinates. Low skips drawing the trees.
+- HOUSING_FX toggles the rendering changes. Views 391–398 cover Kaos
+  Beach, Kamar and Quelka Heights. TESTING 452 and aerofx-89 cover
+  geometry, placement and consistency between camera cells. The three
+  test samples had 1,908, 1,513 and 239 trees. None overlapped the
+  tested building footprints, fell in water or shifted in the shared
+  view. The street clearance check covers the grid layout.
+- Short samples on the RTX 5050 Laptop in views 380 and 393 gave
+  0.38–0.46 ms for the city draw on High with detail enabled and
+  0.13–0.22 ms disabled at 1258 × 702. On Low at 755 × 421 it took
+  about 0.06 ms enabled. Both states use the revised vertex count.
+  The timings exclude rebuilding rows and the ground shader. The
+  final clearance code was reloaded into the isolated capture page
+  before the first picture. Both presets completed without GL errors.
+- Still visible in the captures are evenly repeated building setbacks
+  and bright, regularly spaced light pools up close. The outskirts
+  still use painted lots beyond the last modelled buildings.

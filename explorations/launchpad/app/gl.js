@@ -628,6 +628,7 @@ vec3 townG(vec2 x,vec3 alb,float fw,int k,out float tm){tm=0.;vec2 d=x-uTown.xy;
 // roofs and gardens on lots, parks, sheds' yards; the buildings' shadows by a march toward the sun over the heights;
 // street lamps at night. From afar the blocks give way to the city's mean, and the lamps to the old glow.
 uniform vec3 uCiL,uCiX,uCiZ,uCiU;uniform vec4 uCiP,uCiQ;uniform float uCiK,uCiF;
+uniform float uHousing;
 const float CITY_P=125.,CITY_SP=150.,CITY_WA=700.,CITY_WF=1./2200.,CITY_RA=45.,CITY_RL=260.;
 const vec2 CITY_SPOKE[7]=vec2[7](vec2(.2,9.),vec2(1.05,9.),vec2(1.7,.55),vec2(2.75,9.),vec2(3.5,.7),vec2(4.45,9.),vec2(5.35,.5));
 uint ciHu(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13u))*1274126177u;return h^(h>>16u);}
@@ -656,8 +657,17 @@ vec3 cityG(vec2 q,vec3 alb,float fw,vec3 sl,out float kp,out float sh,out float 
  kp=mix(1.,mix(mix((1.-near)*.3*far,1.,kfar),1.-near,cityOrbit()),kin);
  if(near<=0.){cm=far;return mix(alb,cF,cm);}
  ivec2 cell;float sd,road=1e9;vec2 g,lp;bool in0=true;
+ float across,along,halfW,major=0.,junction=10.;
  if(uCiP.y<1.5){float ca=cos(uCiP.z),sa=sin(uCiP.z);vec2 p=vec2(ca*q.x+sa*q.y,-sa*q.x+ca*q.y),f=floor(p/CITY_P),l=p-f*CITY_P;ivec2 ij=ivec2(f);
   vec2 s0=vec2((ij.x+6000)%6==0?18.:7.,(ij.y+6000)%6==0?18.:7.),d2=min(l-s0,CITY_P-7.-l);sd=min(d2.x,d2.y);g=l-s0;lp=p;
+  // A grid avenue has extra width on just one side of its axis.
+  vec2 hi=step(vec2(CITY_P*.5),l),rel=l-hi*CITY_P;
+  vec2 width=mix(vec2(7.),vec2(12.5),1.-step(vec2(.5),mod(f+hi,6.)));
+  rel-=width-7.;
+  vec2 margin=abs(rel)-width;
+  bool nsRoad=margin.x<margin.y;
+  across=nsRoad?rel.x:rel.y;along=nsRoad?p.y:p.x;halfW=nsRoad?width.x:width.y;
+  junction=max(margin.x,margin.y);major=step(9.,halfW);
   int M=int(uCiP.w);cell=ij+M;in0=cell.x>=0&&cell.y>=0&&cell.x<2*M&&cell.y<2*M;}
  else{vec2 p=q+ciW(q);float r=length(p),th=atan(p.y,p.x),rho=r+CITY_RA*sin(r/CITY_RL+uCiQ.w);int k=int(floor(rho/CITY_SP));
   float rm=(float(k)+.5)*CITY_SP;int ns=max(5,int(floor(6.2832*rm/(rm<.15*Ru?70.:130.)+.5)));float fns=float(ns);
@@ -667,8 +677,17 @@ vec3 cityG(vec2 q,vec3 alb,float fw,vec3 sl,out float kp,out float sh,out float 
   float arc=6.2832/fns*r,dr=min(rho-float(k)*CITY_SP,float(k+1)*CITY_SP-rho)-6.;
   sd=k==0?CITY_SP-6.-rho:min(min(u-lo,hi-u)*arc-3.5,dr);cell=ivec2((sec+ns)%ns,k);g=vec2((u-lo)*arc-3.5,rho-float(k)*CITY_SP-6.);lp=vec2(u*arc,rho);
   in0=k<int(uCiP.w);
-  for(int i=0;i<7;i++){vec2 S=CITY_SPOKE[i];if(r>S.y*Ru||r<60.)continue;road=min(road,abs(mod(th-uCiP.z-S.x+9.4248,6.2832)-3.1416)*r-(S.y>1.?18.:13.));}
-  road=min(road,min(abs(r-.13*Ru)-20.,abs(r-.45*Ru)-22.5));
+  // Bent side roads run along arcs and radial sector boundaries.
+  float edge=(u-lo<hi-u?u-lo:u-hi)*arc,ring=rho-(float(k)+.5)*CITY_SP;
+  bool ringRoad=dr<abs(edge)-3.5;
+  across=ringRoad?ring-sign(ring)*.5*CITY_SP:edge;
+  along=ringRoad?th*rm:r;halfW=ringRoad?6.:3.5;
+  for(int i=0;i<7;i++){vec2 S=CITY_SPOKE[i];if(r>S.y*Ru||r<60.)continue;
+   float v=(mod(th-uCiP.z-S.x+9.4248,6.2832)-3.1416)*r,w=S.y>1.?18.:13.;
+   if(abs(v)-w<road){road=abs(v)-w;if(road<0.){across=v;halfW=w;along=r;major=1.;}}}
+  for(int i=0;i<2;i++){
+   float rr=i==0?.13*Ru:.45*Ru,w=i==0?20.:22.5;
+   if(abs(r-rr)-w<road){road=abs(r-rr)-w;if(road<0.){across=r-rr;halfW=w;along=th*rr;major=1.;}}}
   if(k==0)cell=ivec2(-1);}
  vec4 cd=in0&&cell.x>=0?texelFetch(uAtlas,cell,0):vec4(0.);int cls=cell.x<0&&in0?6:int(cd.g*255.+.5);float tt=cd.b*1.275;
  if(cls==0){cm=far*(1.-near);return mix(alb,cF,cm);}
@@ -691,7 +710,29 @@ vec3 cityG(vec2 q,vec3 alb,float fw,vec3 sl,out float kp,out float sh,out float 
  vec3 asph=mix(vec3(.042,.042,.047),vec3(.15,.13,.1),cls==3?sst(.8,1.,tt):0.)*(.85+.3*n2);   // dirt roads at the very edge
  c=mix(c,asph,st);
  // lamps every ~31 m along the streets (pools up close, their mean from afar), brighter on the boulevards and downtown
+ if(uHousing<.5){
  lamp=near*(st*lampPools(lp+(uCiP.y<1.5?15.625:18.75),uCiP.y<1.5?31.25:37.5,fw)*(cls==1?2.2:wide>0.?2.:cls==3?.5+.5*hb2:1.)*1.5+(1.-st)*lit*.2);
+ }else{
+  // In street coordinates across is zero on the centre line. Avenues
+  // have two rows of lamps, narrower residential roads have one.
+  float paint=(1.-sst(.4,2.,fw))*st*sst(-.1,1.,junction);
+  float dash=1.-sst(1.45,1.65+fw,abs(mod(along,9.)-4.5));
+  float centre=fln(abs(across),.11,fw),edge=fln(abs(abs(across)-halfW+1.1),.13,fw);
+  float lane=fln(abs(abs(across)-halfW*.47),.1,fw)*dash;
+  float crossing=sst(.6,1.,junction)*(1.-sst(3.6,4.,junction))*(1.-sst(.32,.46+fw,abs(mod(across,1.4)-.7)));
+  float mark=max(max(centre*mix(dash,1.,major),edge*.63),major*max(lane,crossing));
+  c=mix(c,vec3(.38,.355,.28),paint*mark*(cls==3?.48:.76));
+  // A softened curb and seams in the pavement break up long empty strips.
+  c*=1.-(1.-sst(.15,1.,fw))*fln(abs(sd),.19,fw)*.4;
+  float spacing=major>.5?32.:cls==3?47.:35.;
+  float y=mod(along+spacing*.5,spacing)-spacing*.5;
+  float x=mix(across-.42*halfW,abs(across)-.65*halfW,major);
+  float pools=exp(-(x*x+y*y)/40.);
+  float mean=125.66*(1.+major)/(2.*halfW*spacing);
+  pools=mix(pools,mean,sst(2.,14.,fw));
+  float power=major>.5?1.58:cls==1?1.28:cls==3?.16+.19*hb2:cls==4?.16:.62;
+  lamp=near*(st*pools*power+(1.-st)*lit*(cls==3?.09:.16));
+ }
  cm=mix(far,1.,near);return mix(alb,mix(cF,c,near),cm);}
 vec3 padGround(vec2 x,vec3 alb,float fw,out float paved){
  int k=int(uPadK.x+.5);float r=length(x),n=vn(vec3(x/7.,1.)),n2=vn(vec3(x*.9,3.)),un=sst(.3,1.5,abs(siteShapeG(x)));
@@ -4882,12 +4923,12 @@ function groveShape(){
 }
 const GROVE_VS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aK;
-layout(location=3) in vec4 aTree;layout(location=4) in vec2 aVar;
+layout(location=3) in vec4 aTree;layout(location=4) in vec3 aVar;uniform float uStreet;
 uniform mat4 uM,uVP;uniform vec3 uSun;uniform float uFc;
 out vec3 vN,vP;out float vW,vShade;flat out float vTint;
 void main(){
- vec3 base=vec3(aTree.x,0.,aTree.y),p;float h=aTree.z,w=aTree.w;
- float fade=1.-smoothstep(410.,740.,length((uM*vec4(base,1.)).xyz));
+ vec3 base=vec3(aTree.x,aVar.z,aTree.y),p;float h=aTree.z,w=aTree.w;
+ float fade=1.-smoothstep(410.+uStreet*180.,740.+uStreet*160.,length((uM*vec4(base,1.)).xyz));
  vTint=aVar.y;vShade=aK;vP=aP;
  if(aK<0.){
   vec3 s=transpose(mat3(uM))*uSun;
@@ -4925,19 +4966,80 @@ void main(){
  o=vec4(albedo*(uLight*light+uSky*(.48+.6*top)+vec3(.012,.018,.028)),1.);
 }`;
 let GROVE_FX=true,groveGL=null;
-function drawGrove(t,M,VP,site){
-  const rd=siteRoad(t);
-  if(!groveGL){
+function groveBuffers(street){
     const P=mkProg(GROVE_VS,GROVE_FS),shape=groveShape();
     const vao=gl.createVertexArray(),buf=gl.createBuffer(),instances=gl.createBuffer();
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,shape,gl.STATIC_DRAW);
     const attr=(i,n,stride,offset)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset*4)};
     attr(0,3,7,0);attr(1,3,7,3);attr(2,1,7,6);
-    gl.bindBuffer(gl.ARRAY_BUFFER,instances);attr(3,4,6,0);attr(4,2,6,4);
+    gl.bindBuffer(gl.ARRAY_BUFFER,instances);attr(3,4,street?7:6,0);attr(4,street?3:2,street?7:6,4);
     gl.vertexAttribDivisor(3,1);gl.vertexAttribDivisor(4,1);
-    groveGL={P,vao,instances,n:shape.length/7-6};
+    return {P,vao,instances,n:shape.length/7-6};
+}
+// ==== STREET TREES BEGIN
+// Rows are tied to blocks, independent of the camera. Only sample the
+// terrain near the viewer. The margin covers the rounded camera's
+// diagonal and half a row beyond the 900 m fade distance.
+function streetTrees(rows,cx,cz,gh,radius,lots){
+  // Bin only nearby ground floors. The packed instance buffer already
+  // contains the scaled footprint, rotation and vertical offset.
+  const bins=new Map(),trees=[];
+  for(let i=0;i<lots.length;i+=12){
+    const x=lots[i],z=lots[i+2];
+    if(lots[i+7]>=16||Math.abs(x-cx)>1450||Math.abs(z-cz)>1450)continue;
+    const w=lots[i+4]/2,d=lots[i+6]/2,r=w+d+9;
+    for(let u=Math.floor((x-r)/80);u<=Math.floor((x+r)/80);u++)
+      for(let v=Math.floor((z-r)/80);v<=Math.floor((z+r)/80);v++){
+        const key=u*4096+v;
+        if(!bins.has(key))bins.set(key,[]);
+        bins.get(key).push(i);
+      }
   }
-  const G=groveGL;
+  for(let i=0;i<rows.length;i+=4){
+    const x=rows[i],z=rows[i+1],dx=rows[i+2],dz=rows[i+3];
+    if((x-cx)**2+(z-cz)**2>1150**2)continue;
+    const R=rng(Math.round(x*13)^Math.imul(1777,Math.round(z*17)));
+    const size=6+R()*5,space=13+9*R();
+    for(let step=-2;step<=2;step++){
+      if(R()<.2)continue;
+      const t=step*space+R()*3-1.5,X=x+t*dx,Z=z+t*dz,h=size*(.7+.4*R()),w=h*(.26+.15*R()),rot=R()*6.283,tint=R();
+      const y=gh(X,Z);if(y==null)continue;
+      const k=1+y/radius;
+      const px=X*k,pz=Z*k,cell=bins.get(Math.floor(px/80)*4096+Math.floor(pz/80));
+      let width=w;
+      if(cell)for(const j of cell){
+        const dx=px-lots[j],dz=pz-lots[j+2],c=Math.cos(lots[j+3]),s=Math.sin(lots[j+3]);
+        const gap=Math.max(Math.abs(c*dx+s*dz)-lots[j+4]/2,Math.abs(c*dz-s*dx)-lots[j+6]/2);
+        width=Math.min(width,.62*gap);
+      }
+      if(width>1.)trees.push(px,pz,Math.min(h,5*width),width,rot,tint,y-.32);
+    }
+  }
+  return new Float32Array(trees);
+}
+// ==== STREET TREES END
+let streetGL=null;
+function drawStreetTrees(I,M,VP,E){
+  // Camera coordinates in the same tangent frame as the city plan.
+  const x=-(M[0]*M[12]+M[1]*M[13]+M[2]*M[14]),z=-(M[8]*M[12]+M[9]*M[13]+M[10]*M[14]);
+  const cx=Math.round(x/220)*220,cz=Math.round(z/220)*220;
+  const G=streetGL||(streetGL=groveBuffers(true));
+  if(G.rows!==I.rows||cx!==G.cx||cz!==G.cz){
+    const data=streetTrees(I.rows,cx,cz,I.gh,TELLUS.R,I.lots);
+    gl.bindBuffer(gl.ARRAY_BUFFER,G.instances);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+    G.cx=cx;G.cz=cz;G.rows=I.rows;G.count=data.length/7;
+  }
+  if(!G.count)return;
+  const u=G.P.u;
+  gl.useProgram(G.P.p);gl.bindVertexArray(G.vao);
+  gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+  gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uLight,mul(E.sun,sstep(-.04,.09,dot(E.up,SUN))));gl.uniform3fv(u.uSky,E.sky);
+  gl.uniform1f(u.uStreet,1);
+  gl.drawArraysInstanced(gl.TRIANGLES,6,G.n,G.count);
+  gl.useProgram(PCITY.p);
+}
+function drawGrove(t,M,VP,site){
+  const rd=siteRoad(t),G=groveGL||(groveGL=groveBuffers(false));
   if(G.rd!==rd){
     const trees=grovePlan(rd,siteWet(t),509+SITES.indexOf(t));
     gl.bindBuffer(gl.ARRAY_BUFFER,G.instances);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(trees.flat()),gl.STATIC_DRAW);
@@ -5186,7 +5288,7 @@ const cityNs=(k,Ru)=>{const rm=(k+.5)*CITY_SP;return Math.max(5,Math.floor(6.283
 const cityCut=(k,q,ns)=>(q+(cityH2(k*13+5,((q%ns)+ns)%ns)-.5)*.7)/ns*6.2832,cityOff=k=>6.2832*cityH2(k,911);   // where sector q of ring k starts, before the ring's own turn (=GLSL)
 const CITY_SPOKE=[[.2,9],[1.05,9],[1.7,.55],[2.75,9],[3.5,.7],[4.45,9],[5.35,.5]],CITY_BLVD=[[.13,40],[.45,45]];   // boulevards: (angle past a0, how far out in Ru), and the two ring roads (radius in Ru, width) (=GLSL)
 function cityPlan(c,o){
-  const R=rng(c.seed),B=[],U=[],lay=o.lay,e=Math.min(2,Math.max(0,o.era||0)),gh=o.gh||(()=>0),L3=a=>e<1?a[0]+(a[1]-a[0])*e:a[1]+(a[2]-a[1])*(e-1);
+  const R=rng(c.seed),B=[],U=[],rows=[],lay=o.lay,e=Math.min(2,Math.max(0,o.era||0)),gh=o.gh||(()=>0),L3=a=>e<1?a[0]+(a[1]-a[0])*e:a[1]+(a[2]-a[1])*(e-1);
   const popK=Math.min(1,Math.max(0,Math.log(c.pop/2e4)/Math.log(60))),cap=L3([170,280,440])*(.12+.88*popK),towerK=L3([.4,1,1.6])*(.2+.8*popK),Ru=c.rad*L3([.72,.88,1]);
   const lo=Math.min(60,cap*.5),midK=.4+.6*popK,ox=(c.seed%100)*3.7,E=Math.ceil(3.7*Ru/100)*100;
   const fb=(x,y)=>.5*cityN(x+ox,y)+.3*cityN(x*2.1+5.3+ox,y*2.1)+.2*cityN(x*4.3+ox,y*4.3+9.1);
@@ -5194,7 +5296,13 @@ function cityPlan(c,o){
   const STONE=CL(['#b9b4a8','#a8a296','#c4bfb3','#b5afa3','#a39d92']),GLA=CL(['#5d7286','#6f7d74','#8a8f96','#4f5f70','#5a4a3c','#3a4046']),GLB=CL(['#5d7286','#4c6378','#7d93a6','#6f8a96','#9aa4ac','#4f6b62','#2e353c','#6b5a48','#b9c2c8','#8a7a66','#3c4a44','#c8c4bc']);
   const BRICK=CL(['#8f5e4a','#a0705a','#c2b8a4','#b4ab9c','#9d9a92','#b98f72']),SHED=CL(['#a9adb0','#b7b2a6','#9fa6a8']),OLD=CL(['#b8a88c','#c4b394','#a99a80','#b59f86','#9e8f78']),COURT=CL(['#d3c7ae','#cbbd9f','#c6b89c','#bfae94']);
   const LOW=cl('#c9c4b8'),POD=cl('#9c988f'),STACK=cl('#8a7c70'),SLAB=cl('#cfcac0'),CATH=cl('#a39a88'),MID=cl('#b0aba1');
-  const add=(x,z,w,d,h,a,col,g=0,up=0)=>{const y=gh(x,z);if(y==null)return;B.push({x,z,y:y+up,w,d,h,a,c:col,g,top:up+h})};
+  // Reuse the residential palette membership so the extra detail
+  // consumes no random numbers and the underlying plan is unchanged.
+  const add=(x,z,w,d,h,a,col,g=0,up=0)=>{
+    const y=gh(x,z);if(y==null)return;
+    const home=col===LOW||BRICK.includes(col)||OLD.includes(col)||COURT.includes(col);
+    B.push({x,z,y:y+up,w,d,h,a,c:col,g,home,top:up+h});
+  };
   // a tower: glass from the 1980s; a tall one steps back twice and may carry a mast
   const glassP=Math.min(.62,Math.max(0,(e-.3)/1.4));
   const tower=(x,z,w,d,h,a)=>{const gs=R()<glassP,col=gs?pick(e<1.5?GLA:GLB):pick(STONE),g=gs?.6+.4*R():.15*R();
@@ -5222,7 +5330,14 @@ function cityPlan(c,o){
     cells={w:2*M,h:2*M,d:new Uint8Array(8*M*M)};par=[ga,M,0];
     for(let i=-M;i<M;i++)for(let j=-M;j<M;j++){
       const sx0=i%6===0?18:7,sz0=j%6===0?18:7,bx0=i*P+sx0,bz0=j*P+sz0,bw=P-sx0-7,bd=P-sz0-7,[wx,wz]=toW(bx0+bw/2,bz0+bd/2);   // (=GLSL) the block inside its streets
-      const[k,t]=lu(wx,wz,.13);if(k==='out')continue;cell(i+M,j+M,k,t,.75*P,wx,wz);if(k==='park')continue;
+      const[k,t]=lu(wx,wz,.13);if(k==='out')continue;cell(i+M,j+M,k,t,.75*P,wx,wz);
+      // Set trees back from kerbs on residential blocks. The centre of
+      // each row sits on the block's side, parallel to its street.
+      if(k==='inner'||k==='park'||k==='sub'&&t<.8){
+        rows.push(...toW(bx0+bw/2,bz0+1.35),cs,sn,...toW(bx0+1.35,bz0+bd/2),-sn,cs);
+        if(k==='park')rows.push(wx,wz,cs,sn);
+      }
+      if(k==='park')continue;
       if(k==='sub'){if(R()<.04+.55*Math.max(0,(.72-t)/.32)){const w=30+R()*40,d=18+R()*30;add(...toW(bx0+bw/2+(R()-.5)*(bw-w),bz0+bd/2+(R()-.5)*(bd-d)),w,d,6+R()*(t<.55?12:7),ga,R()<.5?LOW:pick(BRICK))}}   // low blocks thin out from the inner city: the sprawl beyond is houses, on the ground
       else if(k==='cbd'){const L=bw/2;for(let a=0;a<2;a++)for(let b=0;b<2;b++){const[x,z]=toW(bx0+a*L+L/2,bz0+b*(bd/2)+bd/4),r=Math.hypot(x,z);
           const pt=Math.min(.95,towerK*(.12+.75*Math.exp(-((r/(.13*Ru))**2))));
@@ -5246,14 +5361,16 @@ function cityPlan(c,o){
       for(let q=0;q<ns;q++){const s0=cityCut(k,q,ns)+off+3.5/rm,s1=cityCut(k,q+1,ns)+off-3.5/rm,am=(s0+s1)/2,X0=rm*Math.cos(am),Z0=rm*Math.sin(am),[x,z]=un(X0,Z0);
         let[kk,t]=lu(x,z,.12);if(kk==='out')continue;
         const inBiz=Math.hypot(X0-bx,Z0-bz)<bizRad;if(inBiz)kk='cbd';else if(kk==='cbd')kk='old';
-        const arc=(s1-s0)*rm;cell(q,k,kk,t,.6*Math.max(arc,r1-r0),x,z);if(kk==='park')continue;
+        const arc=(s1-s0)*rm;cell(q,k,kk,t,.6*Math.max(arc,r1-r0),x,z);if(kk==='park'){if(!onRoad(X0,Z0,50))rows.push(x,z,-Math.sin(am),Math.cos(am));continue}
         // a building at (radius rr, angle aa) of the plan, w along the ring and d across it, turned with the bend
         const put=(rr,aa,w,d,h,col,j=0,g=0,tw=false)=>{const X=rr*Math.cos(aa),Z=rr*Math.sin(aa);if(onRoad(X,Z,Math.max(w,d)/2))return;const[px,pz]=un(X,Z),[qx,qz]=un(X-8*Math.sin(aa),Z+8*Math.cos(aa)),an=Math.atan2(qz-pz,qx-px)+j;
           if(tw)tower(px,pz,w,d,h,an);else add(px,pz,w,d,h,an,col,g)};
         if(kk==='old'){if(rm<70)continue;const m=Math.max(2,Math.round(arc/26));for(let i=0;i<m;i++)for(let b=0;b<2;b++){if(R()<.12)continue;
             put(r0+(b+.5)*(r1-r0)/2+(R()-.5)*10,s0+(i+.5)*(s1-s0)/m,arc/m*(.6+.35*R()),(r1-r0)/2*(.55+.35*R()),(8+R()*14)*(.7+.3*popK),pick(OLD),(R()-.5)*.5)}}
         else if(kk==='inner'){const m=Math.max(1,Math.round(arc/(70+60*R())));for(let i=0;i<m;i++){const aa=s0+(i+.5)*(s1-s0)/m,w=arc/m*.92,col=pick(COURT),h=(15+R()*11)*(.6+.4*popK);
-            if(R()<.025)put(rm,aa,9,9,(32+R()*30)*(.6+.4*popK),CATH);else if(R()<.1)put(rm,aa,w*.9,(r1-r0)*.8,h,col);else{put(r1-14,aa,w,24,h,col);put(r0+14,aa,w,24,h+(R()-.5)*6,col)}}}   // perimeter blocks round a courtyard, now and then one solid block or a church tower
+            if(R()<.025)put(rm,aa,9,9,(32+R()*30)*(.6+.4*popK),CATH);else if(R()<.1)put(rm,aa,w*.9,(r1-r0)*.8,h,col);else{
+              if(w>80&&!onRoad(rm*Math.cos(aa),rm*Math.sin(aa),48))rows.push(...un(rm*Math.cos(aa),rm*Math.sin(aa)),-.7*Math.sin(aa),.7*Math.cos(aa));
+              put(r1-14,aa,w,24,h,col);put(r0+14,aa,w,24,h+(R()-.5)*6,col)}}}   // perimeter blocks round a courtyard, now and then one solid block or a church tower
         else if(kk==='cbd'){for(let i=0;i<2;i++){const aa=s0+(i+.5)*(s1-s0)/2,d2=Math.hypot(rm*Math.cos(aa)-bx,rm*Math.sin(aa)-bz);
             if(R()<towerK*.75)put(rm,aa,26+R()*18,26+R()*16,Math.max(.75*lo,lo+(cap-lo)*Math.pow(R(),1.6)*(.4+.6*Math.exp(-((d2/(bizRad*.6))**2)))),null,0,0,true);
             else put(rm,aa,arc/2*.8,(r1-r0)*.7,(14+R()*20)*midK,MID,0,.1)}}
@@ -5265,7 +5382,7 @@ function cityPlan(c,o){
         add(px,pz,110,14,(e>.5?30+R()*20:24+R()*12)*(.6+.4*popK),Math.atan2(qz-pz,qx-px)+o2,SLAB)}}
     {const[cx,cz]=un(0,0),k=.6+.4*popK;add(cx,cz,62*k,22*k,28*k,a0,CATH);add(cx+22*k*Math.cos(a0),cz+22*k*Math.sin(a0),10*k,10*k,95*k,a0,CATH)}}
   B.sort((p,q)=>q.top-p.top);if(B.length>CITY_MAX)B.length=CITY_MAX;
-  return{B,U,cells,par,ox,E,Ru,cap,lay}}
+  return{B,U,rows,cells,par,ox,E,Ru,cap,lay}}
 // ==== CITY PLAN END
 // which layout a city takes: its country's (the school's region: Cape, Coastal and Mountain build grids, Steppe,
 // Arsenal and Isle old cores), one city in six the other way, so a country isn't one kind of city
@@ -5274,6 +5391,7 @@ function cityLay(c){const s=c.power&&typeof schoolOf==='function'?schoolOf(c.pow
 // rebuilt every three years at most; CITY_ERA pins it (reference views)
 let CITY_ERA=null,CITY_FX=true;   // CITY_FX false: the old scatter of boxes (A/B)
 let CITY_DETAIL=true;   // reference views can switch off the foundations and facade detail
+let HOUSING_FX=true;   // pitched roofs, residential finishes, trees and street lighting
 // ==== ORBITAL CITY LIGHTS BEGIN
 // The world texture's B channel indexes a 128 px local map in A. Each
 // tile covers four city radii. R and G keep their planet-wide mip chains.
@@ -5323,17 +5441,29 @@ function cityLightTiles(d,W,H,cities,planetR){
 let CITY_CENTRES;
 const CITY_TEX=makeCityTexture();
 function cityEra(){if(CITY_ERA!=null)return CITY_ERA;const y=typeof PROG!=='undefined'&&PROG&&PROG.day?PROG.day/YEAR_D:0;return Math.min(2,Math.floor(y/12.5*4)/4)}
-// the buildings on the GPU: one box (five faces, 30 vertices) drawn once per building (instanced, one draw a city), with
+// Four walls and a roof with two ridge vertices (42 vertices per instance), drawn in one call per city, with
 // its place, size, turn, colour and glass in three vec4s. A box sinks a little into the ground under it (more for a wide
 // one: the ground is not flat) and drops with the planet's curve, as the old boxes did.
 const CITY_VS=`#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aA;layout(location=3) in vec4 aB;layout(location=4) in vec4 aC;
-uniform mat4 uVP,uM;uniform float uFc,uCityDetail;out vec3 vP,vL,vNl,vN,vQ;out vec4 vC;flat out vec4 vB;out float vY;
+uniform mat4 uVP,uM;uniform float uFc,uCityDetail,uHousing;out vec3 vP,vL,vNl,vN,vQ;out vec4 vC;flat out vec4 vB;out float vY;
 void main(){vec3 l=aP*aB.xyz;
  // Only base boxes have a negative floor offset. Extend their lower edge
  // into a steep bank without moving roofs, upper setbacks or windows.
  if(aP.y==0.&&aB.w<16.)l.y-=uCityDetail*length(aB.xz);
- float c=cos(aA.w),s=sin(aA.w);vec3 p=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z)+aA.xyz,n=vec3(c*aN.x-s*aN.z,aN.y,s*aN.x+c*aN.z);
+ // A house has a negative glass flag. Fold the top along its longer
+ // axis. The ridge shortens at either end, leaving two triangular hips.
+ vec3 normal=aN;
+ if(aN.y>.5){
+  float sd=fract(aB.w),span=min(aB.x,aB.z),run=min(.45*span,8.);
+  float rise=aC.a<0.&&sd>.23?min(5.2,span*(.105+.11*sd))*uHousing:0.;
+  mat2 rot=aB.x>aB.z?mat2(1.):mat2(0.,1.,-1.,0.);
+  vec2 size=vec2(max(aB.x,aB.z),span);
+  if(aP.y>1.)size.x-=2.*run;
+  l=vec3(0.,aB.y+(aP.y-1.)*rise,0.);l.xz=rot*(aP.xz*size);
+  normal.xz=rot*(aN.xz*rise/vec2(run,.5*span));
+ }
+ float c=cos(aA.w),s=sin(aA.w);vec3 p=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z)+aA.xyz,n=vec3(c*normal.x-s*normal.z,normal.y,s*normal.x+c*normal.z);
  vec4 w=uM*vec4(p,1.);vP=w.xyz;vL=l;vNl=aN;vN=mat3(uM)*n;vC=aC;vB=aB;vY=l.y;vQ=vec3(p.x,l.y+floor(aB.w)-16.,p.z);gl_Position=uVP*w;gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*uFc-1.)*gl_Position.w;}`;
 // Walls: floors of 3.4 m and bays of 3.2 m, a window in each (wider on a glass tower); under a pixel they become their
 // mean. Glass reflects the sky or the ground and glints when the sun's reflection meets the eye. Roofs: a parapet's
@@ -5342,13 +5472,13 @@ void main(){vec3 l=aP*aB.xyz;
 // light the same along the path): without it a city 40 km off stood out of its own haze.
 const CITY_FS=`#version 300 es
 precision highp float;in vec3 vP,vL,vNl,vN,vQ;in vec4 vC;flat in vec4 vB;in float vY;out vec4 o;
-uniform mat4 uM;uniform vec3 uSun,uSky,uGnd,uCam,uSh;uniform float uCityDetail,uLit,uNight,uPR,uAR;uniform sampler2D uCiT,uTrL;
+uniform mat4 uM;uniform vec3 uSun,uSky,uGnd,uCam,uSh;uniform float uCityDetail,uHousing,uLit,uNight,uPR,uAR;uniform sampler2D uCiT,uTrL;
 const vec3 BR=vec3(5.8e-6,13.5e-6,33.1e-6);const float BM=5e-6,HR=${TELLUS.H.toFixed(1)},HM=${(TELLUS.H*1200/5600).toFixed(1)},SUNI=22.;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 trL(float r,float mu){if(r>=uAR)return vec3(1.);float H=sqrt((uAR-uPR)*(uAR+uPR)),rho=sqrt(max((r-uPR)*(r+uPR),0.)),c=(uAR-r)*(uAR+r),s=sqrt(max(c+r*r*mu*mu,0.));   // as SKY_FS's
  float d=mu>=0.?c/max(r*mu+s,1e-3):s-r*mu,dn=uAR-r,dx=rho+H,xm=clamp((d-dn)/max(dx-dn,1e-3),0.,1.),xr=rho/H;
  return texture(uTrL,vec2(.5/256.+xm*(255./256.),.5/64.+xr*(63./64.))).rgb*smoothstep(-rho/r-.005,-rho/r,mu);}
-void main(){vec3 n=normalize(vN),V=normalize(-vP),up=normalize(uM[1].xyz),P=vP+uCam,sT=trL(max(length(P),uPR+1.),dot(P,uSun)/length(P)),sun=5.*sT*uLit,col;float ndl=max(dot(n,uSun),0.),sd=fract(vB.w),g=vC.a;
+void main(){vec3 n=normalize(vN),V=normalize(-vP),up=normalize(uM[1].xyz),P=vP+uCam,sT=trL(max(length(P),uPR+1.),dot(P,uSun)/length(P)),sun=5.*sT*uLit,col;float ndl=max(dot(n,uSun),0.),sd=fract(vB.w),g=max(0.,vC.a);
  // the other buildings' shadows: six samples toward the sun over the city's heights (uCiT, r; uSh = the square's side,
  // on, a texel), from 1.6 texels out so a wall is not shaded by its own footprint
  vec3 sv=transpose(mat3(uM))*uSun;if(uSh.y>.5&&sv.y>.03&&ndl>0.){float ct=sv.y/max(length(sv.xz),1e-3),reach=min(1200.,max(480.-vQ.y,30.)/ct);vec2 dir=normalize(sv.xz);float s=1.;
@@ -5357,6 +5487,18 @@ void main(){vec3 n=normalize(vN),V=normalize(-vP),up=normalize(uM[1].xyz),P=vP+u
  if(vNl.y>.5){vec2 q=vL.xz,hs=.5*vB.xz;float fw=max(fwidth(q.x),fwidth(q.y)),e=min(hs.x-abs(q.x),hs.y-abs(q.y)),rim=1.-smoothstep(.5,.9+fw,e);
   vec2 cq=floor(q/5.+sd*9.);float pl=step(.82,h21(cq+sd))*step(2.,e)*(1.-smoothstep(.6,2.5,fw));
   vec3 rc=mix(mix(vec3(.05,.05,.055),vec3(.32,.32,.31),step(.72,h21(vec2(sd,7.)))*g),vC.rgb,.3)*(1.-.35*rim)*(1.-.4*pl);
+  if(vC.a<0.&&uHousing>.5){
+   // Tile, slate and weathered metal. Dim the eaves and pick out
+   // courses or standing seams only when individual rows resolve.
+   float pick=fract(sd*27.13),pitch=step(.23,sd);
+   vec3 tile=pick<.33?vec3(.245,.071,.036):pick<.54?vec3(.145,.062,.036):
+             pick<.78?vec3(.047,.063,.077):pick<.91?vec3(.09,.124,.115):vec3(.19,.164,.133);
+   vec2 along=vB.x>vB.z?q:q.yx;
+   float panel=pick<.54?along.y*2.8:along.x*1.3;
+   float grain=(1.-smoothstep(.08,.47,fwidth(panel)))*(fract(panel)-.5);
+   vec3 slope=tile*(.82+.34*fract(sd*43.)+.26*grain)*(1.-.46*rim);
+   rc=mix(rc*(.68+.62*pick),slope,pitch);
+  }
   col=rc*(sun*ndl+.6*uSky);}
  else{float uu=abs(vNl.x)>.5?vL.z:vL.x,fl=vY/3.4+sd,u=uu/3.2+sd*7.,fw=max(fwidth(fl),fwidth(u));
   float wy=mix(.4,.16,g),wx=mix(.34,.07,g),m=step(wy,fract(fl))*step(wx,fract(u))*step(1.2,vY/3.4),cov=(1.-wy)*(1.-wx),far=smoothstep(.15,.6,fw),mf=mix(m,cov,far);
@@ -5380,6 +5522,22 @@ void main(){vec3 n=normalize(vN),V=normalize(-vP),up=normalize(uM[1].xyz),P=vP+u
   }
   wall=mix(wall,wall*.56,foundation);
   col=mix(wall,glass,mf*(1.-foundation));
+  if(vC.a<0.&&uHousing>.5){
+    // Paired sashes, a recessed entry with a lintel and a masonry base.
+    // Use height above the lot, independent of the buried foundation.
+    float height=vQ.y,mid=abs(uu),edge=abs(fract(u)-(.5+.5*wx));
+    float fine=1.-smoothstep(.07,.38,fw);
+    float jamb=1.-smoothstep(.29,.33+fw,edge);
+    float ledge=1.-smoothstep(.018,.05+fw,abs(fract(fl)-wy));
+    col=mix(col,wall*1.23,fine*ledge*jamb*.65);
+    float plinth=1.-smoothstep(.5,.6+fw,height);
+    col=mix(col,wall*.68,plinth*fine);
+    float door=max(mid-1.05,height-2.75),frame=1.-smoothstep(.25,.32+fw,door);
+    vec3 wood=mix(wall*.83,wall*vec3(.21,.19,.16),1.-smoothstep(.0,.08+fw,door));
+    wood+=vec3(.28,.15,.056)*uNight*step(2.1,height)*step(door,0.);
+    col=mix(col,wood,frame*fine);
+    m*=1.-frame*fine;
+  }
   float lp=.05+.3*h21(vec2(sd,3.)),lit=step(h21(floor(vec2(fl,u))+sd*91.),lp),band=cov*lp*(.3+1.4*h21(floor(vec2(fl,u)/vec2(3.,5.))+sd*37.));   // from mid range: floors lit in bands
   vec3 bulb=mix(vec3(1.,.66,.36),mix(vec3(1.,.49,.2),vec3(.66,.82,1.),smoothstep(.26,.89,sd)),uCityDetail);
   col+=(bulb*mix(mix(m*lit,band,far),cov*lp,smoothstep(1.,4.,fw))*mix(1.6,1.05,uCityDetail)*(1.-foundation)+vec3(1.,.6,.25)*vC.rgb*.25*exp(-abs(vY)/7.))*uNight;}
@@ -5390,7 +5548,11 @@ void main(){vec3 n=normalize(vN),V=normalize(-vP),up=normalize(uM[1].xyz),P=vP+u
  o=vec4(max(col*tr+ins,vec3(0.)),1.);}`;
 let PCITY=null,CITY_BOX=null;const CITY_I=new Map();
 function cityProg(){if(PCITY)return PCITY;PCITY=mkProg(CITY_VS,CITY_FS);const a=[],F=(n,q)=>{for(const i of[0,1,2,0,2,3])a.push(...q[i],...n)};
-  F([0,1,0],[[-.5,1,-.5],[-.5,1,.5],[.5,1,.5],[.5,1,-.5]]);
+  // Roof ridge along x. The vertex shader turns it for deeper lots.
+  const A=[-.5,1,-.5],B=[-.5,1,.5],C=[.5,1,.5],D=[.5,1,-.5],L=[-.5,2,0],R=[.5,2,0];
+  F([0,1,-1],[A,L,R,D]);F([0,1,1],[L,B,C,R]);
+  for(const v of [A,B,L])a.push(...v,-1,1,0);
+  for(const v of [D,R,C])a.push(...v,1,1,0);
   for(const[nx,nz]of[[1,0],[-1,0],[0,1],[0,-1]]){const tx=-nz*.5,tz=nx*.5,cx=nx*.5,cz=nz*.5;F([nx,0,nz],[[cx-tx,0,cz-tz],[cx+tx,0,cz+tz],[cx+tx,1,cz+tz],[cx-tx,1,cz-tz]])}
   CITY_BOX=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,CITY_BOX);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return PCITY}
 // the city's texture for the ground shader (cityG) and the buildings' shadows, N×N over the plan's square E: r = the
@@ -5416,14 +5578,15 @@ function cityInst(c){const era=cityEra(),lay=cityLay(c),key=lay+era,old=CITY_I.g
   const gh=(x,z)=>{const h=terrainH(norm(add(R0,add(mul(ex,x),mul(ez,z)))));return h<1?null:h-(x*x+z*z)/(2*TELLUS.R)};
   const P=cityPlan(c,{lay,era,gh}),B=P.B,n=B.length,d=new Float32Array(n*12),tops=new Float32Array(n),Rs=rng(c.seed+3);
   // (a box stands where its ground is seen: the ground's point is further out by its height over the planet's radius)
-  B.forEach((b,i)=>{const sink=Math.min(8,1.5+.06*Math.max(b.w,b.d))*(b.top>b.h+.01?0:1),k=1+b.y/TELLUS.R;d.set([b.x*k,b.y-sink,b.z*k,b.a,b.w,b.h+sink,b.d,Math.floor(b.top-b.h-sink+16)+Rs()*.98+.01,b.c[0],b.c[1],b.c[2],b.g],i*12);tops[i]=b.top});
+  B.forEach((b,i)=>{const sink=Math.min(8,1.5+.06*Math.max(b.w,b.d))*(b.top>b.h+.01?0:1),k=1+b.y/TELLUS.R;d.set([b.x*k,b.y-sink,b.z*k,b.a,b.w,b.h+sink,b.d,Math.floor(b.top-b.h-sink+16)+Rs()*.98+.01,b.c[0],b.c[1],b.c[2],b.home?-1:b.g],i*12);tops[i]=b.top});
   const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,CITY_BOX);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
   for(let k=0;k<3;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,48,16*k);gl.vertexAttribDivisor(2+k,1)}
   gl.bindVertexArray(null);
   const N=cityTexSize(P.E),tex=cityTex(P,N);
-  const m={c,key,vao,n,tops,lay,era,tex,N,E:P.E,Ru:P.Ru,par:P.par,ox:P.ox,ex,ez,count(hmin){if(hmin<=0)return n;let a=0,b=n;while(a<b){const q=a+b>>1;if(tops[q]>=hmin)a=q+1;else b=q}return a},free(){gl.deleteBuffer(buf);gl.deleteVertexArray(vao);gl.deleteTexture(tex)}};
+  const climate=biomeAt(c.u),green=climate.T>1&&climate.wet>.22;
+  const m={c,gh,lots:green?d:null,rows:green?new Float32Array(P.rows):null,key,vao,n,tops,lay,era,tex,N,E:P.E,Ru:P.Ru,par:P.par,ox:P.ox,ex,ez,count(hmin){if(hmin<=0)return n;let a=0,b=n;while(a<b){const q=a+b>>1;if(tops[q]>=hmin)a=q+1;else b=q}return a},free(){gl.deleteBuffer(buf);gl.deleteVertexArray(vao);gl.deleteTexture(tex)}};
   CITY_I.set(c,m);return m}
 // A city is built (its plan, 15–75 ms, and a texture of 4 or 16 MB) when the camera first comes within CITY_FAR of it
 // below CITY_ALT; an orbit passes dozens, so only the CITY_KEEP last drawn are kept (cityTrim, once a frame).

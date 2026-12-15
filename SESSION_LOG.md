@@ -38,6 +38,21 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Residential streets
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.417 in `explorations/launchpad/`. Updated `app/gl.js` and
+  `app/render.js` for hipped roofs, entrances, street markings and
+  lights, and trees on High. Updated `sim/core.js`, `views.js` 391–398,
+  `tests/look.mjs` aerofx-73 and aerofx-89, `TESTING.md` 452,
+  `ROADMAP.md`, `NOTES.md` and `notes/look.md`.
+- Smoke, targeted tests, lint, numbering, links, headers and index
+  passed. Ten stale dependencies remain in the work queue. Local
+  gallery at `C:/Users/caioa/dev/launchpad/output/graphics-neighborhoods/compare.html`.
+- Next check lot placement on steep slopes and the outskirts of towns.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Tellus city review
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

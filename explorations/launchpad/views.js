@@ -596,25 +596,38 @@ window.refView = async (n) => {
     [303,145,720,.77], [303,145,720,-.5], [308,145,720,.77], [308,145,720,-.5],
     [309,145,720,.77], [309,145,720,-.5], [303,40000,9000,-.5], [303,77000,9000,-.5],
     [303,82000,9000,-.5], [303,110000,12000,-.5], [308,110000,12000,-.5], [309,110000,12000,-.5],
-    [311,260,1450,.77], [311,280,1300,.77,3.14], [311,120,760,.77,1.57]
+    [311,260,1450,.77], [311,280,1300,.77,3.14], [311,120,760,.77,1.57],
+    // 391–398. Look along a residential avenue, then across the roofs.
+    // Optional columns 6 and 7 locate the target in grid coordinates.
+    [309,9,420,.77,0,-375,5.5], [309,9,420,-.5,0,-375,5.5],
+    [309,72,495,.58,.31,-310,110], [309,210,835,.22,-.5,-320,-100],
+    [303,12,475,.65,0,-1680,5.5], [303,110,670,.6,.6,-1860,340],
+    [308,2000,7000,-.5], [309,1500,5000,-.5]
   ][n - 376];
   if (cityShot || (n >= 300 && n <= 312)) {
-    const port = n >= 388;
+    const port = n >= 388 && n <= 390;
     if (cityShot) n = cityShot[0];
     stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
     window.simulate = () => {}; S.throttle = 0; S.w = [0, 0, 0];
     const mild = c => { const B = biomeAt(c.u); return B.h > 30 && B.h < 800 && B.T > 9 && B.T < 22 && B.wet > .38 && B.wet < .65 };   // green country, as 175: the largest city of all stands in a desert
     const all = CITIES.filter(c => !c.town).sort((a, b) => b.pop - a.pop), big = [...all.filter(mild), ...all.filter(c => !mild(c))], lay0 = cityLay(big[0]);
-    const c = port ? CITIES.find(x => x.name === 'Paly Port') || big[0] : n === 308 ? big.find(x => cityLay(x) !== lay0) || big[1] : n === 309 || n === 312 ? CITIES.find(x => x.town === SITES[0].id) || big[0] : big[0], tgtPF = c.u;
+    const c = port ? CITIES.find(x => x.name === 'Paly Port') || big[0] : n === 308 ? big.find(x => cityLay(x) !== lay0) || big[1] : n === 309 || n === 312 ? CITIES.find(x => x.town === SITES[0].id) || big[0] : big[0];
     const V = { 300: [2e3, 7e3], 301: [12e3, 17e3], 302: [40e3, 22e3], 309: [1.5e3, 5e3], 310: [30e3, 110e3] }[n > 302 && n < 306 ? n - 3 : n] || [2e3, 7e3];
     const alt = cityShot ? cityShot[1] : n === 312 ? 600 : n === 307 ? 12e3 : V[0], off = cityShot ? cityShot[2] : n === 312 ? Math.acos(clamp(dot(c.u, SITES[0].u), -1, 1)) * TELLUS.R : n === 307 ? 17e3 : V[1];
     CITY_ERA = n === 312 ? null : n < 303 ? 0 : n === 309 ? 1 : 2;
+    const gridShot = cityShot?.length === 7, grid = gridShot ? cityInst(c) : null;
+    const turn = grid?.lay === 'grid' ? grid.par[0] : 0;
+    let tgtPF = c.u;
+    if (gridShot) {
+      const x = cityShot[5], z = cityShot[6], cs = Math.cos(turn), sn = Math.sin(turn);
+      tgtPF = norm(add(mul(c.u, TELLUS.R), add(mul(grid.ex, cs*x-sn*z), mul(grid.ez, sn*x+cs*z))));
+    }
     const sunCos = cityShot ? cityShot[3] : n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
     let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
     const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = norm(cross(tw, [0, 1, 0]));
-    const bearing = cityShot?.[4] || 0, axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
+    const bearing = turn + (cityShot?.[4] || 0), axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
     const u = n === 312 ? rotY(SITES[0].u, th2) : norm(add(tw, mul(axis, off / TELLUS.R)));
-    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (alt < 5e3 ? 60 : 0)), P), L = norm(aim);
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
     const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
     cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
     CLOUD_DT = 0; wxAt = tNow(); const mid = norm(add(tgtPF, rotY(u, -th2)));

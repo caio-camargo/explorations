@@ -1879,7 +1879,7 @@
     twins: !!gl0 && +gl0[1] === K.CITY_P && +gl0[2] === K.CITY_SP && +gl0[3] === K.CITY_WA && Math.abs(1 / +gl0[4] - K.CITY_WF) < 1e-12 && +gl0[5] === K.CITY_RA && +gl0[6] === K.CITY_RL
       && H.includes('uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13u))*1274126177u;return h^(h>>16u);') && H.includes('Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.imul(h^h>>>13,1274126177)')
       && H.includes('const vec2 CITY_SPOKE[7]=vec2[7](' + K.CITY_SPOKE.map(([a, r]) => `vec2(${String(a).replace(/^0/, '')},${String(r).replace(/^0/, '')}${Number.isInteger(r) ? '.' : ''})`).join(',') + ');'),
-    draw: H.includes('gl.drawArraysInstanced(gl.TRIANGLES,0,30,k)') && H.includes('I.count(cityLod(Math.max(0,dc-c.rad)))') && H.includes('gl.vertexAttribDivisor(2+k,1)'),
+    draw: H.includes('gl.drawArraysInstanced(gl.TRIANGLES,0,42,k)') && H.includes('I.count(cityLod(Math.max(0,dc-c.rad)))') && H.includes('gl.vertexAttribDivisor(2+k,1)'),
     air: H.includes('vec3 ins=SUNI*sT*uLit*(BR*pR*odR+BM*pM*odM)*(1.-tr)/max(tau,vec3(1e-7));') && H.includes('o=vec4(max(col*tr+ins,vec3(0.)),1.);'),
     night: H.includes('*uNight;}') && H.includes('gl.uniform1f(u.uNight,night)') && H.includes('ct.g*mix(1.,.08+1.6*street,fade)*ciM+ciL+'),
     ground: H.includes('alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,') && H.includes('col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));'),
@@ -2345,5 +2345,63 @@
     check('Ground-floor walls reach the downhill corners at Paly Port ('+lay+')',
       gaps>500 && remaining===0 && H.includes('if(aP.y==0.&&aB.w<16.)l.y-=uCityDetail*length(aB.xz);'),
       gaps+' exposed bases before, '+remaining+' after');
+  }
+}
+
+// aerofx-89. Residential roof geometry and street trees. Exercise the
+// actual roof mesh and row generator with both city layouts.
+{
+  const H=html.replace(/\r\n/g,'\n'),block=name=>H.slice(H.indexOf('// ==== '+name+' BEGIN'),H.indexOf('// ==== '+name+' END'));
+  const {cityPlan,streetTrees}=new Function('rng',block('CITY PLAN')+block('STREET TREES')+'\nreturn {cityPlan,streetTrees}')(api.rng);
+  let mesh;
+  const src=H.slice(H.indexOf('function cityProg(){'),H.indexOf('// the city\'s texture for the ground shader'));
+  new Function('gl','mkProg','CITY_VS','CITY_FS','let PCITY,CITY_BOX;'+src+';cityProg()')(
+    {createBuffer(){},bindBuffer(){},bufferData(_,data){mesh=data}},()=>({}),null,null);
+  // Check projected area and shared ridge vertices on a 40 by 24 m lot.
+  let area=0;
+  const ridge=new Set();
+  for(let i=0;i<18;i+=3){
+    const tri=[];
+    for(let k=i;k<i+3;k++){
+      const [x,y,z]=mesh.slice(k*6,k*6+3),X=x*(y===2?24:40),Z=z*24;
+      tri.push([X,Z]);
+      if(y===2)ridge.add(X+','+Z);
+    }
+    const [[x,z],[a,b],[u,v]]=tri;
+    area+=Math.abs((a-x)*(v-z)-(u-x)*(b-z))*.5;
+  }
+  check('Hipped roofs cover the footprint and meet on the same ridge',
+    mesh.length===42*6 && area===960 && ridge.size===2 && ridge.has('-12,0') && ridge.has('12,0')
+    && H.includes('if(aP.y>1.)size.x-=2.*run;') && H.includes('gl.drawArraysInstanced(gl.TRIANGLES,0,42,k)'));
+  for(const [name,era,lay,cx,cz] of [['Kaos Beach',1,'grid',-660,0],['Kamar',2,'grid',-1760,-1760],['Quelka Heights',2,'radial',2200,440]]){
+    const c=api.CITIES.find(b=>b.name===name),ex=norm(cross([0,1,0],c.u)),ez=cross(ex,c.u);
+    const gh=(x,z)=>{
+      const h=api.terrainH(norm(add(mul(c.u,TELLUS.R),add(mul(ex,x),mul(ez,z)))));
+      return h<1?null:h-(x*x+z*z)/(2*TELLUS.R);
+    };
+    const P=cityPlan(c,{lay,era,gh}),rows=new Float32Array(P.rows);
+    const lots=new Float32Array(P.B.flatMap(b=>{
+      const k=1+b.y/TELLUS.R;
+      return [b.x*k,b.y,b.z*k,b.a,b.w,b.h,b.d,b.top>b.h+.01?17:14,0,0,0,0];
+    }));
+    const at=x=>streetTrees(rows,x,cz,gh,TELLUS.R,lots),d=at(cx),e=at(cx+220);
+    const next=new Set();
+    for(let i=0;i<e.length;i+=7)next.add(e[i]+','+e[i+1]);
+    const cs=Math.cos(P.par[0]),sn=Math.sin(P.par[0]);
+    const street=t=>{const j=Math.floor(t/125),v=t-j*125;return v<(j%6===0?18:7)||v>118};
+    let clashes=0,shifted=0;
+    const near=P.B.filter(b=>Math.hypot(b.x-cx,b.z-cz)<1450&&b.top<=b.h+.01);
+    for(let i=0;i<d.length;i+=7){
+      const k=1+(d[i+6]+.32)/TELLUS.R,x=d[i]/k,z=d[i+1]/k;
+      if(gh(x,z)==null||lay==='grid'&&(street(cs*x+sn*z)||street(cs*z-sn*x)))clashes++;
+      if(Math.hypot(x-cx-110,z-cz)<850&&!next.has(d[i]+','+d[i+1]))shifted++;
+      for(const b of near){
+        const dx=x-b.x,dz=z-b.z,a=Math.cos(b.a),s=Math.sin(b.a);
+        if(Math.abs(dx*a+dz*s)<b.w/2+d[i+3] && Math.abs(dz*a-dx*s)<b.d/2+d[i+3])clashes++;
+      }
+    }
+    check(name+' has residential roofs and stable trees clear of buildings, water and grid streets',
+      P.B.some(b=>b.home) && P.B.every(b=>!b.home||b.h<30&&b.g===0) && d.length>700 && !clashes && !shifted,
+      d.length/7+' trees, '+clashes+' clashes, '+shifted+' missing at the next camera position');
   }
 }
