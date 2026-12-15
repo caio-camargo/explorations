@@ -38,6 +38,20 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Selene surface
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.407 in `explorations/launchpad/`. In `app/gl.js`, improved regolith and crater lighting,
+  painted ejecta from existing young impacts and placed 3D blocks in rough touchdown cells.
+  Physics unchanged. Updated `sim/core.js`, `views.js` 320–323, `tests/look.mjs` aerofx-77,
+  `TESTING.md` 442, `NOTES.md` and `notes/look.md`.
+- Checked numbering, lint, smoke, height agreement and High/Low renders. See the local
+  gallery at `output/graphics-selene/compare.html` in the Launchpad workspace.
+- Next steps include checking low sun in motion, shadow boundaries across rock clusters and
+  integrated graphics. Arkas is a promising target for future orbital photography.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tellus crater rims and boulders
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

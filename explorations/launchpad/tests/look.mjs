@@ -1955,3 +1955,40 @@
       && screeShape().every(Number.isFinite) && rocks.every(b => b.r >= .14 && Math.abs(len(b.normal)-1) < 1e-6),
     rocks.length + ' reused, ' + moved.data.length/9 + ' drawn, worst centre height error ' + err + ' m');
 }
+
+// aerofx-77. Selene's larger rocks mark the same rough landing cells as first contact.
+// Ejecta belongs only to fresh young craters and must wrap across the date line.
+{
+  const between = name => html.slice(html.indexOf('// ==== ' + name + ' BEGIN'), html.indexOf('// ==== ' + name + ' END'));
+  const L = new Function(src + '\n' + between('SCREE') + '\n' + between('SELENE RAYS')
+    + '\nreturn {selStoneField,selEjecta,seleneH,SELENE,SURF_MOON,surfaceHit,len}')();
+  const p = [L.SELENE.R + L.seleneH([1,0,0]) + 5, 0, 0];
+  const first = L.selStoneField(p,new Map()), q = [p[0],17,0];
+  const next = L.selStoneField(q,first.cache), fresh = L.selStoneField(q,new Map());
+  const stones = [...next.cache.values()].flat();
+  check('Selene boulders agree with landing hazards and terrain after the camera moves',
+    stones.length > 50 && stones.every(b => L.surfaceHit(L.SURF_MOON,b.p,L.SELENE) > 0
+      && Math.abs(L.len(b.p)-L.SELENE.R-L.seleneH(b.p)) < .001)
+    && next.data.length > 0 && next.data.length === fresh.data.length
+    && next.data.every((x,i) => Number.isFinite(x) && x === fresh.data[i]),
+    stones.length + ' centres checked, ' + next.data.length/9 + ' instances');
+  const W=256,H=128, layers = new Float32Array(W*H*4), impact={c:[-1,0,0],D:45000,young:false,fr:1};
+  L.selEjecta(layers,W,H,[impact],L.SELENE.R);
+  const oldClear=layers.every(x=>x===0);
+  L.selEjecta(layers,W,H,[{...impact,young:true}],L.SELENE.R);
+  const edge=i=>layers.some((x,k)=>k%(W*4)===4*i+3 && x>.1);
+  check('Young impacts paint rays across both edges without touching the terrain channels',
+    oldClear && edge(0) && edge(W-1) && !edge(W/2)
+      && layers.every((x,k)=>k%4===3 ? x>=0 && x<=1 : x===0), 'seam and terrain channels');
+  const makeDust = new Function('rng','clamp','sstep',between('LUNAR DUST') + '\nreturn lunarDust')(
+    ...new Function(src + '\nreturn [rng,clamp,sstep]')());
+  const dust=makeDust(), again=makeDust();
+  let steep=0, dx=0, dy=0;
+  for(let i=0;i<dust.length;i+=4){
+    dx+=dust[i]-127.5; dy+=dust[i+1]-127.5;
+    if(Math.abs(dust[i]-127.5)>32)steep++;
+  }
+  check('Lunar dust is deterministic, with pitted slopes and no preferred light direction',
+    dust.length===512*512*4 && dust.every((x,i)=>x===again[i]) && steep>10000 && steep<100000
+      && Math.max(Math.abs(dx),Math.abs(dy))<512*512*.25, steep+' steep samples');
+}

@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.11 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.12 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3592,3 +3592,34 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   still breaks up on steep ground. On the RTX 5050 Laptop at 1258 × 702 the GPU passes summed to
   8.56 ms with rocks and 8.75 ms without on a single short run. No clear difference at that scale.
   Headless Chrome took about three minutes to produce the first frame on this run.
+
+## v1.407 — Selene's regolith, landing hazards and ejecta (2026-12-14, look & sound)
+
+- The small shaded crater rings were close to pure black and white in views 186 and 189.
+  The moon pass was using a gradient multiplied by 25, frequency and amplitude as extra
+  sunlight. For Selene with relief, `lunarSoil` removes those gains at the first fine octave
+  and applies the tangent gradient to the surface normal. Other moons keep their photometry.
+- Dark basalt plains and lighter highland rock use the same mare mask as the rover. Local
+  grains, patches of rubble, exposed crags and broad differences in colour reuse the filtered
+  3D bedrock on unit 6 of the moon pass. The finest scales repeat across kilometre recentering.
+  `rocksL` now handles pebbles up to 31 cm across with darker contact patches.
+- `selEjecta` paints fresh young impacts from `selCraters()` into the unused alpha channel of
+  the 1024 × 512 map. The shader filters it across the date line. Arkas, crater 71, is a
+  named landing destination with a visible ray system. No new texture or change to heights.
+- High places larger boulders in the existing rough cells that affect touchdown. Project
+  candidates to the sphere, discard those outside their original cell and seat them on
+  `seleneH`. The simulation still tests the cell under the craft centre. The rocks are clues
+  to a rough patch, not individual colliders. A small sliver of a cell can have no rocks.
+  The group uses the light at the camera, so a shadow boundary can be approximate.
+- `tests/look.mjs` aerofx-77 checks placement against `surfaceHit`, repeatability, the atlas
+  seam and the untouched height channels. Views 320–323 and TESTING 442.
+- In the first surface pass the landing views were still smooth between the pebbles. High
+  adds shallow weathered pits to the lighting in a repeating 50 m field, with filtered
+  slopes and grain. The three projections blend by surface direction. The 512² RGBA8 tile
+  uses about 1.33 MiB including mipmaps. It changes neither the skyline nor rover motion.
+- The height probe on the unchanged terrain found a global median difference of 0.8 mm
+  across 4,096 samples, 1.7 cm at p99 and 5.2 cm maximum. At Endymion the maximum was 1.8 cm.
+- Reduced the pit slope and used trilinear filtering after black patches appeared at the
+  20° sun angle. Final 1258 × 702 High samples on an RTX 5050 Laptop summed to 6.90 ms of
+  GPU passes at the mare and 9.63 ms at 1 km. The baseline was 8.38 and 15.94 ms. Timings
+  varied substantially (one intermediate capture above 49 ms), so no speedup claim.

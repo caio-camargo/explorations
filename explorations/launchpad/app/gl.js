@@ -1866,6 +1866,58 @@ function shipShadow(list,L,k=1){const T=ssmTarget(SSM_N),F=shadowFit(list.map(x=
 const MOON_FS=SKY_FS.slice(0,SKY_FS.lastIndexOf('void main(){'))+`
 uniform vec3 uNc,uNdet,uNalb;uniform float uNcc,uNR,uSel,uNs,uNdt,uNa,uSelSh;uniform vec2 uNrot;uniform vec4 uNoct;
 const float CM=-.0022;   // cratG()'s mean
+uniform sampler2D uDust;
+vec4 regolithPits(vec3 p,vec3 up,float fw){
+ vec3 w=up*up;w*=w;w*=w;w/=dot(w,vec3(1.));
+ float level=max(0.,log2(max(1.,fw*10.24)));
+ vec3 a=textureLod(uDust,p.yz/50.,level).xyz-.5;
+ vec3 b=textureLod(uDust,p.zx/50.,level).xyz-.5;
+ vec3 c=textureLod(uDust,p.xy/50.,level).xyz-.5;
+ vec3 s=w.x*vec3(0.,a.xy)+w.y*vec3(b.y,0.,b.x)+w.z*vec3(c.xy,0.);
+ return vec4(s,dot(w,vec3(a.z,b.z,c.z)))*sst(1.1,.26,fw);
+}
+// The existing atlas carries the actual young impacts in its spare channel. The terrain
+// marcher needs nearest samples, so filter the ejecta here, wrapping at the date line.
+float impactDust(vec3 u){
+ vec2 uv=sUV(u),f=fract(uv);ivec2 i=ivec2(floor(uv));
+ int a=(i.x+1024)%1024,b=(a+1)%1024,j=clamp(i.y,0,511),k=clamp(i.y+1,0,511);
+ return mix(mix(texelFetch(uSelM,ivec2(a,j),0).w,texelFetch(uSelM,ivec2(b,j),0).w,f.x),
+            mix(texelFetch(uSelM,ivec2(a,k),0).w,texelFetch(uSelM,ivec2(b,k),0).w,f.x),f.y);
+}
+// Selene's regolith, from dark basalt plains and bright powdered ejecta down to
+// fractured slabs and grit. Every fine period divides the 1 km floating origin.
+void lunarSoil(vec3 up,vec3 local,float height,float fw,float mare,vec3 pits,
+               inout vec3 normal,inout vec3 alb){
+ vec3 p=up*(uNR+height);
+ vec4 province=bedrock(p/52000.,fw*(64./52000.));
+ vec4 ridges=bedrock(p/7800.+province.xyz*.018,fw*(64./7800.));
+ vec4 rubble=bedrock(p/1150.+ridges.xyz*.025,fw*(64./1150.));
+ vec4 dust=vec4(0.),grit=vec4(0.);
+ if(fw<35.)dust=(bedrock(local/250.,fw*.256)+.82*bedrock(local/25.,fw*2.56))*sst(35.,9.,fw);
+ if(uRockHi>.5&&fw<1.5){
+  grit=bedrock(local/5.,fw*12.8)*sst(1.5,.32,fw);
+  grit+=1.46*regolithPits(local,up,fw);
+ }
+ vec3 nf=selF(normal);
+ float slope=sst(.001,.075,1.-dot(up,nf));
+ float basin=mare*(1.-.77*slope);
+ float broken=.38+.71*slope+.29*(1.-basin);
+ vec3 textureN=(.18*province.xyz+.26*ridges.xyz+.25*rubble.xyz+.23*dust.xyz+.10*grit.xyz)*broken;
+ // cratG returns a height gradient with the old 25x gain. Remove it and the
+ // first octave's frequency/amplitude. A bowl's normal points back towards its centre.
+ vec3 micro=pits*(.62/(25.*uNoct.x*uNa));
+ vec3 perturb=textureN-micro+.066*grit.xyz;
+ normal=selI(normalize(nf+perturb-nf*dot(nf,perturb)));
+ float grain=.55*province.w+.83*ridges.w+.75*rubble.w+.73*dust.w+.64*grit.w;
+ float fresh=fw<4900.?impactDust(up)*sst(4900.,1200.,fw):0.;
+ float scar=slope*sst(-.04,.28,grain);
+ vec3 tint=mix(vec3(1.,.994,.986),vec3(.83,.88,.96),basin);
+ tint=mix(tint,vec3(1.04,1.04,1.07),fresh);
+ float tone=clamp(.95+.61*grain-.21*scar+.08*slope,.46,1.56);
+ // Preserve the distant disc's brightness as surface features become subpixel.
+ float resolved=sst(3300.,750.,fw);
+ alb=mix(alb,alb*tint*tone*(.60-.105*basin)+vec3(.115,.114,.11)*fresh,resolved);
+}
 float fbmF(vec3 p,float w){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*mix(.5,vn(p),1.-smoothstep(.25,.6,w));p=p*2.03+vec3(1.7,9.2,3.1);w*=2.03;a*=.5;}return s;}
 // (Q494, PLAYTEST #129) one crater's profile, craterProf in sim/ground.js: (height, dh/dk) at k = distance / radius. The
 // bowl -d+(d+rim)·kk^p from the floor's edge kf, a central peak pk, the ejecta rim·k⁻³ out to 1.75, the two joined by a
@@ -1893,7 +1945,7 @@ vec4 cratG(vec3 p,float s){vec3 i=floor(p-.5),f=p-i;vec4 r=vec4(0.);
   vec2 h=crProf(k,d,rim,cx?2.:1.6,cx?.35:0.,Dr>1.4?.5*d:0.,rim*(.1+1.4*(1.-fr)));
   r+=vec4(3.2*h.x,-25.*h.y*(m+e*ua*dot(ua,m))/max(l,1e-6));}return r;}
 // (Q324, PLAYTEST #143) rocks near the camera: one in ~7 of the 1 m cells (camera-relative metres in the body's frame,
-// periods dividing 1000) holds a boulder 6–70 cm across, most of them small: half an ellipsoid on the ground (.45–.95 as high as wide), hit by the view
+// periods dividing 1000) holds a pebble 4–31 cm across, most of them small: half an ellipsoid on the ground, hit by the view
 // ray (V, toward the camera) so it stands up and hides what's behind it, lit as one (a lumpy normal), its shadow cast down-sun (to 3
 // heights' length: long at a low sun). Returns the sun's light here relative to the flat ground (1 = none); each rock fades
 // out by its footprint (gone under ~1.5 px), so none shimmer. The cells searched are centred part way up the ray, where
@@ -1901,12 +1953,13 @@ vec4 cratG(vec3 p,float s){vec3 i=floor(p-.5),f=p-i;vec4 r=vec4(0.);
 float rocksL(vec3 l,vec3 up,vec3 sb,vec3 V,float fw){float vu=max(dot(V,up),.1);vec3 off=V*min(.18/vu,1.),c=floor(l+off),f=l+off-c;
  float m=1.,e=dot(up,sb),ct=min(sqrt(max(1.-e*e,0.))/max(e,.05),3.),tb=-1.,sh=1.;vec3 st=normalize(sb-up*e+1e-6);
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 o=vec3(x,y,z),cc=mod(c+o,1000.);float h=h3(cc);if(h<.86)continue;
-  float r=.03+.32*pow(h3(cc+11.),4.),k=1.-smoothstep(.6*r,1.5*r,fw);if(k<=0.)continue;
+  float r=.019+.135*pow(h3(cc+11.),3.),k=1.-smoothstep(.6*r,1.5*r,fw);if(k<=0.)continue;
   vec3 q=f-off-o-.5-(vec3(h3(cc+3.1),h3(cc+5.7),h3(cc+9.3))-.5)*.6,qt=q-up*dot(q,up);   // the ground point from the rock's foot
-  float hf=.45+.5*h3(cc+17.),iu=1./hf-1.;vec3 Vs=V+up*dot(V,up)*iu;   // squashed to hf of its radius: the ray in the rock's round space
+  float hf=.34+.47*h3(cc+17.),iu=1./hf-1.;vec3 Vs=V+up*dot(V,up)*iu;   // squashed to hf of its radius: the ray in the rock's round space
   float A=dot(Vs,Vs),b=-dot(Vs,qt),D=b*b-A*(dot(qt,qt)-r*r);
-  if(D>0.){float t=(b+sqrt(D))/A;if(t>tb){tb=t;vec3 n=Vs*t+qt,N=normalize(n+up*dot(n,up)*iu),pl=n*(2.5/r)+cc;N=normalize(N+.7*(vec3(vn(pl),vn(pl+5.2),vn(pl+9.7))-.5));m=mix(1.,1.15*max(dot(N,sb),0.)/max(e,.05),k);}}
-  float a=-dot(qt,st),L=r*hf*ct;if(a>0.&&a<L){float bb=length(qt+st*a),wd=r*sqrt(1.-a/L);sh*=1.-.75*k*(1.-smoothstep(.8*wd,wd,bb));}}
+  if(D>0.){float t=(b+sqrt(D))/A;if(t>tb){tb=t;vec3 n=Vs*t+qt,N=normalize(n+up*dot(n,up)*iu),pl=n*(2.5/r)+cc;N=normalize(N+1.15*(vec3(vn(pl),vn(pl+5.2),vn(pl+9.7))-.5));m=mix(1.,(.37+.47*h3(cc+37.))*max(dot(N,sb),.018)/max(e,.12),k);}}
+  sh*=1.-.39*k*(1.-smoothstep(.75*r,1.47*r,length(qt)));
+  float a=-dot(qt,st),L=r*(.66+hf*ct);if(a>0.&&a<L){float bb=length(qt+st*a),wd=r*sqrt(1.-a/L);sh*=1.-.75*k*(1.-smoothstep(.8*wd,wd,bb));}}
  return tb>0.?m:sh;}
 // craters at uNoct.w octaves from uNoct.x cells per radius, each uNoct.y finer and uNoct.z as deep; w = the footprint in
 // radii. x = height, yzw = its gradient on the unit sphere. (Q493, PLAYTEST #128) An octave is whole while its craters
@@ -1945,7 +1998,12 @@ void main(){
  vec3 alb;
  if(uSel>0.){float mare=smoothstep(.5,.65,fbmF(nb*1.6+3.,w*.6)-${MARE_NEAR}*nb.x);   // filtered loosely: the seas are what a small disc shows
   alb=vec3(.16+.09*fbmF(nb*3.,w*3.)-.07*mare+.03*cr*(1.-.4*mare)+.16*fade*(det-.5)+.09*(fbmF(nb*300.,w*300.)-.5)+.06*(fbmF(nb*30.,w*30.)-.5))*vec3(1.,.98,.95);   // (Q324, #143) mottled from 12 km down to the regolith's 25 cm
-  if(rel)alb*=1.+.35*sFresh;}   // (Q91) a fresh crater's floor and rim are brighter (sFresh from the last selH: a metre or so away)
+  if(rel){
+   alb*=1.+.35*sFresh;
+   lunarSoil(nb,MB(d*tN)+uNdet,hS,fwm,mare,cg4.yzw,nr,alb);
+   slope=0.;  // the fine impacts are already in the new normal
+  }
+ }
  else alb=uNalb*(.75+.5*fbmF(n*2.5,w*2.5)-.3*smoothstep(.45,.7,fbmF(n*1.2+7.,w*1.2))+.12*cr+.25*fade*(det-.5));
  float e=dot(n,uSun),mu0=clamp(e+slope*sqrt(max(1.-e*e,0.))*.8*smoothstep(-.12,.05,e),0.,1.6);   // past the terminator only the rims catch the sun
  if(rel){float er=dot(nr,uSun);mu0=clamp(er+slope*sqrt(max(1.-er*er,0.))*.8,0.,1.6)*smoothstep(-.15,.02,e)*sl;mu=max(dot(nr,V),0.);}   // (Q91) lit by the relief; (G4) sl: the sun's disc seen past it
@@ -1962,6 +2020,43 @@ void main(){
  gl_FragDepth=min(log2(1.+tN*dot(d,uF))*uFc*.5,.9999999);
 }`;
 const PMOON=mkProg(QUAD_VS,MOON_FS);
+// ==== LUNAR DUST BEGIN
+// A 50 m tile of weathered impacts smaller than the last shaded crater band.
+// Height differences wrap in both axes. Mips average signed slopes before lighting.
+function lunarDust(){
+  const n=512,rand=rng(407),height=new Float32Array(n*n),out=new Uint8ClampedArray(4*n*n);
+  const at=(x,y)=>(y&511)*n+(x&511);
+  for(let i=0;i<850;i++){
+    const x=rand()*n,y=rand()*n,r=2.4/Math.sqrt(1-.992*rand()),wear=.055+.12*rand()**2;
+    const squash=.88+.24*rand(),size=Math.ceil(1.65*r);
+    for(let j=-size;j<=size;j++)for(let k=-size;k<=size;k++){
+      const a=Math.floor(x)+k,b=Math.floor(y)+j,d=Math.hypot((a-x)*squash,b-y)/r;
+      if(d>1.44)continue;
+      const bowl=1-sstep(0,1,d),lip=1-sstep(0,.37,Math.abs(d-.94));
+      height[at(a,b)]+=wear*r*(.21*lip-bowl);
+    }
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const i=at(x,y),p=i*4;
+    out[p]=127.5+310*(height[at(x-1,y)]-height[at(x+1,y)])+31*(rand()-.5);
+    out[p+1]=127.5+310*(height[at(x,y-1)]-height[at(x,y+1)])+31*(rand()-.5);
+    out[p+2]=127.5+rand()*84-42+68*clamp(height[i],-1,1);
+    out[p+3]=255;
+  }
+  return new Uint8Array(out.buffer);
+}
+// ==== LUNAR DUST END
+let selDustTex=null;
+function bindLunarDust(u){
+  gl.activeTexture(gl.TEXTURE12);
+  if(!selDustTex){
+    selDustTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,selDustTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,lunarDust());
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }else gl.bindTexture(gl.TEXTURE_2D,selDustTex);
+  gl.uniform1i(u.uDust,12);gl.activeTexture(gl.TEXTURE0);
+}
 NYX.alb=[.085,.068,.054];   // carbonaceous: darker and browner than Selene
 // per body: crater octaves (cells per radius, finer by, deeper by, count) and the relief's slope gain
 const MOON_OCT=new Map([[SELENE,{oct:[12.6,3,.45,5],ns:.0056*1.43}],[NYX,{oct:[6.3,3.3,.6,4],ns:.0036*1.43}]]);
@@ -1980,7 +2075,41 @@ function mapMax(A,W,H,n){const Rw=new Float32Array(W*H),O=new Float32Array(W*H);
   return O}
 // x M; y U, E's max within 2 texels (the march's bound); z the mare mask's max within 3 texels: under .05 no crater of
 // band 2 or finer (reach ≤ 2.8 km, 1.3 texels) near the point is thinned, so selBands skips their mask fetches
+// ==== SELENE RAYS BEGIN
+// Exposed, bright ejecta from the youngest large impacts. Write only the unused alpha
+// channel of the existing terrain atlas. Distances and ray bearings are on the sphere.
+function selEjecta(A,W,H,craters,R){
+  for(const {c,D,fr,young} of craters){
+    if(!young||fr<.22)continue;
+    const lat=Math.asin(c[1]),lon=Math.atan2(c[2],c[0]),radius=D/(2*R);
+    const span=radius*(3+4*fr),frame=siteFrame(c);
+    const seed=fr*82.7;
+    const j0=Math.max(0,Math.floor((lat-span)/Math.PI*H+H/2));
+    const j1=Math.min(H-1,Math.ceil((lat+span)/Math.PI*H+H/2));
+    for(let j=j0;j<=j1;j++){
+      const a=((j+.5)/H-.5)*Math.PI;
+      const half=Math.acos(clamp((Math.cos(span)-Math.sin(a)*c[1])/
+        Math.max(1e-9,Math.cos(a)*Math.cos(lat)),-1,1));
+      const i0=Math.floor((lon-half)/(2*Math.PI)*W+W/2);
+      const end=Math.min(i0+W,Math.ceil((lon+half)/(2*Math.PI)*W+W/2));
+      for(let col=i0;col<end;col++){
+        const i=(col+W)%W,u=mapU(W,H,i,j),r=Math.acos(clamp(dot(u,c),-1,1))/radius;
+        if(r>span/radius)continue;
+        const dust=tn(u[0]*68,u[1]*68,u[2]*68)-.5;
+        const a=Math.atan2(dot(u,frame.e),dot(u,frame.n))+seed+.075*dust;
+        const spokes=Math.sin(9*a+2*Math.sin(3*a))+.6*Math.sin(23*a-seed)+.42*Math.sin(38*a);
+        const ray=sstep(.24,1.7,spokes)*sstep(span/radius,1,r);
+        const apron=.62*sstep(2.15,.99,r)+ray*1.25;
+        const ejecta=fr*apron*sstep(.58,1.04,r)*(.83+.76*dust);
+        const k=(j*W+i)*4+3;
+        A[k]=Math.min(1,Math.max(A[k],ejecta));
+      }
+    }
+  }
+}
+// ==== SELENE RAYS END
 function selTexData(m){const{W,H,E,M}=m,U=mapMax(E,W,H,2),X=mapMax(M,W,H,3),A=new Float32Array(W*H*4);
+  selEjecta(A,W,H,m.craters,SELENE.R);
   for(let k=0;k<W*H;k++){A[k*4]=M[k];A[k*4+1]=U[k];A[k*4+2]=X[k]}
   return A}
 function selTex(){if(!SELENE.ground||!SEL_MAP)return null;if(SELTEX.tex)return SELTEX.tex;const m=SEL_MAP,mk=(unit,fmt,f,data)=>{const t=gl.createTexture();
@@ -2046,6 +2175,10 @@ function drawMoons(camW,R,U,Fw,tanX,tanY){const u=PMOON.u;let on=false;
   for(const b of BODIES){if(!b.parent)continue;const C=sub(bodyPos(b,simT),camW),dc=len(C),sel=b===SELENE,rel=sel&&!!selTex();if(dc<b.R&&!rel)continue;
     if(!on){on=true;gl.useProgram(PMOON.p);gl.uniform3fv(u.uR,R);gl.uniform3fv(u.uU,U);gl.uniform3fv(u.uF,Fw);gl.uniform3fv(u.uSun,SUN);gl.uniform2f(u.uTan,tanX,tanY);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uPix,2*tanY/H);
       const Cp=mul(camW,-1),d=len(Cp);gl.uniform3fv(u.uPc,Cp);gl.uniform1f(u.uPcc,(d-TELLUS.R)*(d+TELLUS.R));gl.uniform1f(u.uPR,TELLUS.R);gl.uniform1f(u.uAR,TELLUS.R+TELLUS.atm);if(u.uTrL)gl.uniform1i(u.uTrL,13);gl.bindVertexArray(quadVAO)
+      bindLunarDust(u);
+      // The shadow clipmap is a 2D array on unit 7. Keep the 3D material on a separate unit.
+      gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,ROCK_TEX);gl.uniform1i(u.uRock,6);gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(u.uRockHi,quality==='high'?1:0);
       selUniforms(u,camW);gl.uniform1i(u.uDepth,5);gl.uniform1f(u.uUseDepth,PDEPTH?1:0);gl.uniform1i(u.uSelD,4);gl.uniform1f(u.uSelDOn,SELD_RT.on?1:0)}   // (Q91) the sky's pre-pass depth (unit 5) and Selene's hits (unit 4) are still bound
     const th=b.lock||sel?bodyTheta(b,simT):0,mo=MOON_OCT.get(b)||MOON_OCT.get(NYX);
     gl.uniform3fv(u.uNc,C);gl.uniform1f(u.uNcc,(dc-b.R)*(dc+b.R));gl.uniform1f(u.uNR,b.R);gl.uniform3fv(u.uNalb,b.alb||[.15,.15,.15]);gl.uniform1f(u.uSel,sel?1:0);
@@ -3563,6 +3696,41 @@ function siteMesh(t){const rd=siteRoad(t);if(!rd)return null;const c=SMESH.get(t
     const R2=rng(77+k);for(let i=0;i<6;i++)if(R2()<.7)B(-46.5+i*3.4,-(W+12)+(R2()<.5?3.5:-3.5),.7,.9,.7,2.1,[[.6,.1,.08,1],[.15,.2,.4,1],[.8,.8,.78,1],[.12,.12,.12,1],[.5,.5,.52,1]][Math.floor(R2()*5)])}   // a few cars
   const mesh=makeMesh(a);SMESH.set(t,{rd,mesh});return mesh}
 // ==== SCREE BEGIN
+// Selene uses the simulation's 20 m surfaceHit grid. A cell that intersects the reference
+// sphere can be a thin sliver. Project the candidates back and keep only those still in it.
+// The landing test judges a cell under the craft's centre, not collisions with each mesh.
+function selStoneGroup(i,j,k){
+  const R=SELENE.R,a=R/20,centre=[i+.5,j+.5,k+.5];
+  if(Math.abs(len(centre)-a)>.87||ih3(i,j,k+501)>=SURF_MOON.rough)return [];
+  const rand=rng(ih3(i,j,k+407)*16777216),out=[];
+  const size=.75+1.1*rand();
+  for(let t=0;t<15;t++){
+    const u=norm([i+rand(),j+rand(),k+rand()]);
+    if(Math.floor(u[0]*a)!==i||Math.floor(u[1]*a)!==j||Math.floor(u[2]*a)!==k)continue;
+    const r=out.length ? .16+size*.61*rand()**2 : size;
+    if(out.some(b=>dot(u,b.u)>1-.5*((b.r+r)/R)**2))continue;
+    const h=seleneH(u),f=siteFrame(u);
+    const slope=v=>(seleneH(madd(u,v,1/R))-h);
+    const normal=norm(madd(madd(u,f.e,-slope(f.e)),f.s,-slope(f.s)));
+    out.push({p:mul(u,R+h),normal,u,r,seed:rand(),volcanic:selMare(u)});
+  }
+  return out;
+}
+function selStoneField(eye,cache){
+  const a=SELENE.R/20,N=2*Math.ceil(a)+32;
+  const [x,y,z]=mul(norm(eye),a).map(Math.floor),next=new Map(),data=[];
+  for(let i=x-8;i<=x+8;i++)for(let j=y-8;j<=y+8;j++)for(let k=z-8;k<=z+8;k++){
+    const key=(i*N+j)*N+k;
+    const group=cache.get(key)||selStoneGroup(i,j,k);
+    if(!group.length)continue;
+    next.set(key,group);
+    for(const b of group){
+      const d=sub(b.p,eye);
+      if(dot(d,d)<(15+Math.min(114,53+b.r*87))**2)data.push(...d,...b.normal,b.r,b.seed,b.volcanic);
+    }
+  }
+  return {cache:next,data:new Float32Array(data)};
+}
 // Planet-fixed rows, with an integral number of cells right around each parallel.
 // Only the outer fringe is rebuilt on a short move. Cache empty cells as well.
 function screeField(eye,cache){
@@ -3680,6 +3848,7 @@ precision highp float;
 uniform vec3 uSun,uLight,uSky;
 uniform float uFc;
 uniform highp sampler3D uRock;
+uniform float uLunar;
 in vec3 vP,vN;
 in float vW;
 flat in vec3 vRock;
@@ -3695,18 +3864,21 @@ void main(){
  vec3 n=normalize(vN+.24*grit.xyz);
  float light=max(0.,dot(n,uSun)),top=smoothstep(-.14,.74,vP.y+grit.w*.31);
  vec3 stone=mix(vec3(.134,.112,.096),vec3(.084,.068,.063),vRock.y);
+ if(uLunar>.5)stone=mix(vec3(.124,.12,.116),vec3(.074,.075,.081),vRock.y);
  stone*=clamp(.65+.76*vRock.x+.83*grit.w,.27,1.64);
  o=vec4(stone*(uLight*light+uSky*(.48+.37*top)+vec3(.011,.016,.026))*(.45+.61*top),1.);
 }`;
 let SCREE_FX=true,screeGL=null;
 function drawScree(camW,VP){
-  const alt=len(camW)-TELLUS.R;
-  if(alt<250||alt>TERR_TOP+200)return;
-  const eye=toPF(TELLUS,camW,simT),up=norm(eye);
-  // Avoid baking a new field on each frame of a high pass.
-  if(Math.abs(alt-hgtGen(toGen(up)))>195)return;
-  if(SITES.some(t=>dot(up,t.u)>1-.5*(5000/TELLUS.R)**2)
-    ||CITIES.some(t=>dot(up,t.u)>1-.5*((t.rad+500)/TELLUS.R)**2))return;
+  const lunar=len(camW)>TELLUS.R+TERR_TOP+200,body=lunar?SELENE:TELLUS;
+  const rel=lunar?sub(camW,bodyPos(SELENE,simT)):camW,alt=len(rel)-body.R;
+  if(lunar){
+    if(!SELD_RT.on||SELENE.ground!==SELENE_GROUND||Math.abs(alt)>SELENE_GROUND.top+200)return;
+  }else if(alt<250)return;
+  const eye=toPF(body,rel,simT),up=norm(eye);
+  if(Math.abs(alt-(lunar?seleneH(up):hgtGen(toGen(up))))>195)return;
+  if(!lunar&&(SITES.some(t=>dot(up,t.u)>1-.5*(5000/TELLUS.R)**2)
+    ||CITIES.some(t=>dot(up,t.u)>1-.5*((t.rad+500)/TELLUS.R)**2)))return;
   if(!screeGL){
     const P=mkProg(SCREE_VS,SCREE_FS),shape=screeShape();
     const vao=gl.createVertexArray(),buf=gl.createBuffer(),instances=gl.createBuffer();
@@ -3721,16 +3893,17 @@ function drawScree(camW,VP){
     screeGL={P,vao,instances,n:shape.length/6-6,cache:new Map()};
   }
   const G=screeGL;
+  if(G.body!==body){G.body=body;G.eye=null;G.cache.clear()}
   if(!G.eye||len(sub(eye,G.eye))>15){
-    const field=screeField(eye,G.cache);
+    const field=lunar?selStoneField(eye,G.cache):screeField(eye,G.cache);
     G.eye=eye;G.cache=field.cache;G.count=field.data.length/9;
     gl.bindBuffer(gl.ARRAY_BUFFER,G.instances);gl.bufferData(gl.ARRAY_BUFFER,field.data,gl.DYNAMIC_DRAW);
   }
   if(!G.count)return;
-  const th=bodyTheta(TELLUS,simT),c=Math.cos(th),s=Math.sin(th);
+  const th=bodyTheta(body,simT),c=Math.cos(th),s=Math.sin(th);
   const M=mat4([c,0,-s],[0,1,0],[s,0,c],rotY(sub(G.eye,eye),th));
-  const E=lightEnv(camW),u=G.P.u,day=sstep(-.04,.09,dot(E.up,SUN));
-  gl.useProgram(G.P.p);gl.bindVertexArray(G.vao);
+  const E=lightEnv(camW),u=G.P.u,day=lunar ? .63*sstep(-.02,.04,dot(E.up,SUN))*selPartLit(camW):sstep(-.04,.09,dot(E.up,SUN));
+  gl.useProgram(G.P.p);gl.bindVertexArray(G.vao);gl.uniform1f(u.uLunar,lunar?1:0);
   gl.uniformMatrix4fv(u.uM,false,M);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
   gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uLight,mul(E.sun,day));gl.uniform3fv(u.uSky,E.sky);
   gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,ROCK_TEX);gl.uniform1i(u.uRock,7);gl.activeTexture(gl.TEXTURE0);

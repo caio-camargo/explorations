@@ -661,6 +661,22 @@ window.refView = async (n) => {
     const v = HOOK.view, z = dot(mD, v.Fw), px = [v.W / 2 * (1 + dot(mD, v.R) / (z * v.tanX)), v.H / 2 * (1 - dot(mD, v.U) / (z * v.tanY))];
     return txt + `; target at ${px[0].toFixed(0)},${px[1].toFixed(0)} px`;
   }
+  // 320–323. Selene's mare, highlands, fine impacts and the ray system around Arkas.
+  if (n >= 320 && n <= 323) {
+    const [base, pitch, yaw, dist, alt, name] = [
+      [186, .59, 1.3, 22, 0, 'mare basalt'],
+      [188, .34, 2, 17, 0, 'highland stones'],
+      [188, .55, 1, 30, 105, 'descent over the highlands'],
+      [189, Math.PI/2, .4, 180, 88000, 'Arkas ejecta']
+    ][n - 320];
+    await window.refView(base);
+    if (n === 323) {
+      const u = fromPF(SELENE, selPlace(71).c, simT);
+      S.r = mul(u, SELENE.R + alt); S.q = qFromTo([0,1,0], u);
+    } else S.r = madd(S.r, norm(S.r), alt);
+    cam.pitch = pitch; cam.yaw = yaw; cam.dist = dist;
+    render(); await settle(); bare(); return name;
+  }
   // 186–192 (world, QUEUE Q91, GROUND.md G3): Selene's relief, the march's timing and look views. 186 a lander 2 m over a
   // mare flat, the sun 30° up; 187 a big crater's rim from 2 km up at a 5° sun, looking across it; 188 a rover's eye (2 m)
   // in the highlands, the sun 20° up; 189 1 km over the highlands; 190 20 km; 191 low orbit (30 km); 192 Selene from 200 km
