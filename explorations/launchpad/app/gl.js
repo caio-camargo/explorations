@@ -349,6 +349,18 @@ vec2 fjordField(vec3 g){
  float wv=tn(vec3(g.x*F1,g.y*F1+5.,g.z*F1))-.5;
  return vec2(tn(vec3(g.x*F2+wv*3.,g.y*F2,g.z*F2+wv*3.))-.5,wv);
 }
+// Break the smooth lip of a drowned glacial trough. Deepen the banks,
+// leaving the original channel and any deeper water open. Separate
+// scales pick out coves, resistant fins and narrow joints in those fins.
+uniform vec4 uFjordCraft; // craft in generator metres, w zero in probes and A/B
+float fjordCut(float bank,float strength,float h,float reach,float broad,float block,float crack){
+ float edge=sst(.012,.034,bank)*sst(.091,.066,bank);
+ float shore=sst(760.,230.,h)*sst(-205.,-40.,h);
+ float cove=sst(.24,.85,broad+.21*(block-.5));
+ float joint=sst(.22,.018,abs(block-.46+.16*(crack-.5)));
+ float bite=20.+168.*cove+115.*joint*(.12+.88*sst(426.,230.,h))+49.*(crack-.5);
+ return strength*edge*reach*shore*max(bite,0.);
+}
 float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=w.x,v=w.z,sf=w.w,lat=abs(g.y);
  float e=e0>3500.?3500.+(e0-3500.)*.5:e0,f=${HF0.toFixed(5)},a=1.,rid=0.,hil=0.,wgt=1.;
  // Fade the ridge itself. Interpolating n toward .5 first created a full ridge just before an octave vanished.
@@ -356,7 +368,11 @@ float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=
  const float AN=1.99609375;
  e+=((m*${RIDGE_A}.+120.)*rid/AN*1.3-m*${VALLEY}.+(380.+500.*sst(900.,0.,abs(e0)))*hil/AN*(1.-m*.5))*(1.-.9*sf);
  float gl=sst(.66,.82,lat)*sst(.08,.35,m)*sst(1800.,400.,e0);
- if(gl>0.)e-=gl*1500.*(1.-sst(.01,.06,abs(fjordField(g).x)));
+ float bank=0.;
+ if(gl>0.){
+  bank=abs(fjordField(g).x);
+  e-=gl*1500.*(1.-sst(.01,.06,bank));
+ }
  if(v>.15){vec3 x=g*${VOLF.toFixed(5)},fl=floor(x);ivec3 i=ivec3(fl);
   if(ih(i+ivec3(0,0,77))<.55){
    vec3 offset=ventOffset(x);float dd=length(offset)*4.;
@@ -364,6 +380,18 @@ float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=
     float rise=v*(1800.+1600.*ih(i+ivec3(0,0,81)));
     e+=rise*ventProfile(g,x,offset,dd,e,rise);
    }
+  }
+ }
+ // The coarse search can skip a subtractive cut. Resolve it at the
+ // surface, after adding the cone, to protect the actual contact point.
+ if(uFjordCraft.w>.5&&k>3.&&bank>.012&&bank<.091&&e<760.&&e> -205.){
+  vec3 p=g*uPR,surface=p+g*max(e,0.);
+  float dist=min(length(surface-uRimEye.xyz),length(surface-uFjordCraft.xyz));
+  float reach=sst(460.,1450.,dist)*sst(280000.,96000.,length(p-uRimEye.xyz));
+  if(reach>0.){
+   float broad=tn(p/534.),block=tn(p/211.),crack=tn(p/79.);
+   e-=fjordCut(bank,gl,e,reach*sst(3.,4.,k),broad,block,crack);
+   m=max(m,.94); // shorten march steps at the cliff face
   }
  }
  return e;}
@@ -1193,6 +1221,47 @@ vec3 estuary(vec3 pf,vec3 base,float sea,float h,float fw,float slope){
 // (Q403, PLAYTEST #99) hw: how much the height changes across this pixel (fwidth in main). The coast was a hard h < 0
 // per pixel, a staircase from afar; now sea and land blend over ±hw/2 (sharp close up, soft from orbit), and the
 // shallow fringe and the beach widen with it
+// Use the same glacial belt on the two sides of the waterline.
+// Steep banks expose tilted beds. Wet toes are dark, sheltered ledges
+// keep a little vegetation, and the surf breaks up around the skerries.
+float fjordBank(vec3 g,vec4 w,float fw){
+ float belt=sst(.66,.82,abs(g.y))*sst(.08,.35,w.y)*sst(1800.,400.,w.x);
+ if(belt<=0.)return 0.;
+ float r=abs(fjordField(g).x);
+ return belt*sst(.005,.026,r)*sst(.107,.061,r)*sst(730.,210.,fw);
+}
+void fjordRock(vec3 pf,vec3 loc,float h,float fw,float slope,float bank,inout vec3 col,inout vec3 npf){
+ vec3 p=pf*uPR;
+ vec4 fault=bedrock(p/11400.,fw*(64./11400.));
+ vec4 joint=bedrock((p+fault.xyz*19.)/1600.,fw*.04);
+ vec4 chip=bedrock(loc/250.,fw*.256);
+ float face=sst(.024,.176,slope+.036*joint.w);
+ float veil=bank*sst(960.,380.,h)*max(face,.88*sst(77.,8.,h));
+ float cut=sst(39.,6.,fw);
+ float phase=h*.087+dot(p,vec3(.009,-.013,.006))+fault.w*2.9+joint.y*1.15+chip.y*.51;
+ float beds=sin(phase)+.52*sin(phase*2.67+chip.w)*sst(14.,2.,fw);
+ float seam=sst(-.64,-1.21,beds)*cut;
+ float vein=sst(.55,1.34,beds)*cut;
+ vec3 stone=mix(vec3(.046,.053,.063),vec3(.19,.149,.107),sst(-.33,.45,fault.y+.54*joint.x));
+ stone*=clamp(1.+1.35*joint.w+1.09*chip.w-.32*seam+.21*vein,.29,1.76);
+ stone=mix(stone,vec3(.047,.072,.032),sst(.23,.045,slope)*sst(29.,78.,h)*sst(.04,.27,joint.y+fault.x));
+ stone*=mix(.39,1.,sst(1.,19.,h+chip.w*9.));
+ col=mix(col,stone,veil);
+ vec3 bump=joint.xyz*.49+chip.xyz*.36+pf*(.11*beds*cut);
+ npf=normalize(npf+(bump-npf*dot(npf,bump))*veil);
+ gRockFill=max(gRockFill,.85*veil);
+ gLit*=1.-veil;
+}
+vec3 fjordSurf(vec3 pf,vec3 loc,float dp,float fw,float bank,vec3 sea){
+ vec4 shoal=bedrock(pf*(uPR/7900.),fw*(64./7900.));
+ vec4 spray=bedrock(loc/500.,fw*.128);
+ float shelf=sst(208.,30.,dp+86.*shoal.w);
+ float wash=sst(26.,1.,abs(dp-7.+18.*shoal.z+11.*spray.y));
+ float lace=sst(-.24,.23,shoal.y+spray.x+.44*spray.w);
+ vec3 water=mix(vec3(.008,.047,.074),vec3(.019,.107,.121),shelf);
+ water=mix(water,vec3(.34,.49,.47),wash*(.07+.83*lace));
+ return mix(sea,water,bank*sst(310.,119.,dp));
+}
 vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw,float hw,out float ocean,vec3 loc){
  gRockFill=0.;gMarsh=0.;
  gPack=0.;
@@ -1213,6 +1282,10 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
    }
   }
   if(uReefs>.5&&abs(pf.y)<.50&&dp<960.&&fw<3800.)seaC=reefWater(pf,dp,fw,seaC);
+  if(uFjordCraft.w>.5&&abs(pf.y)>.66&&dp<310.&&fw<730.){
+   vec3 fg=toGen(pf);float bank=fjordBank(fg,wTex(fg),fw);
+   if(bank>.001)seaC=fjordSurf(pf,loc,dp,fw,bank,seaC);
+  }
   if(uPolar>.5&&abs(pf.y)>.891)seaC=packIce(pf,h,fw,seaC);
   if(sea>=1.)return seaC;}
  vec3 g=toGen(pf);vec4 w=wTex(g),cl=texture(uClim,wUV(g));
@@ -1292,6 +1365,10 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
   col=mix(col,vec3(.028,.026,.031)*clamp(.95+1.2*sand.w+.5*det,.5,1.7),shore);
  }
  if(uVolcano>.5&&v>.15&&fw<920.)volcanicRock(g,pf,loc,v,fw,col);
+ if(uFjordCraft.w>.5&&abs(pf.y)>.66&&h<960.&&fw<730.){
+  float bank=fjordBank(g,w,fw);
+  if(bank>.001)fjordRock(pf,loc,h,fw,slope,bank,col,npf);
+ }
  if(uPolar>.5&&abs(pf.y)>.83&&T<-.5)glacier(g,pf,loc,fw,slope,T,m,w.x,snow,ice,npf);
  return mix(mix(col,snow,max(sn,ice)),seaC,sea);}
 // clouds: one thin shell at 3 km. Coverage is the same value noise, in planet-fixed coordinates (so weather turns with the
@@ -3661,6 +3738,7 @@ let ICE_VARY=true;   // false: the old uniform ice caps on the high ranges (A/B,
 let POLAR_FX=true;   // false for comparisons without sea ice and ice streams
 let REEF_FX=true;    // false for comparisons without the tropical reef survey
 let VOLCANO_FX=true; // false for comparisons without the lava fields and crater minerals
+let FJORD_FX=true;   // false for the original smooth fjord banks
 let CLOUD_VARY=true;   // false: no 9 km swell in the deck's top heights (A/B, Q65: a more varied deck seen from 8 km)
 let CLOUD_SHADOW_V=true;   // false: the ground keeps the shell's cloud shadow under the volume too (A/B, Q65)
 let CLOUD_DT=0;   // debug/reference views only: shifts the drawn weather in time (s). cloudAt (satellites) ignores it

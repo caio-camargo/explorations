@@ -2175,3 +2175,36 @@
     clear && fields===9 && coasts>=3 && !uphill && !edge && Buffer.from(data).equals(Buffer.from(bake(n))),
     fields+' crater fields, '+coasts+' coasts, '+uphill+' high samples, '+edge+' edge samples');
 }
+
+// aerofx-85. Evaluate the shader's erosion on real Paly Port cross-sections.
+// The stack tops were dry land already. The water around them is a visual cut.
+{
+  const G=new Function(src+'\nreturn {mapU,WTW,WTH,FJ1,FJ2,TELLUS,tn,sstep,wSpl,hgtGen,siteFrame,norm,add,mul}')();
+  const body=html.split('float fjordCut(')[1].split('\n}')[0];
+  const cut=new Function('sst','abs','max','return function('+body.replace(/float (?=\w+=)/g,'let ').replace(/float /g,'')+'}')(G.sstep,Math.abs,Math.max);
+  const reach=new Function('sst','dist','eye','return '+html.match(/float reach=([^;]*length\(p-uRimEye\.xyz\)[^;]*);/)[1]
+    .replace('length(p-uRimEye.xyz)','eye'));
+  const R=G.TELLUS.R,p=G.mapU(G.WTW,G.WTH,922.20223,419.69099),f=G.siteFrame(p);
+  let high=0,wet=0,errors=0;
+  function sample(x,y){
+    const g=G.norm(G.add(p,G.add(G.mul(f.e,x/R),G.mul(f.n,y/R))));
+    const [e,m]=G.wSpl(g),h=G.hgtGen(g),n=s=>G.tn(...G.mul(g,R/s));
+    const w=G.tn(g[0]*G.FJ1,g[1]*G.FJ1+5,g[2]*G.FJ1)-.5;
+    const r=Math.abs(G.tn(g[0]*G.FJ2+3*w,g[1]*G.FJ2,g[2]*G.FJ2+3*w)-.5);
+    const a=G.sstep(.66,.82,Math.abs(g[1]))*G.sstep(.08,.35,m)*G.sstep(1800,400,e);
+    const loss=t=>cut(r,a,h,t,n(534),n(211),n(79)),d=loss(reach(G.sstep,2500,6400));
+    if(!(d>=0 && d<330) || loss(reach(G.sstep,400,6400))!==0 || loss(reach(G.sstep,2500,300000))!==0)errors++;
+    if(h>0 && h<d)wet++;
+    high=Math.max(high,d);
+    return h-d;
+  }
+  for(let x=0;x<=7600;x+=25)sample(x,900);
+  let stacks=0;
+  for(const [x,y] of [[5475,1475],[5250,-900]]){
+    const peak=sample(x,y),ring=Array.from({length:64},(_,i)=>sample(x+180*Math.cos(i*Math.PI/32),y+180*Math.sin(i*Math.PI/32)));
+    if(peak>30 && Math.max(...ring)<0)stacks++;
+  }
+  check('Two isolated Paly Port stacks, channel stays open, no erosion at contact or on the full disc',
+    stacks===2 && wet>10 && high>150 && !errors && html.includes('min(length(surface-uRimEye.xyz),length(surface-uFjordCraft.xyz))'),
+    stacks+' stacks, '+wet+' flooded samples, '+Math.round(high)+' m maximum cut, '+errors+' errors');
+}

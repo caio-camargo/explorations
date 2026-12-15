@@ -38,6 +38,23 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Fjords and sea stacks
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.414 in `explorations/launchpad/`. Added erosion to glacial banks in
+  `app/gl.js` and `app/render.js`, with wet rock, ledges, isolated stacks
+  and surf. The extra cut fades near the camera and current craft. No
+  changes to landing physics, parts or missions. Updated `sim/core.js`,
+  `views.js` 363–370, `tests/look.mjs` aerofx-85, `TESTING.md` 449,
+  `NOTES.md` and `notes/look.md`.
+- Smoke, focused terrain tests, lint, numbering, doc index, links and
+  headers passed. High and Low comparison gallery in
+  `C:/Users/caioa/dev/launchpad/output/graphics-fjords/compare.html`.
+- Follow up on the pre-existing sky gap below a distant mountain from
+  a grazing angle. Reproduction details in `notes/look.md`.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Volcanic islands and calderas
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

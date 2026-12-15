@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.18 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.19 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3761,3 +3761,27 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   and the coastal cone measured 4.96 and 4.89 ms. Short samples on a
   shared machine. Fenka's channels remain visible at 120 km. At Paly
   Port the original fjord still has an unusually smooth outline.
+
+## v1.414 — Rocky fjords and sea stacks on Tellus (2026-12-15, look & sound)
+
+- Paly Port's long smooth walls came from the single cross-section used
+  to carve glacial valleys. The renderer now cuts coves into the banks
+  on three scales. Some blocks remain isolated as stacks. Tilted beds,
+  ledges, dark wet rock and broken foam pick out the new contours.
+- The depth and sky passes use the same profile. The extra cut is
+  subtractive and confined to the banks. It fades out at the full disc
+  and within 460 m of the camera or current craft, with the transition
+  complete at 1,450 m. The original floor, landing heights and splash
+  tests are unchanged. These are distant visual features. The new coves
+  can close as the craft approaches, so use the original map for landing.
+- FJORD_FX compares views 363–370 against v1.413. TESTING 449.
+  Aerofx-85 samples the shader's cut over real terrain, including two
+  stack tops at Paly Port and water samples all the way around them.
+- On a laptop RTX 5050 at 1258 × 702 on High, sky plus depth took
+  7.79 ms with the pass and 6.96 ms without at view 363. In the narrows
+  at 57.548° N, 136.152° W it took 9.87 ms with and 9.30 ms without.
+  Short samples on the shared machine.
+- Follow-up for the terrain marcher. A grazing view from the bank
+  at the narrows showed a sky gap below the distant mountain with
+  FJORD_FX both off and on. Reproduce at grid (921.72304,419.19305),
+  time 47790, distance 1660, pitch .33 and yaw .62.

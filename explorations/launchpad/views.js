@@ -614,7 +614,8 @@ window.refView = async (n) => {
   // 339–346. Glacier troughs, shelf and broken pack. Aim at sea level over water.
   // 347–354. Tropical lagoons and reef passes, one per surveyed island chain.
   // 355–362. Volcanic islands, lava fields and crater interiors.
-  if (n >= 333 && n <= 362) {
+  // 363–370. Fjord banks, headlands and sea stacks in both hemispheres.
+  if (n >= 333 && n <= 370) {
     const [i,j,time,dist,pitch,yaw,name] = [
       [217,303,28125,63000,1.57,0,'Paan delta'],
       [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
@@ -645,7 +646,15 @@ window.refView = async (n) => {
       [789.51674,300.226,14460,9600,1.3,1.55,'Gorlo basalt channels'],
       [922.20223,419.69099,20160,6800,0.6,2.6,'Paly Port volcanic island'],
       [263.79726,222.88837,7980,46500,1.4,0.1,'Emmar Bay island from above'],
-      [773.30301,259.98224,14100,120000,1.5,0,'Fenka from orbit']
+      [773.30301,259.98224,14100,120000,1.5,0,'Fenka from orbit'],
+      [922.20223,419.69099,20160,6800,0.6,2.6,'Paly Port volcano and sound'],
+      [921.08768,419.74811,47790,5600,0.78,0.02,'Paly Port skerries'],
+      [921.16497,419.6895,47790,2800,0.72,1.67,'Paly Port inner cliffs'],
+      [920.17816,419.80429,54720,4400,0.5,1.7,'Paly Port stacks'],
+      [1,103,26190,14000,1.24,0,'Gorka Bay fjord'],
+      [483,103,8280,10100,0.77,0.35,'Loal Heights inlets'],
+      [619,110,15750,9200,0.74,2.34,'Alal walls'],
+      [922.20223,419.69099,18990,115000,1.48,0,'Paly Port from orbit']
     ][n-333];
     await window.refView(313);
     const u = fromGen(mapU(WTW,WTH,i,j));
