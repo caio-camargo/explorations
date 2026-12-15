@@ -157,6 +157,7 @@ function render(){spoolFrame();
   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D_ARRAY,TIDAL_TEX);
   gl.uniform1i(PSKY.u.uTidal,9);gl.activeTexture(gl.TEXTURE0);
   gl.uniform1f(PSKY.u.uPolar,POLAR_FX?1:0);
+  gl.uniform1f(PSKY.u.uReefs,REEF_FX?1:0);
   gl.depthFunc(gl.ALWAYS);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);
   profMark('moons');drawMoons(camW,R,U,Fw,tanX,tanY)}
   const V=[R[0],U[0],-Fw[0],0,R[1],U[1],-Fw[1],0,R[2],U[2],-Fw[2],0,0,0,0,1],P=[1/tanX,0,0,0,0,1/tanY,0,0,0,0,-1,-1,0,0,-.2,0],VP=mmul(P,V);

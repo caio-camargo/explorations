@@ -1895,7 +1895,7 @@
     `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
 
-// aerofx-74. Q509: exercise the actual placement code and the game's noise with a synthetic straight
+// aerofx-82. Q509: exercise the actual placement code and the game's noise with a synthetic straight
 // access road through the grove. Trees are visual only, on the level shelf around the pad.
 {
   const H = html.replace(/\r\n/g, '\n');
@@ -2106,4 +2106,36 @@
   check('Shelf, pack and southern sea views are water. Ice masks glint and reflection together',
     sea(585,484)<0 && sea(585,484)>-570 && sea(60,470)<-570 && sea(125,42)<-570
     && G.SITES.every(t=>Math.abs(t.u[1])<.83) && html.includes('gl*=1.-gPack;Fr*=1.-gPack;'));
+}
+
+// aerofx-83. The surveyed rims cross real islands and leave their passes open.
+{
+  const code=html.slice(html.indexOf('// ==== REEF SURVEY BEGIN'),html.indexOf('// ==== REEF SURVEY END'));
+  const {sites,height}=new Function(src+'\n'+code+
+    '\nreturn {sites:REEF_SITES,height:(x,y)=>terrainH(fromGen(mapU(WTW,WTH,x,y)))}')();
+  // Use the shader's cubic interpolation at the same angular samples.
+  const expr=html.match(/float r=(mix\(b1,b2,[^;]+);/)[1];
+  const radius=new Function('mix','t','b0','b1','b2','b3','return '+expr);
+  let dry=0,wet=0,channels=0,shallowest=-Infinity;
+  for(const [i,j,rx,ry,[main,width,...minor],...rim] of sites){
+    function at(a,f=1){
+      const k=Math.floor(a),angle=a*Math.PI/6;
+      const scale=radius((x,y,t)=>x+(y-x)*t,a-k,...[11,0,1,2].map(m=>rim[(k+m)%12]/100));
+      return height(i+rx*f*scale*Math.cos(angle),j+ry*f*scale*Math.sin(angle));
+    }
+    let land=0;
+    for(let n=0;n<120;n++)if(at(n/10)>0)land++;
+    if(land>0)dry++;
+    if(land<90 && height(i,j)<0)wet++;
+    for(const pass of [main,...minor]){
+      channels++;
+      const span=.06*(pass===main?width:.45);
+      for(const a of [pass-span,pass,pass+span]){
+        for(let n=0;n<=30;n++)shallowest=Math.max(shallowest,at(a,.68+n*.02));
+      }
+    }
+  }
+  check('Every lagoon is over water, has real land on its rim and a submerged passage out',
+    sites.length===8 && dry===sites.length && wet===sites.length && channels===16 && shallowest<0,
+    dry+' island chains, '+wet+' lagoons, '+channels+' passes, shallowest sample '+Math.round(-shallowest)+' m');
 }

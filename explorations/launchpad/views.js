@@ -612,7 +612,8 @@ window.refView = async (n) => {
   }
   // 333–338. Coastlines at the same generator coordinates as the delta survey.
   // 339–346. Glacier troughs, shelf and broken pack. Aim at sea level over water.
-  if (n >= 333 && n <= 346) {
+  // 347–354. Tropical lagoons and reef passes, one per surveyed island chain.
+  if (n >= 333 && n <= 354) {
     const [i,j,time,dist,pitch,yaw,name] = [
       [217,303,28125,63000,1.57,0,'Paan delta'],
       [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
@@ -627,7 +628,15 @@ window.refView = async (n) => {
       [585,484,13050,78000,1.52,0.04,'coastal shelf'],
       [60,470,27000,78000,1.52,0.04,'pack ice'],
       [60,470,27000,38000,0.42,2.4,'open leads'],
-      [60,470,27000,180000,1.42,0.1,'ice edge from orbit']
+      [60,470,27000,180000,1.42,0.1,'ice edge from orbit'],
+      [583.28,210.23,16020,54700,1.566,0,'Isquel lagoon'],
+      [297,266.65,152400,67500,1.566,0,'Kaos Beach lagoon'],
+      [739,243.18,157920,96500,1.566,0,'Selhav lagoon'],
+      [768.62,288.12,79320,32760,0.79,1.44,'Gorlo reef flyover'],
+      [135.2,287.85,3645,39767,0.79,-0.09,'Paan reef flyover'],
+      [828.4,204.55,80400,65100,1.566,0,'Kari lagoon'],
+      [946.5,203.18,26100,64500,1.566,0,'Goral Beach lagoon'],
+      [306,322.33,8550,46000,1.566,0,'Ortel lagoon']
     ][n-333];
     await window.refView(313);
     const u = fromGen(mapU(WTW,WTH,i,j));

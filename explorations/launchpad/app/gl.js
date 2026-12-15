@@ -30,6 +30,23 @@ const SEL_GL=(()=>{const R=SELENE.R,Dt=GR_DT/(SELENE.mu/(R*R)),B=grBands(R,GR_C)
 const float SBHI[6]=float[6](${B.map(b=>f(b.Dhi)).join(',')}),SBLO[6]=float[6](${B.map(b=>f(b.Dlo)).join(',')}),SBLAM[6]=float[6](${B.map(b=>f(b.lam)).join(',')}),
  SBUA[6]=float[6](${B.map(b=>f(Math.min(.5,Math.cos(.9553+b.Dhi/R)))).join(',')}),SBRIM[6]=float[6](${rims.map(f).join(',')});const float SBUA0=${f(Math.min(...B.map(b=>Math.min(.5,Math.cos(.9553+b.Dhi/R)))))};
 const float SBREL[6]=float[6](${B.map((b,i)=>f(+((b.Dhi<Dt?.2*b.Dhi:.138*Dt*(b.Dhi/Dt)**.301)+rims[i]).toFixed(1))).join(',')});   // (G4) each band's largest crater, floor to rim: how high it can stand in a shadow ray's way`}})();
+// ==== REEF SURVEY BEGIN
+// Warm basins ringed by existing islands. Centres and radii are in
+// generator texels. Passes use 30° sectors starting along +i and
+// turning toward +j. Each list holds the main pass, its width multiplier,
+// then any smaller cuts. The twelve remaining values are radii in percent.
+const REEF_SITES=[
+  [583.28,210.23,2.35,2.16, [7.5,0.91],  108,99,92,100,116,104,89,86,99,116,113,108], // Isquel
+  [297,266.65,2.81,2.14, [2.3,1.34,10.2],  98,90,108,118,97,104,88,96,106,108,115,87], // Kaos Beach
+  [739,243.18,4.5,4.14, [4.1,1.08,10.4,0.2],  98,96,91,112,96,118,106,93,104,96,114,84], // Selhav
+  [768.62,288.12,1.6,1.33, [4.7,1.38,6.4],  87,94,120,115,107,98,79,91,107,110,96,81], // Gorlo
+  [135.2,287.85,1.41,1.9, [8.6,0.74,4.8],  96,106,115,90,112,99,86,94,119,100,79,93], // Paan
+  [828.4,204.55,2.68,2.67, [10.3,1.66,7.5,4.6],  119,105,94,99,115,94,86,80,92,94,84,108], // Kari
+  [946.5,203.18,2.72,2.9, [9.9,1.13,1.3],  84,96,114,104,112,101,87,103,108,120,96,79], // Goral Beach
+  [306,322.33,1.8,2.3, [6.1,0.69],  109,96,89,86,99,117,95,80,92,111,83,119]  // Ortel
+];
+// ==== REEF SURVEY END
+
 // ==== TIDAL CHANNELS BEGIN
 // Surveyed on the generator grid, with (12,12) at the named texel and
 // one division = 1/4 texel (~1.95 km north to south). Y runs south.
@@ -828,6 +845,75 @@ vec4 tidalSample(vec3 g,vec3 p,float fw){
  }
  return vec4(0.);
 }
+// Fringing reefs and submerged atolls. The survey is in the same frame
+// as the islands. The colour stays inside the ocean branch of tellus().
+uniform float uReefs;
+vec3 reefWater(vec3 pf,float dp,float fw,vec3 sea){
+ vec2 grid=wUV(toGen(pf))*vec2(${WTW}.,${WTH}.)-.5;
+ const vec4 site[${REEF_SITES.length}]=vec4[](${REEF_SITES.map(s=>'vec4('+s.slice(0,4).map(x=>x.toFixed(2)).join(',')+')').join(',')});
+ const vec4 passes[${REEF_SITES.length}]=vec4[](${REEF_SITES.map(s=>'vec4('+[...s[4],-1,-1].slice(0,4).map(x=>x.toFixed(2)).join(',')+')').join(',')});
+ const float rim[${REEF_SITES.length*12}]=float[](${REEF_SITES.flatMap(s=>s.slice(5).map(x=>(x/100).toFixed(2))).join(',')});
+ int index=-1;
+ vec2 q=vec2(0.);
+ for(int i=0;i<${REEF_SITES.length};i++){
+  vec2 d=(grid-site[i].xy)/site[i].zw;
+  if(dot(d,d)<3.24){index=i;q=d;break;}
+ }
+ if(index<0)return sea;
+ vec3 p=pf*uPR;
+ // A periodic cubic curve follows the island chain without corners where
+ // two sectors meet. The pass cuts right through the wall to the lagoon.
+ float radius=length(q);
+ float a=radius>.001?mod(atan(q.y,q.x)*1.9098593,12.):0.;
+ int k=int(floor(a)),j=index*12;
+ float t=fract(a);
+ float b0=rim[j+(k+11)%12],b1=rim[j+k%12],b2=rim[j+(k+1)%12],b3=rim[j+(k+2)%12];
+ float r=mix(b1,b2,t*t*(3.-2.*t))+.5*t*(1.-t)*((b2-b0)*(1.-t)-(b3-b1)*t);
+ float sizeM=(3.14159265*uPR/${WTW}.)*(site[index].z+site[index].w);
+ float px=fw/sizeM;
+ vec4 shoal=bedrock(p/8400.,fw*(64./8400.));
+ vec4 heads=bedrock((p+63.*shoal.xyz)/1360.,fw*(64./1360.));
+ float bank=vn(p/4100.+5.)-.5;
+ float patchy=vn(p/890.)-.5;
+ float d=radius-r+.125*bank+.067*shoal.w+.037*patchy+.017*heads.w;
+ // Narrow passes curve with the bank. Keep a clear path at their centres.
+ vec4 cuts=passes[index];
+ float arc=a+.27*bank+.082*patchy+.051*shoal.x;
+ vec3 angles=abs(mod(arc-cuts.xzw+6.,12.)-6.);
+ float cut=sst(.076,.33,angles.x/cuts.y+.07*shoal.w);
+ if(cuts.z>=0.)cut*=sst(.035,.21,angles.y);
+ if(cuts.w>=0.)cut*=sst(.02,.14,angles.z);
+ float live=sst(.18,.48,vn(p/5700.+17.)+.27*shoal.y+.12*heads.w);
+ float wall=cut*(.075+.925*live)*sst(.5,.78,radius);
+ float shallows=sst(260.,38.,dp);
+ float coral=sst(.34,.70,.5+.65*shoal.w+.57*heads.w+.59*patchy);
+ float rubble=bedrock((p+heads.xyz*22.)/290.,fw*(64./290.)).w;
+ coral=clamp(coral+.64*rubble,0.,1.);
+ // Pale sand inside the lagoon, deeper blue cuts and dark coral heads.
+ float shelf=sst(.31+px,.03,abs(d+.06))*wall;
+ float light=clamp(.15+.4*shallows+.44*bank+.27*shoal.w+.57*shelf,0.,1.);
+ vec3 lagoon=mix(vec3(.005,.083,.134),vec3(.025,.34,.305),sst(.02,.64,light));
+ lagoon=mix(lagoon,vec3(.259,.405,.304),sst(.62,1.,light+.15*heads.z));
+ lagoon=mix(lagoon,vec3(.008,.088,.071),coral*sst(.19,.71,light)*.86);
+ float pool=sst(.06+px,-.16,d)*mix(1.,cut,sst(.48,.9,radius));
+ float apron=sst(.30+px,.04,d)*wall;
+ vec3 col=mix(sea,lagoon,max(pool,apron)*sst(850.,480.,dp));
+ // The crest breaks into cream sand cays, blue holes and a narrow outer
+ // line of white water. Average subpixel bands over the ground footprint.
+ float width=.083+.061*shoal.x+.05*patchy+.041*bank;
+ float ridge=sst(width+px,.014,abs(d))*wall*min(1.,width/max(px,.001));
+ vec3 crest=mix(vec3(.32,.45,.325),vec3(.026,.129,.084),coral);
+ crest=mix(crest,vec3(.61,.54,.323),sst(.47,.79,.43+.52*shoal.x+.42*heads.z+.44*patchy)*sst(.07,.0,abs(d+.024)));
+ col=mix(col,crest,ridge);
+ float w=.009+96./sizeM;
+ float foam=sst(w+px,0.,abs(d-width*.86+.013*rubble))*min(1.,w/max(px,.001));
+ col=mix(col,vec3(.69,.78,.73),foam*wall*sst(.16,.6,.5+.72*heads.x+.35*patchy+.48*rubble));
+ // Light, broken fringes around real beaches continue beyond the ring.
+ float fringe=sst(135.,6.,dp)*sst(1.8,1.28,radius);
+ col=mix(col,mix(vec3(.056,.29,.251),vec3(.23,.38,.297),shallows),fringe*(.78-.44*coral));
+ return mix(sea,col,sst(1.8,1.46,radius)*sst(960.,645.,dp)*sst(3800.,970.,fw));
+}
+
 // Polar seas. Project onto the polar plane so that leads cross the date
 // line and the pole. Return the gap to the next floe and the age of this one.
 uniform float uPolar;
@@ -991,6 +1077,7 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  float sea=hw>1.?sst(.5*hw,-.5*hw,h):step(h,0.);vec3 seaC=vec3(0.);ocean=sea;
  if(sea>0.){float dp=max(-h,0.);vec3 col=mix(vec3(.007,.04,.11),vec3(.003,.016,.06),sst(200.,3000.,dp));col=mix(col,vec3(.006,.03,.045),.45*sst(.55,.85,abs(pf.y)));   // (Q323) greener cold seas
   seaC=mix(col,vec3(.02,.11,.12),pow(sst(70.+.5*hw,0.,dp),2.));                      // shallow turquoise over the shelf
+  if(uReefs>.5&&abs(pf.y)<.50&&dp<960.&&fw<3800.)seaC=reefWater(pf,dp,fw,seaC);
   if(uPolar>.5&&abs(pf.y)>.891)seaC=packIce(pf,h,fw,seaC);
   if(sea>=1.)return seaC;}
  vec3 g=toGen(pf);vec4 w=wTex(g),cl=texture(uClim,wUV(g));
@@ -3429,6 +3516,7 @@ function groundFrame(camW){const b=S.body,p=add(bodyPos(b,simT),S.r);
 let CLOUD_VOL=true;   // false: the flat shell everywhere (A/B)
 let ICE_VARY=true;   // false: the old uniform ice caps on the high ranges (A/B, Q52)
 let POLAR_FX=true;   // false for comparisons without sea ice and ice streams
+let REEF_FX=true;    // false for comparisons without the tropical reef survey
 let CLOUD_VARY=true;   // false: no 9 km swell in the deck's top heights (A/B, Q65: a more varied deck seen from 8 km)
 let CLOUD_SHADOW_V=true;   // false: the ground keeps the shell's cloud shadow under the volume too (A/B, Q65)
 let CLOUD_DT=0;   // debug/reference views only: shifts the drawn weather in time (s). cloudAt (satellites) ignores it

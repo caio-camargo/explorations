@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.16 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.17 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3509,7 +3509,7 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   (view 146, RTX 5050 Laptop, 1258 × 702, RS 1, two runs each). This measures geometry and shadows,
   excluding changes to the sky shader. The tuned pass has 3,684 trees in view 146 and 571 at Cape.
   Two further High runs at RS 1 gave 0.642 and 0.800 ms for pads, versus 0.081 and 0.084 ms with
-  trees switched off. No integrated GPU measurement. Test aerofx-74, TESTING 439.
+  trees switched off. No integrated GPU measurement. Test aerofx-82, TESTING 439.
 - These are visual trees on `SURF_PAD`. No collision or tape change. Away from the level ranges,
   use the existing `surfaceHit` 20 m cells to drive instance placement if landing hazards are to be
   visible. A world-scale pass would need a bounded cache around the camera and a terrain height per
@@ -3719,3 +3719,21 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   Laptop gave 1.67 ms for the sky pass with the effect off and 2.17 ms
   with it on. The sum of profiled passes went from 5.58 to 6.03 ms.
   These numbers describe this view on one machine.
+
+## v1.412 — Tropical reefs and lagoons on Tellus (2026-12-14, look & sound)
+
+- Eight warm-water basins have individual submerged rims. A periodic cubic
+  curve follows twelve surveyed radii around each island chain. The
+  first version had the same gap in every rim. The final shapes have
+  sixteen passes of varying widths, one to three per lagoon, with coral
+  patches, pale sand and broken white water along the outer rim.
+- These are sea colours. Dry land is the original terrain and the sea keeps
+  its glint and splashdown physics. No change to parts or missions. The
+  reef pass uses existing noise and textures within the sky shader.
+- Views 347–354, TESTING 447. Toggle REEF_FX for a comparison. Aerofx-83
+  checks island and water samples along the rims and through all passes.
+  The earlier grove check moved to aerofx-82 to avoid the hardware test
+  on main that also used 74.
+- At 1258 × 702 on High, the sky pass over Isquel took 4.44 and 4.28 ms
+  with reefs and 4.23 and 3.70 ms without on an RTX 5050 Laptop. Overall
+  frame times varied considerably on the shared machine.
