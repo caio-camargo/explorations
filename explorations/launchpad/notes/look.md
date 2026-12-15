@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.15 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.16 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3696,3 +3696,26 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - A zero-strength sediment sample used to draw a disk of marsh offshore.
   The map builder now distinguishes an omitted sediment value from zero.
   Aerofx-80 checks open water at the ends of the five main currents.
+
+## v1.411 — Tellus glaciers and polar seas (2026-12-14, look & sound)
+
+- Blue glacier tongues and dark lateral moraines follow the same noise
+  contours that cut fjords into Tellus. A second field bends fractures
+  across the flow. The shade depends on local temperature and slope.
+- In both hemispheres, pale ice shelves hug the shallows. Farther out,
+  open leads separate large floes with smaller fragments between them.
+  The polar projection runs across the longitude seam. The coverage mask
+  also attenuates ocean glint and sky reflections.
+- These are visual changes in the sky shader. The floes stay fixed in the
+  planet frame. They add no terrain height or landing surface. Splashdowns
+  still use the ocean. No new texture, pass, part or mission.
+- Views 339–346 and TESTING 446 cover the coast and valleys. Set POLAR_FX
+  to false for the previous shading. Aerofx-81 checks 132 terrain samples
+  across four valleys against the shader field, plus shelf and sea depths.
+- The first floes looked too regular. Varying the area of the plates and
+  joining some seams under compression broke up the grid. A wider normal
+  sample in low polar valleys reduced speckle at grazing light.
+- A short High comparison at 1258 × 702 over the pack on an RTX 5050
+  Laptop gave 1.67 ms for the sky pass with the effect off and 2.17 ms
+  with it on. The sum of profiled passes went from 5.58 to 6.03 ms.
+  These numbers describe this view on one machine.

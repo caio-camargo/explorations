@@ -611,19 +611,29 @@ window.refView = async (n) => {
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }
   // 333–338. Coastlines at the same generator coordinates as the delta survey.
-  if (n >= 333 && n <= 338) {
+  // 339–346. Glacier troughs, shelf and broken pack. Aim at sea level over water.
+  if (n >= 333 && n <= 346) {
     const [i,j,time,dist,pitch,yaw,name] = [
       [217,303,28125,63000,1.57,0,'Paan delta'],
       [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
       [743,266,14085,26000,1.5,.2,'Fenka distributaries'],
       [625,148,17325,26000,1.5,.2,'Alal lagoon'],
       [217,304.5,28125,15800,.81,2.95,'Paan wetlands'],
-      [217,303,5085,110000,1.57,0,'Paan from orbit']
+      [217,303,5085,110000,1.57,0,'Paan from orbit'],
+      [245,454,0,26000,1.52,0.04,'northern ice streams'],
+      [236,466,4050,10600,0.63,0.5,'valley ice'],
+      [236,466,4050,4100,0.87,2.25,'glacier fractures'],
+      [227.5,50,2880,26000,1.52,0.04,'southern troughs'],
+      [585,484,13050,78000,1.52,0.04,'coastal shelf'],
+      [60,470,27000,78000,1.52,0.04,'pack ice'],
+      [60,470,27000,38000,0.42,2.4,'open leads'],
+      [60,470,27000,180000,1.42,0.1,'ice edge from orbit']
     ][n-333];
     await window.refView(313);
     const u = fromGen(mapU(WTW,WTH,i,j));
     simT = time; wxAt = time; CLOUD_DT = wxAt - tNow();
-    S.r = fromPF(TELLUS,mul(u,TELLUS.R+terrainH(u)),simT);
+    const h = terrainH(u);
+    S.r = fromPF(TELLUS,mul(u,TELLUS.R+(n < 339 ? h : Math.max(0,h))),simT);
     cam.dist = dist; cam.pitch = pitch; cam.yaw = yaw;
     render(); await settle(); bare(); return name;
   }

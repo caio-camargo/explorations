@@ -263,6 +263,13 @@ float ventProfile(vec3 g,vec3 x,vec3 offset,float d,float ground,float rise){
  crest+=rim*(.007*fold.z+.006*(cut-.5)-.014*notch);
  return mix(legacy,crest,fade);
 }
+// The painted ice stream and the cut in the height field share a centreline.
+// x is signed across the valley, y is the broad meander.
+vec2 fjordField(vec3 g){
+ const float F1=${FJ1.toFixed(5)},F2=${FJ2.toFixed(5)};
+ float wv=tn(vec3(g.x*F1,g.y*F1+5.,g.z*F1))-.5;
+ return vec2(tn(vec3(g.x*F2+wv*3.,g.y*F2,g.z*F2+wv*3.))-.5,wv);
+}
 float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=w.x,v=w.z,sf=w.w,lat=abs(g.y);
  float e=e0>3500.?3500.+(e0-3500.)*.5:e0,f=${HF0.toFixed(5)},a=1.,rid=0.,hil=0.,wgt=1.;
  // Fade the ridge itself. Interpolating n toward .5 first created a full ridge just before an octave vanished.
@@ -270,7 +277,7 @@ float hgtG(vec3 g,vec2 uv,float k,out float m){vec4 w=wTexUV(uv);m=w.y;float e0=
  const float AN=1.99609375;
  e+=((m*${RIDGE_A}.+120.)*rid/AN*1.3-m*${VALLEY}.+(380.+500.*sst(900.,0.,abs(e0)))*hil/AN*(1.-m*.5))*(1.-.9*sf);
  float gl=sst(.66,.82,lat)*sst(.08,.35,m)*sst(1800.,400.,e0);
- if(gl>0.){const float F1=${FJ1.toFixed(5)},F2=${FJ2.toFixed(5)};float wv=tn(vec3(g.x*F1,g.y*F1+5.,g.z*F1))-.5,l=abs(tn(vec3(g.x*F2+wv*3.,g.y*F2,g.z*F2+wv*3.))-.5);e-=gl*1500.*(1.-sst(.01,.06,l));}
+ if(gl>0.)e-=gl*1500.*(1.-sst(.01,.06,abs(fjordField(g).x)));
  if(v>.15){vec3 x=g*${VOLF.toFixed(5)},fl=floor(x);ivec3 i=ivec3(fl);
   if(ih(i+ivec3(0,0,77))<.55){
    vec3 offset=ventOffset(x);float dd=length(offset)*4.;
@@ -821,6 +828,122 @@ vec4 tidalSample(vec3 g,vec3 p,float fw){
  }
  return vec4(0.);
 }
+// Polar seas. Project onto the polar plane so that leads cross the date
+// line and the pole. Return the gap to the next floe and the age of this one.
+uniform float uPolar;
+float gPack;
+vec2 floe(vec2 q){
+ vec2 cell=floor(q),uv=fract(q);
+ float nearD=4.,nextD=4.,age=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 off=vec2(i,j),c=cell+off;
+  vec3 seed=vec3(c,3.7);
+  vec2 d=off+.5+.78*(vec2(h3(seed),h3(seed+9.1))-.5)-uv;
+  // Vary the size of each plate as well as its centre.
+  float weight=h3(seed+28.);
+  float r=dot(d,d)+.48*weight*weight;
+  if(r<nearD){nextD=nearD;nearD=r;age=weight;}
+  else nextD=min(nextD,r);
+ }
+ return vec2(sqrt(nextD)-sqrt(nearD),age);
+}
+vec3 packIce(vec3 pf,float h,float fw,vec3 ocean){
+ vec3 p=pf*uPR;
+ // The ice edge follows long lobes of cold water, with landfast ice over
+ // the shallows. All distances are planet-fixed, independent of the camera.
+ float drift=vn(p/92000.)-.5,wind=vn(p/24800.+5.)-.5;
+ float cold=sst(.921,.981,abs(pf.y)+.044*drift+.015*wind);
+ if(cold<.001)return ocean;
+ float shelf=sst(-570.,-65.,h+190.*wind+85.*drift)*sst(.22,.74,cold);
+ float cover=clamp(cold+.22*wind+.12*drift,0.,1.);
+ vec4 warp=bedrock(p/18000.,fw*(64./18000.));
+ vec4 grain=bedrock(p/1500.,fw*(64./1500.));
+ // A broad shear bends whole groups of floes. Compression joins some
+ // of their seams, leaving long leads through the consolidated pack.
+ vec2 shear=vec2(vn(p/35500.+8.),vn(p/30700.+31.))-.5;
+ vec2 q=p.xz+shear*18600.+warp.xz*1280.+grain.xz*177.;
+ vec2 slab=floe(mat2(.73,.46,-.38,1.24)*q/8250.);
+ float rough=vn(p/3250.)-.5;
+ float strain=vn(p/12600.+37.)+.36*wind+.26*warp.w+.19*rough;
+ float weld=sst(.67,.35,strain)*sst(.52,.87,cover);
+ float split=(1.-cover)*.24+.018+.064*slab.y+.094*rough+.12*(strain-.5);
+ float margin=slab.x-mix(split,-.035,shelf);
+ float aa=.01+fw/5700.;
+ float mainIce=sst(-aa,aa,margin)*sst(.32,.68,cover-.49*slab.y+.26*rough+.19*warp.w);
+ // The sheet is continuous at the coast. Smaller fragments fill part of
+ // the open water between detached plates, with a dark blue lip at the edge.
+ float area=max(max(weld,shelf),mainIce);
+ float edge=sst(.083+aa,.0,abs(margin))*(1.-max(weld,shelf));
+ if(fw<680.){
+  vec2 bits=floe(mat2(.9,.55,-.5,.74)*q/990.);
+  float d=bits.x-.072-.28*bits.y+.18*rough+.17*grain.w;
+  float small=sst(-.035-fw/970.,.035+fw/970.,d)*sst(.24,.59,cover+.67*rough-.61*bits.y-.28*strain+.31*grain.z);
+  float closeUp=sst(680.,180.,fw);
+  area=max(area,small*closeUp);
+  edge=max(edge,closeUp*sst(.12,.0,abs(d))*(1.-mainIce)*(1.-max(weld,shelf)));
+ }
+ float avg=mix(cover*.76,1.,max(shelf,weld));
+ gPack=mix(area,avg,sst(750.,3700.,fw))*sst(0.,.3,cold);
+ float chalk=clamp(.52+.31*mix(slab.y,.5,max(weld,shelf))+.47*rough+.41*warp.w+.39*grain.w+.32*shelf,0.,1.);
+ vec3 ice=mix(vec3(.125,.273,.356),vec3(.67,.76,.79),chalk);
+ ice=mix(ice,vec3(.036,.175,.23),edge*sst(900.,80.,fw)*.86);
+ float fissure=sst(.032+aa,.0,slab.x)*sst(640.,60.,fw)*sst(.38,.74,strain);
+ // A few long rifts traverse both the coastal shelf and the floes.
+ float rift=abs(shear.x+.11*warp.y+.026*grain.z);
+ float mouth=sst(.021+fw/29000.,.0,rift)*sst(1200.,240.,fw)*sst(.15,.54,strain);
+ ice=mix(ice,vec3(.026,.144,.21),mouth*.91);
+ ice*=1.-.49*fissure;
+ gPack*=1.-.85*mouth*sst(.26,.78,cover);
+ if(fw<25.)ice*=1.+.36*bedrock(p/210.,fw*(64./210.)).w*sst(25.,3.,fw);
+ return mix(ocean,ice,gPack);
+}
+// Old blue ice pools in the low troughs. The dark lateral moraines follow
+// the same bends as the fjords, while fractures break across the flow.
+void glacier(vec3 g,vec3 pf,vec3 loc,float fw,float slope,float T,float m,float e,
+             inout vec3 snow,inout float ice,inout vec3 npf){
+ float cold=sst(.83,.897,abs(pf.y))*sst(-.5,-7.,T)*sst(.18,.036,slope)*sst(2600.,580.,fw);
+ if(cold<.001)return;
+ vec3 p=pf*uPR;
+ vec4 scour=bedrock(p/7600.,fw*(64./7600.));
+ vec4 seam=bedrock(p/890.,fw*(64./890.));
+ vec2 valley=fjordField(g);
+ float side=abs(valley.x+.005*scour.w+.0016*seam.w);
+ float width=.040+.019*scour.z;
+ float trough=sst(.09,.34,m)*sst(2020.,660.,e)*sst(width+.008,width-.014,side);
+ float sheet=sst(-9.,-16.,T)*sst(.77,.32,vn(p/17000.+6.)+.29*scour.w);
+ float flow=cold*max(trough,.68*sheet);
+ float bands=sst(.022,.002,abs(side-.019))+.38*scour.y;
+ vec3 blue=mix(vec3(.033,.166,.271),vec3(.25,.48,.602),clamp(.45+.39*bands+.4*scour.w+.22*seam.w,0.,1.));
+ float debris=sst(.0037,.0004,abs(side-.010-.003*scour.y-.002*seam.y))*sst(440.,60.,fw);
+ blue=mix(blue,vec3(.066,.095,.105),.77*debris*trough);
+ ice=max(ice,cold*trough);
+ snow=mix(snow,blue,flow);
+ // Fractured zones. The low-frequency field bows the cracks, with a raised
+ // sunlit rim on one side. Suppress the small gaps before they alias.
+ if(fw<145.){
+  float ripple=vn(p/3290.+12.)-.5;
+  float line=valley.y*71.+9.*ripple+.61*scour.x+.24*seam.y+min(side,.04)*14.;
+  line+=.28*sin(4.1*line+2.7*scour.w);
+  float r=fract(line)-.5,aa=.018+.0018*fw;
+  float stress=sst(.33,.66,vn(p/1570.)+.38*scour.z+.36*seam.z);
+  float cracks=stress*sst(145.,30.,fw)*flow*max(trough,.4*sheet);
+  float fork=abs(r-.135+.21*seam.z+.12*scour.y);
+  float gap=max(sst(.076+aa,.009,abs(r)),.76*sst(.044+aa,.0,fork)*sst(.49,.76,stress))*cracks;
+  snow=mix(snow,vec3(.009,.052,.099),gap);
+  snow+=vec3(.17,.16,.12)*sst(.08+aa,.0,abs(r+.117))*cracks;
+ }
+ if(fw<30.){
+  vec4 drift=bedrock(loc/250.,fw*.256);
+  float crust=drift.w+.55*bedrock(loc/25.,fw*2.56).w;
+  // Wind crust. The texture repeats over whole rebasing intervals.
+  float frost=cold*sst(30.,4.,fw);
+  vec4 ripple=bedrock(loc/vec3(125.,50.,25.)+.022*drift.xyz,fw*2.56);
+  snow*=1.+frost*(.39*crust+.27*ripple.w);
+  vec3 bump=.13*drift.xyz+.16*ripple.xyz;
+  npf=normalize(npf+frost*(bump-pf*dot(pf,bump)));
+ }
+}
+
 float gMarsh; // Warm, wet lowlands from the climate sample in tellus().
 vec3 estuary(vec3 pf,vec3 base,float sea,float h,float fw,float slope){
  if(fw>=2900.||h>245.||h< -760.)return base;
@@ -864,9 +987,11 @@ vec3 estuary(vec3 pf,vec3 base,float sea,float h,float fw,float slope){
 // shallow fringe and the beach widen with it
 vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw,float hw,out float ocean,vec3 loc){
  gRockFill=0.;gMarsh=0.;
+ gPack=0.;
  float sea=hw>1.?sst(.5*hw,-.5*hw,h):step(h,0.);vec3 seaC=vec3(0.);ocean=sea;
  if(sea>0.){float dp=max(-h,0.);vec3 col=mix(vec3(.007,.04,.11),vec3(.003,.016,.06),sst(200.,3000.,dp));col=mix(col,vec3(.006,.03,.045),.45*sst(.55,.85,abs(pf.y)));   // (Q323) greener cold seas
   seaC=mix(col,vec3(.02,.11,.12),pow(sst(70.+.5*hw,0.,dp),2.));                      // shallow turquoise over the shelf
+  if(uPolar>.5&&abs(pf.y)>.891)seaC=packIce(pf,h,fw,seaC);
   if(sea>=1.)return seaC;}
  vec3 g=toGen(pf);vec4 w=wTex(g),cl=texture(uClim,wUV(g));
  float T=cl.x-6.5*max(h-max(w.x,0.),0.)/1000.,W=cl.y,m=w.y,v=w.z,sf=w.w,slope=1.-dot(npf,pf);
@@ -938,6 +1063,7 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
  float k=sst(155.,34.,fw)*sst(70.,520.,h)*max(sst(.13,.6,max(m,v)),sst(.05,.18,slope));
  if(uNS>0)k*=sst(2000.,4500.,length(pf-uSites[0].xyz)*uPR);
  if(k>.001)rockFace(pf,loc,h,fw,v,k,npf,col,snow,sn,ice);
+ if(uPolar>.5&&abs(pf.y)>.83&&T<-.5)glacier(g,pf,loc,fw,slope,T,m,w.x,snow,ice,npf);
  return mix(mix(col,snow,max(sn,ice)),seaC,sea);}
 // clouds: one thin shell at 3 km. Coverage is the same value noise, in planet-fixed coordinates (so weather turns with the
 // planet) drifting slowly (uCT), with a large-scale term that groups cells into weather systems.
@@ -1054,6 +1180,8 @@ void main(){
    // On high ground a one-metre difference amplifies float rounding into visible stripes.
    // Average the underlying slope over a few metres. The detailed material supplies the fine normal.
    if(uNS==0||length(pf-uSites[0].xyz)*uPR>4500.)eps=max(eps,mix(1.,8.,sst(600.,1800.,hT)));
+   // Low glacial troughs have the same precision issue as mountaintops.
+   if(uPolar>.5)eps=max(eps,5.*sst(.83,.9,abs(pf.y)));
    npf=normalize(pf-(t1*(terr(normalize(pf+t1*(eps/uPR)),kF)-hT)+t2*(terr(normalize(pf+t2*(eps/uPR)),kF)-hT))/eps);
    if(uPadK.x>1.5){vec2 q=padXZ(pf);if(dot(q,q)<${SHAPE_R*SHAPE_R}.&&abs(siteShapeG(q))>.05)npf=normalize(mix(npf,pf,.5));}}   // (Q105) the pad's own ground: relief shading halved, so a cut bank facing away from the sun isn't black (the sky's ambient is ~1 %)
   float bankSlope=1.-dot(npf,pf);
@@ -1110,6 +1238,7 @@ void main(){
   // wind-roughened surface makes it (Beckmann, slope 0.18: a wide smeared patch from orbit, not a pin)
   if(oc>.5){vec3 h2=normalize(uSun-d);float cv=max(dot(-d,n),0.),Fr=.02+.98*pow(1.-cv,5.),ch=max(dot(n,h2),1e-3),c2=ch*ch,m2=.0324;
    float gl=exp(-(1.-c2)/(c2*m2))/(4.*m2*c2*c2*max(cv,.05))*(.02+.98*pow(1.-max(dot(h2,uSun),0.),5.));
+   gl*=1.-gPack;Fr*=1.-gPack;
    col+=st*5.*gl*max(ndl,0.)+Fr*vec3(.05,.1,.2)*smoothstep(-.1,.2,ndl);}
   col=col*trans+ins;
  }else if(tM<1e29){
@@ -3299,6 +3428,7 @@ function groundFrame(camW){const b=S.body,p=add(bodyPos(b,simT),S.r);
 // with the plume's flicker. PLT = {p: [camera-relative position, core radius], c: colour × strength, g: ground info}.
 let CLOUD_VOL=true;   // false: the flat shell everywhere (A/B)
 let ICE_VARY=true;   // false: the old uniform ice caps on the high ranges (A/B, Q52)
+let POLAR_FX=true;   // false for comparisons without sea ice and ice streams
 let CLOUD_VARY=true;   // false: no 9 km swell in the deck's top heights (A/B, Q65: a more varied deck seen from 8 km)
 let CLOUD_SHADOW_V=true;   // false: the ground keeps the shell's cloud shadow under the volume too (A/B, Q65)
 let CLOUD_DT=0;   // debug/reference views only: shifts the drawn weather in time (s). cloudAt (satellites) ignores it

@@ -2078,3 +2078,32 @@
     mouths===24 && land===mouths && sea===mouths && joined===mouths && clear,
     [mouths,land,sea,joined].join('/')+' outlets, inland, offshore, connected. Clear tile edges '+clear);
 }
+
+// aerofx-81. Test the shader's signed ice stream against the incision in hgtGen.
+{
+  const uncut=src.match(/function hgtGen\(g,oct=[\s\S]*?return e}/)[0].replace('hgtGen','uncut').replace('if(gl>0)','if(false)');
+  const G=new Function(src+'\n'+uncut+'\nreturn {tn,FJ1,FJ2,sstep,wSpl,mapU,WTW,WTH,hgtGen,fromGen,biomeAt,SITES,uncut}')();
+  const body=html.split('vec2 fjordField(vec3 g){')[1].split('\n}')[0];
+  const field=new Function('g','tn','vec2','vec3',body.replace(/float /g,'')
+    .replace('$'+'{FJ1.toFixed(5)}',G.FJ1.toFixed(5)).replace('$'+'{FJ2.toFixed(5)}',G.FJ2.toFixed(5)));
+  const xy=(...v)=>v,at=(i,j)=>G.mapU(G.WTW,G.WTH,i,j);
+  let worst=0,inside=0,outside=0;
+  for(const [i,j] of [[245,454],[236,466],[486,470],[227.5,50]]){
+    for(let k=-16;k<=16;k++){
+      const g=at(i+k*.125,j),[x,y,z]=g,[e,m]=G.wSpl(g);
+      const [side]=field({x,y,z},v=>G.tn(...v),xy,xy);
+      const weight=G.sstep(.66,.82,Math.abs(y))*G.sstep(.08,.35,m)*G.sstep(1800,400,e);
+      const cut=1500*weight*(1-G.sstep(.01,.06,Math.abs(side)));
+      worst=Math.max(worst,Math.abs(G.uncut(g)-G.hgtGen(g)-cut));
+      if(cut>400)inside++;
+      if(cut<1)outside++;
+    }
+  }
+  check('Ice streams follow the fjord floors and clear the valley sides in both hemispheres',
+    inside>=4 && outside>=4 && worst<.01 && html.includes('abs(fjordField(g).x)') && html.includes('vec2 valley=fjordField(g)'),
+    inside+' floor, '+outside+' outside, max error '+worst.toFixed(5)+' m');
+  const sea=(i,j)=>G.biomeAt(G.fromGen(at(i,j))).h;
+  check('Shelf, pack and southern sea views are water. Ice masks glint and reflection together',
+    sea(585,484)<0 && sea(585,484)>-570 && sea(60,470)<-570 && sea(125,42)<-570
+    && G.SITES.every(t=>Math.abs(t.u[1])<.83) && html.includes('gl*=1.-gPack;Fr*=1.-gPack;'));
+}

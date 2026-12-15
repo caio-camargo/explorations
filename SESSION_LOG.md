@@ -38,6 +38,21 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Glaciers and polar seas
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.411 in `explorations/launchpad/`. Added ice streams tied to the fjord
+  field, crevasses, polar shelves and broken sea ice in `app/gl.js` and
+  `app/render.js`. Visual only. No changes to contact, parts or missions.
+  Updated `sim/core.js` version, `views.js` 339–346, `tests/look.mjs`
+  aerofx-81, `TESTING.md` 446, `NOTES.md` and `notes/look.md`.
+- Smoke, focused terrain and reflection checks, lint, numbering and doc
+  links/headers/index passed. High and Low on the RTX 5050. Gallery at
+  `C:/Users/caioa/dev/launchpad/output/graphics-polar/compare.html`.
+- A possible next landscape pass is shallow tropical reefs and atolls.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Tellus coastal wetlands
 **Source**: Codex · **Status**: Complete locally on `canopy`
 
