@@ -2208,3 +2208,70 @@
     stacks===2 && wet>10 && high>150 && !errors && html.includes('min(length(surface-uRimEye.xyz),length(surface-uFjordCraft.xyz))'),
     stacks+' stacks, '+wet+' flooded samples, '+Math.round(high)+' m maximum cut, '+errors+' errors');
 }
+
+// aerofx-86. Follow grazing rays over the real bank in view 371.
+// Isolate the shader's step budget with the CPU height field at full detail.
+// Use a long reference trace to identify rays that really hit the mountain.
+{
+  const G=new Function(src+'\nreturn {mapU,WTW,WTH,TELLUS,norm,len,cross,add,mul,sub,dot,wSpl,hgtGen,localFrame}')();
+  const {norm,len,cross,add,mul,sub,dot,hgtGen,wSpl}=G,R=G.TELLUS.R;
+  const code=html.split('float terrainStride(float t,int i,float boost){')[1].split('\n}')[0];
+  const stride=new Function('t','i','boost','min','max',code.replace(/float /g,'const '));
+  const g=G.mapU(G.WTW,G.WTH,921.72304,419.19305),frame=G.localFrame(g);
+  const hz=add(mul(frame.n,-Math.cos(.62)),mul(frame.e,Math.sin(.62)));
+  const right=norm(cross(g,hz));
+  function camera(dist,pitch,alt){
+    const target=mul(g,R+alt);
+    const eye=norm(add(target,add(mul(g,dist*Math.sin(pitch)),mul(hz,dist*Math.cos(pitch)))));
+    const c=mul(eye,R+hgtGen(eye)+1.5),F=norm(sub(target,c));
+    return {c,F,up:cross(right,F)};
+  }
+  let view=camera(1660,.33,0);
+  const pix=2*Math.tan(.5)/702;
+  function trace(x,y,boost,start=0,budget=64){
+    const {c,F,up}=view;
+    const d=norm(add(F,add(mul(right,(x-629)*pix),mul(up,(351-y)*pix))));
+    let t=start,last=t;
+    for(let i=0;i<budget;i++){
+      const p=add(c,mul(d,t)),u=norm(p),dh=len(p)-R-hgtGen(u);
+      if(dh<0){
+        for(let k=0;k<5;k++){
+          const mid=(last+t)/2,q=add(c,mul(d,mid));
+          if(len(q)-R<hgtGen(norm(q)))t=mid;else last=mid;
+        }
+        return {hit:true,t};
+      }
+      last=t;
+      t+=Math.max(dh/(Math.max(-dot(d,u),0)+.22+.8*wSpl(u)[1]),stride(t,i,boost,Math.min,Math.max));
+    }
+    return {hit:false,t};
+  }
+  let rays=0,short=0,fixed=0,worst=0;
+  for(let x=625.5;x<851;x+=29)for(let y=55.5;y<74;y+=4){
+    const ref=trace(x,y,0,0,450);
+    if(!ref.hit||ref.t<2800||ref.t>6600)continue;
+    rays++;
+    for(const boost of [0,1]){
+      const start=Math.min(...[y-3,y,y+3].map(row=>trace(x,row,boost).t))*.985-1;
+      const r=trace(x,y,boost,Math.max(0,start));
+      if(!boost&&!r.hit)short++;
+      if(boost&&r.hit){fixed++;worst=Math.max(worst,Math.abs(ref.t-r.t))}
+    }
+  }
+  check('Grazing rays reach the Paly Port ridge within two 64-step passes',
+    rays>15 && short>5 && fixed===rays && worst<4 && html.includes('terrainStride(t,i,boost)'),
+    short+' exhausted before, '+fixed+'/'+rays+' hits after, worst difference '+worst.toFixed(2)+' m');
+  // At the skyline a nearer neighbour can seed the second pass just
+  // metres from the eye. Check the ridge across the water in view 372.
+  view=camera(1570,.02,610);
+  const limits=html.match(/int budget=(\d+)\+int\(uHorizon\*\(uSelPre>\.5\?(\d+)\.:\s*(\d+)\.\)\);/);
+  const steps=+limits[1]+Number(limits[3]);
+  let far=0,maxError=0;
+  for(const x of [960.5,1030.5,1100.5])for(const y of [333.5,340.5,347.5]){
+    const ref=trace(x,y,0,0,600),a=trace(x,y,1,0,steps);
+    if(ref.hit && ref.t>20000 && a.hit)far++;
+    maxError=Math.max(maxError,Math.abs(ref.t-a.t));
+  }
+  check('The far ridge still appears when a foreground neighbour starts the pass at the eye',
+    far===9 && maxError<35,far+'/9 hits, worst difference '+maxError.toFixed(2)+' m');
+}

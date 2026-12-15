@@ -38,6 +38,21 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Ground-level horizons and city review
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.415 in `explorations/launchpad/`. Fixed the gap below the Paly
+  Port volcano in `app/gl.js` and `app/render.js` and extended the search
+  to the far ridge. Updated `sim/core.js`, `views.js` 371–375, `tests/look.mjs`
+  aerofx-86, `TESTING.md` 450, `NOTES.md` and `notes/look.md`.
+- Smoke, targeted tests, lint, numbering and doc links, headers and
+  index passed. The full doc audit still lists ten stale queue dependencies.
+  Gallery at `C:/Users/caioa/dev/launchpad/output/graphics-horizon/compare.html`.
+- Next graphics review is Tellus cities. Added Q656 to `QUEUE.md`
+  and linked it from `ROADMAP.md`. Start with views 300–312.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Fjords and sea stacks
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

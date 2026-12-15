@@ -77,7 +77,7 @@ function render(){spoolFrame();
   // adaptive resolution: it's cheap 2D, and upscaled it read as low-res. Drawing stays in the 3D view's pixels (OV_K scales).
   {const od=Math.min(devicePixelRatio||1,2),ow=Math.round(innerWidth*od),oh=Math.round(innerHeight*od);if(ov.width!==ow||ov.height!==oh){ov.width=ow;ov.height=oh}}
   // ---- camera, in float64 world coordinates
-  let camW,R,U,Fw,fov;
+  let camW,R,U,Fw,fov,terrainClearance=Infinity;
   if(view==='map'&&mode==='flight'){
     const foc=mapFocusPos();   // (Q262) the ship, a body or one of our craft: app/map-layers.js
     const off=[Math.cos(cam.mPitch)*Math.sin(cam.mYaw),Math.sin(cam.mPitch),Math.cos(cam.mPitch)*Math.cos(cam.mYaw)];
@@ -88,7 +88,9 @@ function render(){spoolFrame();
     const f=localFrame(sub(tgt,bodyPos(CB,simT)));if(mode==='editor'&&cam.edY)tgt=madd(tgt,f.up,cam.edY);
     const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),off=add(add(mul(f.n,-cp*Math.cos(cam.yaw)),mul(f.e,cp*Math.sin(cam.yaw))),mul(f.up,sp));
     camW=madd(tgt,off,cam.dist);
-    const bc=bodyPos(CB,simT),rc=sub(camW,bc),ra=len(rc);{const gR=CB.R+1.5+(CB.ground&&ra<CB.R+bodyTop(CB)+10?groundAlt(CB,toPF(CB,rc,simT)):0);if(ra<gR)camW=add(bc,mul(rc,gR/ra))}
+    const bc=bodyPos(CB,simT),rc=sub(camW,bc),ra=len(rc);{const gR=CB.R+1.5+(CB.ground&&ra<CB.R+bodyTop(CB)+10?groundAlt(CB,toPF(CB,rc,simT)):0);
+      if(CB===TELLUS)terrainClearance=Math.max(ra-gR,0)+1.5;
+      if(ra<gR)camW=add(bc,mul(rc,gR/ra))}
     // (flow, Q405; PLAYTEST #101) the right-hand vector from the yaw, not Fw × up: the same view at any other angle, and
     // still defined looking straight down or up (pitch ±90°), where Fw × up vanishes and the view would flip or spin
     const hz=add(mul(f.n,-Math.cos(cam.yaw)),mul(f.e,Math.sin(cam.yaw))),R0=cross(f.up,hz),rgt=F=>norm(sub(R0,mul(F,dot(R0,F))));
@@ -110,6 +112,7 @@ function render(){spoolFrame();
   if(!desk){const selD=!!(PSELD&&selTex());SELD_RT.on=false;for(const prog of PDEPTH?[PDEPTH,...(VK>0?[PSLAB]:[]),...(selD?[PSELD]:[]),PSKY]:[PSKY]){gl.useProgram(prog.p);const u=prog.u;
   gl.uniform3fv(u.uR,R);gl.uniform3fv(u.uU,U);gl.uniform3fv(u.uF,Fw);gl.uniform3fv(u.uSun,SUN);gl.uniform2f(u.uTan,tanX,tanY);gl.uniform1f(u.uFc,FC);
   if(u.uRockHi)gl.uniform1f(u.uRockHi,quality==='high'?1:0);
+  if(u.uHorizon)gl.uniform1f(u.uHorizon,HORIZON_FX?sstep(100,12,terrainClearance):0);
   // Unit 7 is free in the Tellus sky pass. The moon and plume passes have their own bindings.
   if(u.uRock){gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,ROCK_TEX);gl.uniform1i(u.uRock,7);gl.activeTexture(gl.TEXTURE0);}
   {const Cp=mul(camW,-1),d=len(Cp),th=bodyTheta(TELLUS,simT),c=Math.cos(th),s=Math.sin(th);

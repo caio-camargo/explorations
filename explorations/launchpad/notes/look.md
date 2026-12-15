@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.19 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.20 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3785,3 +3785,29 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   at the narrows showed a sky gap below the distant mountain with
   FJORD_FX both off and on. Reproduce at grid (921.72304,419.19305),
   time 47790, distance 1660, pitch .33 and yaw .62.
+
+## v1.415 — Ground-level horizons on Tellus (2026-12-15, look & sound)
+
+- At the Paly Port narrows a sightline can stay only a few metres
+  above the bank for hundreds of metres. Both terrain passes used up
+  their steps before reaching the mountain, leaving sky under it.
+- After ten iterations the minimum step grows with distance for cameras
+  close to the ground. The existing intersection check and five bisections
+  refine the hit. The early sky rejection from Q445 stays in place.
+  HORIZON_FX toggles the change. Views 371–375, TESTING 450, aerofx-86.
+- The first adjustment recovered the volcano but missed parts of a
+  second ridge across the water. The maximum number of steps now
+  increases from 64 to 96 for the depth pass and 152 for the final
+  pass as clearance drops from 100 m to 12 m. The extra steps are
+  only used for long searches. With no depth pre-pass the stride
+  increases faster. Map views and other bodies keep the old settings.
+- Against a long trace of the CPU terrain the old stride ran out of
+  steps on 26 of 34 rays. The new stride finds all 34 within the old
+  budget. In view 372 the longer budget also reaches nine points on
+  the far ridge from a near start. This test isolates the march and
+  uses full-detail heights, so image comparisons still matter.
+- High and Low captures show a continuous slope. The snowy skyline on
+  the far side of the water still has some jagged pixels, especially on
+  Low. At 1258 × 702 on High the profiler averaged 10.35 ms with the
+  fix over 130 frames and 11.05 ms without it over 120 frames. This
+  short comparison at Paly Port is too small to infer a speedup.

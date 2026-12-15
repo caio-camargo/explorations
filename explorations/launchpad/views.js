@@ -615,8 +615,9 @@ window.refView = async (n) => {
   // 347–354. Tropical lagoons and reef passes, one per surveyed island chain.
   // 355–362. Volcanic islands, lava fields and crater interiors.
   // 363–370. Fjord banks, headlands and sea stacks in both hemispheres.
-  if (n >= 333 && n <= 370) {
-    const [i,j,time,dist,pitch,yaw,name] = [
+  // 371–375. Paly Port from the near bank. Aim above the water to see the whole ridge.
+  if (n >= 333 && n <= 375) {
+    const [i,j,time,dist,pitch,yaw,name,aim] = [
       [217,303,28125,63000,1.57,0,'Paan delta'],
       [4,125,23310,63000,1.57,0,'Gorka Bay estuary'],
       [743,266,14085,26000,1.5,.2,'Fenka distributaries'],
@@ -654,13 +655,19 @@ window.refView = async (n) => {
       [1,103,26190,14000,1.24,0,'Gorka Bay fjord'],
       [483,103,8280,10100,0.77,0.35,'Loal Heights inlets'],
       [619,110,15750,9200,0.74,2.34,'Alal walls'],
-      [922.20223,419.69099,18990,115000,1.48,0,'Paly Port from orbit']
+      [922.20223,419.69099,18990,115000,1.48,0,'Paly Port from orbit'],
+      [921.72304,419.19305,47790,1660,0.33,0.62,'Paly Port ground gap',0],
+      [921.72304,419.19305,47790,1570,0.02,0.62,'Paly Port low horizon',610],
+      [921.72304,419.19305,54810,1570,0.02,0.62,'Paly Port evening horizon',610],
+      [921.72304,419.19305,47790,1570,0.02,0.61,'Paly Port left sweep',610],
+      [921.72304,419.19305,47790,1570,0.02,0.63,'Paly Port right sweep',610]
     ][n-333];
     await window.refView(313);
     const u = fromGen(mapU(WTW,WTH,i,j));
     simT = time; wxAt = time; CLOUD_DT = wxAt - tNow();
     const h = terrainH(u);
-    S.r = fromPF(TELLUS,mul(u,TELLUS.R+(n < 339 ? h : Math.max(0,h))),simT);
+    const targetHeight = aim ?? (n < 339 ? h : Math.max(0,h));
+    S.r = fromPF(TELLUS,mul(u,TELLUS.R+targetHeight),simT);
     cam.dist = dist; cam.pitch = pitch; cam.yaw = yaw;
     render(); await settle(); bare(); return name;
   }

@@ -421,21 +421,37 @@ float octF(float fw){return clamp(log2(25000./(2.*max(fw,.5)))/1.0215+1.,1.,9.);
 float octT(float t,float fw){
  float cap=clamp(9.-1.2*log2(max(t,1.)/2000.),5.,9.);
  return min(octF(fw),mix(cap,9.,uRockHi*sst(135.,20.,fw)));}
+// A grazing ray may follow the near slope for hundreds of metres.
+// Keep the first samples conservative. Raise the minimum stride with
+// distance, using a slower rate of growth over distant terrain.
+uniform float uHorizon;
+float terrainStride(float t,int i,float boost){
+ float base=.004*t+.25;
+ if(i<10||boost<=0.)return base;
+ float advance=max(min(55.,1.6+.053*t),.026*t);
+ return max(base,advance*boost);
+}
 // march the ray through the shell of possible terrain (sea level to R+uTop). Returns the hit distance (1e30 = none)
 // and the height there (negative: the sea surface over that depth). Altitude along the ray uses cc from the CPU in
 // float64, (t²−2tb+cc)/(|p|+R), so it stays centimetre-accurate even a few metres above the ground.
 float march(vec3 d,out float hh,float tS){hh=0.;if(tS<0.)return 1e30;vec2 sh=sph(uPc,uTcc,d);if(sh.y<0.||sh.x>sh.y||(uTcc>0.&&sh.x<0.))return 1e30;
  float b=dot(d,uPc),t=max(max(sh.x,0.),tS),t1=sh.y,tp=t,k=2.;vec2 sea=sph(uPc,uPcc,d);float ts=(uPcc>0.&&sea.x>0.)?sea.x:1e30;t1=min(t1,ts);
  bool hit=false;
+ // Without the depth pre-pass one march has to cover the whole distance.
+ float boost=uHorizon*(uSelPre<.5&&uUseDepth<.5?2.:1.);
  float ub=0.,m=0.;
- for(int i=0;i<64;i++){vec3 p=d*t-uPc;float rl=length(p),alt=(t*t-2.*t*b+uPcc)/(rl+uPR);vec3 up=p/rl,pf=uProt*up;float cs=max(-dot(d,up),0.);
+ // At a silhouette the nearest depth neighbour can be the foreground,
+ // even when this ray has to cross the whole valley. Let those rays
+ // continue. Most rays exit well before the original 64 steps.
+ int budget=64+int(uHorizon*(uSelPre>.5?32.:88.));
+ for(int i=0;i<budget;i++){vec3 p=d*t-uPc;float rl=length(p),alt=(t*t-2.*t*b+uPcc)/(rl+uPR);vec3 up=p/rl,pf=uProt*up;float cs=max(-dot(d,up),0.);
   // the air bound only needs the climate texel: skip the terrain while clearly above anything that could be here
   if(alt>ub&&i>0){tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;k=2.;vec3 pq=uProt*normalize(d*t-uPc),g=toGen(pq);ub=texture(uClim,wUV(g)).z;if(uPadK.x>1.5&&uNS>0&&length(pq-uSites[0].xyz)*uPR<${SHAPE_R}.)ub=max(ub,uSites[0].w+50.);if(t>=t1)break;continue;}
   float kF=octT(t,t*uPix/max(cs,.08)),kk=min(k,kF),h=terr(pf,kk,m,ub),bnd=kk<kF-.01?(m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)*exp2(1.-kk):0.,dh=alt-h-bnd;
   if(alt>ub){tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;if(t>=t1)break;continue;}
   if(dh<0.){if(bnd>0.){k=kF;continue;}hit=true;hh=h;break;}
   // lowlands are gentle (slopes ≲ 0.2), mountains can be steep: the step trusts the local ruggedness
-  tp=t;t+=max(dh/(cs+.22+.8*m),.004*t+.25);k=clamp(log2((m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)/max(dh,.5))+2.,2.,9.);
+  tp=t;t+=max(dh/(cs+.22+.8*m),terrainStride(t,i,boost));k=clamp(log2((m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)/max(dh,.5))+2.,2.,9.);
   if(t>=t1)break;}
  if(!hit){if(t>=t1){if(ts<1e29){hh=terr(uProt*normalize(d*ts-uPc),octT(ts,ts*uPix));return ts;}return 1e30;}
   vec3 p=d*t-uPc;hh=terr(uProt*normalize(p),octT(t,t*uPix));
@@ -3739,6 +3755,7 @@ let POLAR_FX=true;   // false for comparisons without sea ice and ice streams
 let REEF_FX=true;    // false for comparisons without the tropical reef survey
 let VOLCANO_FX=true; // false for comparisons without the lava fields and crater minerals
 let FJORD_FX=true;   // false for the original smooth fjord banks
+let HORIZON_FX=true; // false reproduces the short march along a near slope
 let CLOUD_VARY=true;   // false: no 9 km swell in the deck's top heights (A/B, Q65: a more varied deck seen from 8 km)
 let CLOUD_SHADOW_V=true;   // false: the ground keeps the shell's cloud shadow under the volume too (A/B, Q65)
 let CLOUD_DT=0;   // debug/reference views only: shifts the drawn weather in time (s). cloudAt (satellites) ignores it
