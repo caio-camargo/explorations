@@ -1930,6 +1930,39 @@
     `with every part the shoulders sit at ${all.map(s => top(s).toFixed(1)).join(', ')} m; from the hull alone at ${hull.map(s => top(s).toFixed(1)).join(', ')} m (the nose ends at 3 m); optical depth ${K}; trails from ${am ? (+am[1] * 57.3).toFixed(1) : '?'}° · ${Object.entries(ok).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
 
+
+// Record the same transonic flight twice, then seek backwards through it.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const host=boot({renderEvery:1});
+  host.run('ttlFound()');host.click({go:'assembly'});host.run('mode="flight"');
+  host.run(readFileSync(new URL('./views.js',import.meta.url),'utf8').replace('new Promise(r => setTimeout(r, 150))','Promise.resolve()'));
+  await host.run('window.refView(337)');
+  const pass=JSON.parse(host.run(`(()=>{
+    const at=(t,updated=true)=>{
+      window.aeroSeek(t,2,updated);render();
+      const v=norm(sub(S.v,surfVel(TELLUS,S.r))),fl=qrot(qconj(S.q),v);
+      const trails=()=>[...FTR.values()].map(r=>r.pts.map(p=>[p.t,p.I,p.pf,p.drift]));
+      const before=JSON.stringify(trails());render();
+      return {side:vaporFlow(fl,S.qdyn)[0],mach:S.mach,stable:before===JSON.stringify(trails()),
+        tips:FTR.size,current:trails().every(ps=>ps.every(([time])=>time<=simT&&simT-time<=1.40001))}
+    };
+    const peak=window.aeroPeak,first=at(peak),other=at(window.aeroSpan*.68),old=at(peak,false),back=at(peak);
+    simT-=.2;S.qdyn=0;finTipTick();
+    const reset=!FTR.size,f={key:{fd:[0]},i:0,nrm:[0,0,1],pos:[1,-4,0]};
+    const load=(angle,w=0,q=25e3)=>{f.key.fd[0]=angle;return tipFlow(f,[0,320,0],[w,0,0],[0,0,0],1,q)};
+    const plus=load(.21),minus=load(-.21);
+    return JSON.stringify({first,other,old,back,reset,straight:load(0).I,steer:plus.I,spin:load(0,10).I,
+      reverse:dot(plus.drift,minus.drift)<0,thin:load(.21,0,2000).I,weak:vaporFlow([0,1,0],2000)[2],
+      broad:vaporFlow([1,0,0],25000)[2]})
+  })()`));
+  const {first,other,old,back,reset,straight,steer,spin,reverse,thin,weak,broad}=pass;
+  check('transonic vapor follows the leeward side and local fin load. Both replays pause and rewind cleanly',
+    !host.errs.length&&Math.abs(first.mach-1)<.002&&first.side*other.side<0&&first.tips===2&&reset&&
+    [first,other,old,back].every(r=>r.current&&r.stable)&&first.mach===old.mach&&first.side===back.side&&
+    !straight&&steer>.9&&spin>0&&reverse&&!thin&&!weak&&!broad,JSON.stringify([pass,host.errs.slice(0,1)]));
+}
+
 // aerofx-73. A city from the air (parts & pad, QUEUE Q394, PLAYTEST #91; Q473): the plan of a city's buildings (cityPlan,
 // app/gl.js, run here on the real largest city and its real ground). Both layouts stand taller at the centre than at
 // the edge, with towers of many heights there; towers grow with the era and a town of 20,000 has none; nothing stands

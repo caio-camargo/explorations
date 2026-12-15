@@ -84,6 +84,7 @@ function render(){spoolFrame();
     camW=madd(foc,off,cam.mDist);Fw=mul(off,-1);R=norm(cross(Fw,[0,1,0]));U=cross(R,Fw);fov=0.9}
   else{
     let tgt;const CB=mode==='drive'&&RV?RV.body:mode==='flight'&&RVA?RVA.body:S.body;if(mode==='drive'&&RV)tgt=rvWorld(RV);else if(mode==='flight'&&RVA)tgt=rvPoseW(RVA).p;else if(S.alive){tgt=shipWorld();if(mode==='flight')tgt=add(tgt,camLag())}else{const bm=booms.find(e=>e.own)||booms[0];tgt=bm?add(bodyPos(bm.b,simT),fromPF(bm.b,bm.pf,simT)):shipWorld()}
+    if(HOOK.aeroFocus&&mode==='flight')tgt=madd(tgt,qrot(S.q,[0,1,0]),HOOK.aeroFocus);
     if(HOOK.selSite&&mode==='flight'&&CB===SELENE)tgt=add(bodyPos(CB,simT),fromPF(CB,HOOK.selSite,simT));
     if(mode==='editor'&&!HOOK.edStill)cam.yaw+=0.002;
     const f=localFrame(sub(tgt,bodyPos(CB,simT)));if(mode==='editor'&&cam.edY)tgt=madd(tgt,f.up,cam.edY);

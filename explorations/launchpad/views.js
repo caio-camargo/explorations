@@ -18,6 +18,7 @@ window.refView = async (n) => {
   // (Q312) reference views stand on the pad, as they were tuned: the Assembly's model desk (v1.115) only in view 152;
   // the effects clock runs (90–93 pin it), and the overlay (labels such as "impact · 9 m") shows again until bare()
   if (typeof DESK_FX !== 'undefined') DESK_FX = n === 152;
+  HOOK.aeroFocus = 0;
   HOOK.selSite = HOOK.selReplayMarks = null;
   HOOK.fxT = null; ov.style.visibility = '';
   const settle = () => new Promise(r => setTimeout(r, 150));
@@ -264,6 +265,62 @@ window.refView = async (n) => {
   }
   // 320–327: the actual contact verdict over land and water. Pin both clocks after
   // the hit so a slow capture still sees the crown, the cooling folds or the foam.
+  if (n >= 335 && n <= 337) {
+    // Reuse the real ascent from views 50 and 54. The third view prescribes
+    // the attitude over the Orbiter track to isolate incidence at the shoulder.
+    const sweep=n===337,heavy=n===336,design=heavy?'Heavy':'Orbiter';
+    stackDef=structuredClone(PRESETS[design]);editorChanged();document.getElementById('launch').click();
+    S.throttle=1;stage(S);window.simulate=()=>{};
+    const frames=[],eng=activeEngines(S),keys=['r','v','w','q','cm','mach','qdyn','aoa','throttle','mass','thrust','yTop','yBot'];
+    while(S.alive&&simT<100&&S.mach<1.33){
+      INP.pitch=simT>=8&&simT<8.8?1:0;
+      if(simT>9.8)S.sasMode='pro';
+      advPhys(S);
+      if(S.mach<.77)continue;
+      const pose={};
+      for(const k of keys)pose[k]=Array.isArray(S[k])?S[k].slice():S[k];
+      const v=norm(sub(S.v,surfVel(TELLUS,S.r))),f=localFrame(S.r);
+      if(sweep){
+        const ramp=m=>sstep(.82,.96,m)-2*sstep(1.01,1.14,m)+sstep(1.18,1.3,m);
+        const a=.245*ramp(S.mach),Z=norm(cross(f.n,v)),Y=norm(madd(v,norm(cross(v,Z)),Math.tan(a)));
+        pose.q=qFromBasis(cross(Y,Z),Y,Z);pose.aoa=Math.abs(a);
+        const prev=frames.at(-1);
+        pose.w=prev?mul(cross(qrot(prev.pose.q,[0,1,0]),Y),1/DT):[0,0,0];
+      }
+      frames.push({t:simT,pose,gv:eng.map(e=>sweep ? [0,0,0]:e.gv?.slice())})
+    }
+    INP.pitch=0;
+    function restore(frame){
+      Object.assign(S,frame.pose);simT=markT=frame.t;HOOK.fxT=1000*simT;
+      eng.forEach((e,i)=>{e.gv=frame.gv[i];SPOOL.set(e,{t:simT,k:1,tg:1,ig:-1e9,off:-1e9})})
+    }
+    // Record both wakes at the same physics ticks. Scrubbing forward or
+    // backward and switching sides must never connect two different flights.
+    const previous=AERO_FLOW_FX;
+    for(const variant of [0,1]){
+      FTR.clear();AERO_FLOW_FX=!!variant;
+      for(const frame of frames){
+        restore(frame);finTipTick();
+        frame[variant]=Array.from(FTR,([k,t])=>[k,t.pts.slice()])
+      }
+    }
+    AERO_FLOW_FX=previous;
+    const first=frames.findIndex(f=>f.pose.mach>=.81);
+    window.aeroSpan=(frames.length-1-first)*DT;
+    window.aeroSeek=(seconds,angle=0,updated=true)=>{
+      const frame=frames[clamp(first+Math.round(seconds/DT),0,frames.length-1)];
+      restore(frame);AERO_FLOW_FX=updated;FTR.clear();tipTime=simT;tipShip=S;
+      for(const [k,pts] of frame[+updated])FTR.set(k,{pts:pts.slice()});
+      cam.yaw=[heavy ? .25:1.06,heavy ? .28:1.3,.42,2.55][angle];
+      cam.pitch=[-.22,-.52,-.32,-.82][angle];
+      cam.dist=[heavy?25:24,heavy?10.5:7.4,heavy?16:14,heavy?25:22][angle];
+      HOOK.aeroFocus=[0,S.yTop-2.5,S.yBot+1.4,-1][angle];
+      return frame
+    };
+    window.aeroPeak=(frames.findIndex(f=>f.pose.mach>=1)-first)*DT;
+    aeroSeek(window.aeroPeak,n===336?0:1);render();await settle();bare();
+    return design+' · '+(sweep?'incidence sweep':'ascent')+' · M '+S.mach.toFixed(2)
+  }
   if (n >= 328 && n <= 334) {
     const jetsOnly=n===331,depart=n>=332,skim=n===333;
     // Record a powered approach, cold-gas pulse and four sprung contacts at the simulation timestep.

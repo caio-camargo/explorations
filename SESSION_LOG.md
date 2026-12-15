@@ -9308,3 +9308,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Extended the existing ballistic spray in app/gl.js for ignition, altitude and low sideways flight. The moon pass shades footpad impressions and engine wash. sim/flight.js records close burns and anchored feet. sim/program.js stores up to 96 marks in the program and checks them on load. The nearest 16 within 220 m can show.
 - Added views 332–334 and a fixed launch-site camera in app/render.js, tests/look.mjs aerofx-16, TESTING 452, sim/core.js and the look notes. The three earlier effects entries are now numbered v1.403.3–5 in the notes because origin/main also used v1.403.2. Previous logs refer to their original numbers.
 - Local viewer at C:/Users/caioa/dev/launchpad/output/effects/liftoff.html. Smoke and focused tests, check_numbers and document header, link and index checks passed. Full check_docs also flags 10 unrelated stale dependencies in the unchanged QUEUE.md. Verified the ascent, lateral pass and empty site in WebGL on High. Final marks use body-fixed noise. Local branch only.
+
+## 2026-12-15 — Launchpad v1.403.7, aerodynamic effects (Codex, effects)
+
+- app/gl.js now biases transonic vapor along the flow and uses local fin incidence for tip trails. Joins in a turn share their edges. The wake clears on rewind, gaps and vessel changes. No flight model change. The humidity approximation remains altitude-based.
+- app/render.js and views.js add timed reference views 335–337. Controlled pitch sweep on the Orbiter path plus unmodified Orbiter and Heavy ascents. Side-by-side comparison and pause, seek, camera and effect controls in C:/Users/caioa/dev/launchpad/output/effects/aero.html.
+- Updated notes/look.md, NOTES.md, TESTING 453, sim/core.js and tests/look.mjs aerofx-72. Focused tests, smoke suite, numbering, header, index and link checks passed. High WebGL captures checked in single and split modes. Local effects branch only.

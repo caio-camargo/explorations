@@ -1357,6 +1357,13 @@ function hullProfile(s,all){const y0=s.cm[1]+s.yBot,dy=(s.yTop-s.yBot)/31;HULLPR
       for(let k=1;k<pr.length;k++)if(y<=pr[k][1]){const a=pr[k-1],b=pr[k],t=b[1]>a[1]?(y-a[1])/(b[1]-a[1]):1;r=a[0]+(b[0]-a[0])*t;break}
       HULLPR[i]=Math.max(HULLPR[i],off+r)}}
   return HULLPR}
+// Keep the shoulder attached to the stack. Opposite the crossflow, expansion
+// lasts further aft. Limit the bias at high incidence and fade broadside.
+let AERO_FLOW_FX=true;
+function vaporFlow(fl,q){
+  const k=1.12*sstep(3500,19000,q)*sstep(.55,.92,Math.abs(fl[1]));
+  return [-fl[0],-fl[2],k]
+}
 let VAPOR_FX=true;   // false hides the vapor cones (GPU A/B)
 // hull shoulders for vapor cones, walking the profile downstream from the leading end (dir −1: from station 31 down):
 // where the radius stops growing after a nose or flare, or steps down. Strength by how much it grew or dropped.
@@ -1389,6 +1396,7 @@ function drawVapor(VP,camW){if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;const
     V=sstep(.84,.94,M)*(1-sstep(1.12,1.28,M))*(1-sstep(5000,15000,h));if(V<.01)return;
   const va=sub(S.v,surfVel(S.body,S.r)),vl=len(va);if(vl<1)return;const fl=qrot(qconj(S.q),mul(va,1/vl)),ds=fl[1]>0?1:-1;   // downstream is −y when flying nose first
   const p=shipWorld(),O=sub(p,camW),cl=qrot(qconj(S.q),mul(O,-1)),u=PVAPOR.u,E=lightEnv(camW);let first=true;
+  const flow=AERO_FLOW_FX?vaporFlow(fl,S.qdyn||0):[0,0,1];if(flow[2]<.01)return;
   for(const ln of vaporLines(S)){if(!first&&!VAPOR_SIDE)break;first=false;
     const hl=(ln.hi-ln.lo)/2,dy=2*hl/31,sh=hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1).filter((x,i,a)=>x[2]>=.9*a[0][2]&&a.slice(0,i).every(y=>Math.abs(y[0]-x[0])>4));if(!sh.length)continue;const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);   // the whole profile for what hides the cloud   // (PLAYTEST #88) the strongest shoulder, and only others as strong and apart: weaker ones stacked into bands
     const rmax=Math.max(...pr),m=rmax*.5,R=rmax*2.6+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
@@ -1397,7 +1405,8 @@ function drawVapor(VP,camW){if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;const
     SHA.fill(0);sh.forEach(([i,r,k],j)=>SHA.set([-hl+i*dy,r,k,0],j*4));
     gl.useProgram(PVAPOR.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uM,false,Mo);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uT,simT%1000);
     gl.uniform3f(u.uB,R,L,0);gl.uniform3fv(u.uCam,clL);gl.uniform1f(u.uIn,inside?1:0);gl.uniform3f(u.uM0,0,-(m+hl),0);gl.uniform1f(u.uHl,hl);gl.uniform1fv(u['uPr[0]'],pr);
-    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,V);gl.uniform1f(u.uMa,M);gl.uniform1f(u.uDs,ds);
+    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,V*flow[2]);gl.uniform1f(u.uMa,M);gl.uniform1f(u.uDs,ds);
+    gl.uniform3f(u.uFlow,flow[0],flow[1],AERO_FLOW_FX?1:0);
     gl.uniform3fv(u.uSunL,qrot(qconj(S.q),SUN));gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);gl.cullFace(inside?gl.BACK:gl.FRONT);
@@ -1450,7 +1459,7 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
 const VAPOR_K=.75;   // (Q647) the vapor's optical depth per hull radius at full density
 const VAPOR_FS=`#version 300 es
 precision highp float;const float VAPK=${VAPOR_K.toFixed(2)};precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
-uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uMa,uDs,uHl,uPr[32];uniform sampler3D uN;
+uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb,uFlow;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uMa,uDs,uHl,uPr[32];uniform sampler3D uN;
 void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;float t1;
  {float a=dot(rd.xz,rd.xz),b=dot(p0.xz,rd.xz),c=dot(p0.xz,p0.xz)-R*R,ts=a>1e-9?(-b+sqrt(max(0.,b*b-a*c)))/a:1e9;
   float ty=rd.y<-1e-6?(-L-p0.y)/rd.y:rd.y>1e-6?-p0.y/rd.y:1e9;t1=max(0.,min(ts,ty));if(uIn>.5)t1=min(t1,length(vL-uCam));}
@@ -1460,22 +1469,40 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
   float fi=clamp((ta+uHl)/(2.*uHl),0.,1.)*31.;int i0=min(int(fi),30);float rh=mix(uPr[i0],uPr[i0+1],fi-float(i0));
   if(abs(ta)<uHl&&rr<rh)break;   // the hull
   float dens=0.;
+  float lee=clamp(dot(p.xz,uFlow.xy)*5.5/max(rr,.001),-.94,.94);
   // (Q647, Caio: "kind of like just a white skirt") the collar was a smooth sheet filled from the hull out to a cone, opaque
   // at its rim: cloth. It is a cloud now: thickest at the hull and thinning outward to about 2.4 hull radii, building up
   // aft to the shock's sharp rear edge, torn into wisps that drift aft (more holes toward the outside), and thin enough
   // that the hull shows through it
-  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.8+5.5*clamp(uMa-.86,0.,.35)),zn=z/zs;
+  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.8+5.5*clamp(uMa-.86,0.,.35)),zn=z/(zs*(1.+lee*.43));
    if(zn<-.35||zn>1.15)continue;
    // (Q648, Caio: "it seems to flow upwards. maybe this should be sleeker, rather than more cloud-like") a real one stands
    // still on the vehicle like a lens cloud on a mountain: the air goes through it, the cloud does not move. So the texture
    // is fixed to the hull and only shimmers (it drifted, and upstream: the sign was wrong); smooth, with faint streaks
    // along the flow, few holes; slimmer and longer; and the rear edge eased (it was a cut)
-   float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);if(x>1.35)continue;
+   float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);
+   x/=1.+.38*lee;
+   if(x>1.35)continue;
    float n1=texture(uN,vec3(p.x,ta*.2,p.z)/S.y*.1+uT*.05).r,n2=texture(uN,vec3(p.x*2.2,ta*.12+uT*.25*uDs,p.z*2.2)/S.y*.4+.3).r,wisp=.5+.45*(n1-.5)+.2*(n2-.5);   // n2: fine streaks along the flow, creeping aft
    float fl=.75+.5*texture(uN,vec3(uT*4.,float(k)*.31,.5)).r;   // the whole of it flickering as the shock wanders
+   // A steady expansion region, with fine flow lines breaking into mist at
+   // the recompression edge. Only that fine detail is advected downstream.
+   if(uFlow.z>.5){
+    float aft=smoothstep(.14,.84,zn);
+    vec2 uv=(p.xz-uFlow.xy*z*.45)/S.y;
+    float fil=texture(uN,vec3(uv*.13,(ta*.038+uT*.17*uDs)/S.y)).r;
+    wisp=mix(.5,wisp,.58)+.34*(fil-.5);
+    fl=(.96+.48*lee)*(.97+.06*n1)*mix(1.,.23+1.54*fil,aft);
+    zn+=aft*(.22*(fil-.5)+.08*(n1-.5));
+   }
    float front=smoothstep(-.25,.45,zn+.15*(wisp-.5)),rear=1.-smoothstep(.7,1.,zn+.06*(n1-.5));
    float rad=smoothstep(1.,.3,x+.25*(wisp-.5))*(.45+.55*exp(-2.*max(x,0.)));
    float holes=.55+.45*smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
+   if(uFlow.z>.5){
+    float edge=exp(-95.*(zn-.74)*(zn-.74));
+    rad*=1.+.6*edge+.22*smoothstep(.25,.75,zn);
+    rad*=1.-smoothstep(.89,1.,rr/R);
+   }
    dens+=S.z*front*rear*rad*holes*(.2+.8*smoothstep(0.,.9,zn))*fl;}
   if(dens<=0.)continue;
   float sg=dens*uV*VAPK/max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
@@ -1795,7 +1822,7 @@ void main(){vec2 uv=vNdc*.5+.5;
  float Y=dot(d,vec3(.2126,.7152,.0722));d+=n*uGr*(.35+2.6*Y*(1.-Y));   // film grain: most in the mid-tones
  o=vec4(d,1.);}`;
 // fin-tip vapor (aerofx): ribbons of condensed vortex core trailing from loaded fin tips. Vertices: camera-relative
-// position, the side across the ribbon (−1..1), opacity. Lit like the smoke (sun and sky), white, soft-edged.
+// position, the side across the ribbon (−1..1), opacity, phase at emission and age. Lit like smoke.
 // (Q634) the RCS jet's numbers. T: seconds a pulse stays on screen after its last tick (one 20 ms pulse must be seen);
 // L: metres at 150 N (it goes with √thrust); r0: the bell's exit radius; tan: the width gained per metre (cold gas into
 // vacuum spreads wide); k: the core's optical depth; op: the most a jet may cover of what is behind it; drift: m/s the
@@ -1807,11 +1834,23 @@ function rcsJet(F,age){if(!(age>=0)||age>=RCS_JET.T)return null;const k=1-age/RC
 // its colour: the gas scatters the sun (E = lightEnv, lt = lit(p): 0 in a body's shadow) and the sky's and ground's fill
 function rcsJetCol(E,lt){return E.sun.map((x,i)=>.95*(x*.4*lt+(E.sky[i]+E.gnd[i])*.6)+RCS_JET.dark)}
 const VTR_VS=`#version 300 es
-layout(location=0) in vec3 aP;layout(location=1) in vec2 aS;uniform mat4 uVP;uniform float uFc;out vec2 vS;out float vW;
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aS;uniform mat4 uVP;uniform float uFc;out vec4 vS;out float vW;
 void main(){gl_Position=uVP*vec4(aP,1.);vW=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*uFc-1.)*gl_Position.w;vS=aS;}`;
 const VTR_FS=`#version 300 es
-precision highp float;in vec2 vS;in float vW;out vec4 o;uniform vec3 uLight,uAmb;uniform float uFc;
-void main(){float e=1.-vS.x*vS.x,a=vS.y*e*e;if(a<.004)discard;vec3 c=vec3(.95,.96,.98)*(uLight*1.1+uAmb*.6);
+precision highp float;in vec4 vS;in float vW;out vec4 o;uniform vec3 uLight,uAmb;uniform float uFc,uFlow;
+void main(){float e=1.-vS.x*vS.x,a=vS.y*e*e;
+ if(uFlow>.5){
+  // A close flight camera only sees the first few hundredths of a
+  // second. Let the core loosen there, with the fine wisps moving aft.
+  float z=vS.z,t=vS.w,roll=z*.72-t*129.,spread=smoothstep(.002,.046,t);
+  float rip=.64*sin(roll+sin(z*.37))+.36*sin(2.3*roll+.7*sin(z*.51));
+  float x=vS.x-.24*rip*spread;
+  float core=exp(-22.*x*x),veil=exp(-4.5*x*x);
+  float line=exp(-42.*pow(abs(x-.4*sin(roll)),2.));
+  float breakup=mix(1.,.35+.65*smoothstep(-.9,.55,rip),spread);
+  a=vS.y*(.54*core+.4*veil+.2*line)*breakup*exp(-12.*t)*(1.-smoothstep(.7,1.,abs(vS.x)));
+ }
+ if(a<.004)discard;vec3 c=vec3(.95,.96,.98)*(uLight*1.1+uAmb*.6);
  o=vec4(c*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
 // ---- (Q634) an RCS jet: cold gas leaving a nozzle into vacuum. No flame: the gas (and what condenses in it) only
 // scatters the light that falls on it, so it is white in the sun and next to nothing in shadow. Drawn in a box along the
@@ -3018,29 +3057,51 @@ function finTips(s){const out=[];for(const p of s.parts){if(!p.on)continue;const
     if(k==='fins'){const sp=p.d.span,r=(p.d.r||R0)+sp;for(let i=0;i<4;i++){const a=i*Math.PI/2;out.push({key:p,i,pos:[p.pos[0]+r*Math.cos(a),p.y0+p.d.chord*.12,p.pos[2]+r*Math.sin(a)],nrm:[-Math.sin(a),0,Math.cos(a)]})}}
     else if(k==='rfin'){const a=p.phi||0,sp=p.d.span;out.push({key:p,i:0,pos:[p.pos[0]+sp*Math.cos(a),p.y0+p.h*.12,p.pos[2]+sp*Math.sin(a)],nrm:[-Math.sin(a),0,Math.cos(a)]})}}
   return out}
-function finTipTick(){if(!FINTIP_FX||mode!=='flight'||!S||!S.alive||S.body!==TELLUS){FTR.clear();return}
+// Local incidence as in the fin plates in aero(): steering, translation
+// and angular motion can load just one pair, even with the nose on course.
+function tipFlow(f,vb,wb,cm,env,q){
+  const dl=f.key.fd?.[f.i]||0,c=Math.cos(dl),n=[f.nrm[0]*c,-Math.sin(dl),f.nrm[2]*c];
+  const v=add(vb,cross(wb,sub(f.pos,cm))),sa=clamp(dot(n,v)/Math.max(1,len(v)),-1,1);
+  const aoa=Math.asin(Math.abs(sa)),base=env*sstep(.06,.2,aoa)*sstep(3e3,15e3,q);
+  return {I:base,drift:mul(n,Math.sign(sa)*Math.min(5,Math.abs(sa)*23))}
+}
+let tipShip=null,tipTime=-Infinity;
+function finTipTick(){
+  if(tipShip!==S||simT<tipTime||simT-tipTime>.24)FTR.clear();
+  tipShip=S;tipTime=simT;
+  if(!FINTIP_FX||mode!=='flight'||!S||!S.alive||S.body!==TELLUS){FTR.clear();return}
   const h=len(S.r)-TELLUS.R,M=S.mach||0,va=sub(S.v,surfVel(TELLUS,S.r)),sp=len(va);
   for(const[k,t]of FTR){while(t.pts.length&&simT-t.pts[0].t>1.4)t.pts.shift();if(!t.pts.length)FTR.delete(k)}
   if(sp<30)return;const vb=qrot(qconj(S.q),mul(va,1/sp)),cr=[vb[0],0,vb[2]],cl=len(cr),aoa=Math.asin(Math.min(1,cl));
   const env=(1-sstep(5000,11000,h))*(1-sstep(1.3,1.8,M))*sstep(.25,.5,M),base=env*sstep(.06,.2,aoa)*sstep(3e3,15e3,S.qdyn||0);   // (Q647) from 3.5° off the flow (was 1°: two white wires beside the flame on any climb)
-  for(const f of finTips(S)){const key=f.key.i*8+f.i,load=cl>1e-6?Math.abs(dot(f.nrm,cr))/cl:0,I=base*load;
+  const vel=mul(vb,sp),wb=qrot(qconj(S.q),S.w);
+  for(const f of finTips(S)){const key=f.key.i*8+f.i,load=cl>1e-6?Math.abs(dot(f.nrm,cr))/cl:0;
+    const {I,drift}=AERO_FLOW_FX?tipFlow(f,vel,wb,S.cm,env,S.qdyn||0):{I:base*load};
     let t=FTR.get(key);const pw=add(S.r,qrot(S.q,sub(f.pos,S.cm)));
     if(!t){if(I<.02)continue;t={pts:[]};FTR.set(key,t)}const last=t.pts[t.pts.length-1];
-    if(last&&simT-last.t<1e-4)continue;if(last&&simT<last.t){t.pts.length=0}
-    t.pts.push({pf:toPF(TELLUS,pw,simT),t:simT,I})}}
+    if(last&&simT-last.t<1e-4)continue;
+    if(I<.002&&last?.I<.002)continue;
+    t.pts.push({pf:toPF(TELLUS,pw,simT),t:simT,I,seed:key*2.71,drift:drift&&toPF(TELLUS,qrot(S.q,drift),simT)})}}
 function drawFinTips(VP,camW,R,U){if(!FTR.size)return;const th=bodyTheta(TELLUS,simT),c=Math.cos(th),sn=Math.sin(th),v=[];
   for(const t of FTR.values()){const P=t.pts;if(P.length<2)continue;
-    const W=P.map(q=>{const x=q.pf[0],y=q.pf[1],z=q.pf[2];return[c*x+sn*z-camW[0],y-camW[1],-sn*x+c*z-camW[2]]});
-    for(let i=0;i<P.length-1;i++){const a=W[i],b=W[i+1],d=sub(b,a);const ln=len(d);if(ln<1e-4)continue;
-      const mid=mul(add(a,b),.5),side=norm(cross(d,mid)),age0=simT-P[i].t,age1=simT-P[i+1].t;
+    const W=P.map(q=>{const a=simT-q.t,p=q.drift?madd(q.pf,q.drift,a/(1.+a)):q.pf;
+      const x=p[0],y=p[1],z=p[2];return[c*x+sn*z-camW[0],y-camW[1],-sn*x+c*z-camW[2]]});
+    // Share both edges across segments. Otherwise a turn opens cracks where
+    // adjacent strips face the camera at slightly different angles.
+    const sides=W.map((a,i)=>norm(cross(sub(W[Math.min(i+1,W.length-1)],W[Math.max(i-1,0)]),a)));
+    for(let i=0;i<P.length-1;i++){const a=W[i],b=W[i+1],d=sub(b,a);const ln=len(d);if(ln<1e-4||P[i+1].t-P[i].t>.24)continue;
+      const age0=simT-P[i].t,age1=simT-P[i+1].t;
       const w0=.15+1.1*Math.sqrt(age0),w1=.15+1.1*Math.sqrt(age1),al0=Math.min(.4,P[i].I*.7)*Math.exp(-age0/.4),al1=Math.min(.4,P[i+1].I*.7)*Math.exp(-age1/.4);   // (Q647) half as opaque, gone sooner
-      const A0=madd(a,side,-w0),A1=madd(a,side,w0),B0=madd(b,side,-w1),B1=madd(b,side,w1);
-      v.push(...A0,-1,al0,...A1,1,al0,...B1,1,al1,...A0,-1,al0,...B1,1,al1,...B0,-1,al1)}}
-  const n=v.length/5;if(!n)return;
+      const h0=w0*(AERO_FLOW_FX?1+.58*sstep(.002,.045,age0):1),h1=w1*(AERO_FLOW_FX?1+.58*sstep(.002,.045,age1):1);
+      const A0=madd(a,sides[i],-h0),A1=madd(a,sides[i],h0),B0=madd(b,sides[i+1],-h1),B1=madd(b,sides[i+1],h1);
+      const z0=P[i].t%10000*15+P[i].seed,z1=z0+(P[i+1].t-P[i].t)*15;
+      v.push(...A0,-1,al0,z0,age0,...A1,1,al0,z0,age0,...B1,1,al1,z1,age1,
+             ...A0,-1,al0,z0,age0,...B1,1,al1,z1,age1,...B0,-1,al1,z1,age1)}}
+  const n=v.length/7;if(!n)return;
   if(!FTV.vao){FTV.vao=gl.createVertexArray();FTV.buf=gl.createBuffer();gl.bindVertexArray(FTV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FTV.buf);
-    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12)}
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12)}
   gl.bindVertexArray(FTV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FTV.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
-  const E=lightEnv(camW),u=PVTR.u;gl.useProgram(PVTR.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+  const E=lightEnv(camW),u=PVTR.u;gl.useProgram(PVTR.p);gl.uniform1f(u.uFlow,AERO_FLOW_FX?1:0);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
   gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,n);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(PMESH.p)}
 // the glow's heat level: the stagnation flux, faded in by airspeed around PLASMA_V (terrain's blackout threshold, Q17).
