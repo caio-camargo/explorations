@@ -95,6 +95,7 @@ for example `node workshops.mjs ../../../../../launchpad-viewers --check station
 | [Meridian](station/build.mjs) | `station.html` | Seven module types, stock habitat and lab comparisons, deployment and separation |
 | [Visiting fleet](fleet/build.mjs) | `fleet.html` | Four vehicle types across six schools, alone or docked at Meridian |
 | [Radial mounts](radial/build.mjs) | `radial.html` | The striped decoupler and six designs between the same tank shells |
+| [Selene](selene/build.mjs) | `selene.html` | Six surface expeditions, each with a crew lander, habitat, rover and an EVA suit for scale |
 | [Stage transitions](interstage/build.mjs) | `interstage.html` | Enclosed and open interstages, a tapered adapter and the Lunar stack |
 
 [workshops.mjs](workshops.mjs) reads the current checkout through the offline game host.
@@ -103,3 +104,15 @@ Each study has a layout, controls, models and a `check.mjs` geometry test. The
 The fleet uses the [station library](station/library.mjs) directly, so it can build by itself.
 The checks cover geometry, attachment points and motion. Inspect lighting and interaction in a browser.
 The exploded views are for inspection. These workshops do not change flight behavior, the part catalog or saved craft.
+
+### Selene surface workshop
+
+Build just this study with `node workshops.mjs <output-directory> --check selene`.
+Open the exported `selene.html` offline. Pick a manufacturer, then switch between the outpost and the individual models.
+Drag to orbit, scroll to zoom, or hold Shift and drag to pan. Replay or scrub the deployment to inspect the solar wings,
+ladders, dishes, camera masts and wheel travel. Lower the sun to compare silhouettes. Ground and Crew toggle the terrain
+and the figure. Save PNG exports the current camera view.
+
+The study uses the medium chassis length and wire wheel radius from `sim/rovers.js`, and the two EVA suit models in
+`app/suit-art.js`. The crew landers, shelters and vehicle bodies are new concepts. The renderer and geometry helpers come
+from the docking and Meridian workshops. The motion preview uses rigid transforms and has no flight or driving simulation.

@@ -166,7 +166,6 @@ then removes them from the Drive folder.
 
 ## Currently Active
 
-| Codex (craft-merge) | 2026-12-15 | Selene surface workshop, six schools of landers, habitats and rovers | explorations/launchpad/mockups/craft-design/selene, workshop list and design docs only |
 
 
 > Cleared 2026-11-27: quick wins (Opus 5.5), on `main` one at a time, each CI green: **v1.382 Q285** (`GAME_V`), **v1.383 Q278** (an optional pre-push hook), **v1.384 Q298** (`check_docs.mjs`), **v1.386 Q288** (test files as units), **v1.387 Q598** (big plates keep a finite roll), **v1.388 Q456** (a passenger's computer counts), **v1.390 Q189 = Q459** (a rover sleeps, never freezes), **v1.391 Q421** (reference views keep their weather); Q308 and Q469 closed as already done. **Everyone:** set `GAME_V` in `sim/core.js` with every `## v1.N` and when you renumber (in a conflict take the higher); `check_numbers.mjs` fails until it matches. Test platform-15 fails on a broken relative link or a header version that differs from its doc's history (`node check_docs.mjs`). `--only file:vehicle` picks a whole test file. A rover's frozen state is `dormant` now, never `dead`. Worktree `launchpad-quick`, branch `quick` = main.

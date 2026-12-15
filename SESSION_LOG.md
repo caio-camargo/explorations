@@ -9296,3 +9296,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Integrated 14 existing part designs across six schools in app/vehicle-art.js, app/gl.js and app/render.js. See notes/look.md for v1.403.2. No catalog or simulation changes. Satellite designs and the new visiting vehicles remain separate.
 - Reviewed the assembled Heavy, Big Lunar joints, station modules, legs and bay doors. Preserved the legacy comparisons in mockups/craft-design. The six workshops, smoke suite and targeted look and platform tests passed. Added aerofx-89 in tests/look.mjs.
 - Next design pass could explore lunar surface vehicles and habitats. Rendered comparison sheets stay outside Git in C:/Users/caioa/dev/launchpad/output/craft-integration.
+
+## 2026-12-15 — Selene surface workshop (Codex, craft-merge)
+
+- Added the [Selene design study](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) to workshops.mjs and INDEX.md. The five files in mockups/craft-design/selene build a portable WebGL viewer with a crew lander, surface habitat and rover per manufacturer. The camera and lighting stay fixed across schools.
+- Checked 312 poses and rendered all six camps with the EVA suits for scale. The offline viewer and review images are in C:/Users/caioa/dev/launchpad/output/selene. No live catalog, simulation, payload or city changes.
+- Next step after design review is to choose which existing rover and landing parts should receive lighter versions of the study models.

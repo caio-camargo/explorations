@@ -1,9 +1,9 @@
-// node workshops.mjs <output-directory> [--check] [gear control station fleet radial interstage]
+// node workshops.mjs <output-directory> [--check] [gear control station fleet radial interstage selene]
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {reader} from './workshop-tools.mjs';
 const read=reader(import.meta.url);
-const all=['gear','control','station','fleet','radial','interstage'];
+const all=['gear','control','station','fleet','radial','interstage','selene'];
 const args=process.argv.slice(2),check=args.includes('--check');
 const [output,...selected]=args.filter(a=>a!=='--check');
 if(!output||output.startsWith('-')||selected.some(a=>!all.includes(a)))
