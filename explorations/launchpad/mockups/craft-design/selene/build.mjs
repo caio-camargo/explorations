@@ -1,8 +1,9 @@
 import {reader} from '../workshop-tools.mjs';
 import {common,shader as studio} from '../station/library.mjs';
 const read=reader(import.meta.url);
-const geometry=read('../../../app/suit-art.js')+'\nconst reference={deck:3,wheel:.41};\n'+
-  common.replace('school,kind,stock','school,kind,person=true,surface=true')+read('models.js');
+const geometry=read('../../../app/suit-art.js')+'\nconst reference={deck:3,wheel:.41,ramp:6,drop:1.24,seconds:[10,8,10]};\n'+
+  common.replace('school,kind,stock','school,kind,person=true,surface=true,unloader=0')+
+  read('operations.js')+'\n'+read('models.js');
 // Fixed framing keeps a moving rover or a swinging mast from changing the camera.
 const shader=studio.slice(0,studio.indexOf('    let x0=Infinity'))+`
     for(const g of nodes){

@@ -166,7 +166,6 @@ then removes them from the Drive folder.
 
 ## Currently Active
 
-| Codex (craft-merge) | 2026-12-15 | Surface operations, unloading mechanisms and outpost equipment for six makers | explorations/launchpad/mockups/craft-design/selene and workshop README only |
 
 
 

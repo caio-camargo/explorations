@@ -344,17 +344,19 @@
       wire(air,[[s*.686,-.922,.939],[s*.686,-.233,.939],[s*.686,-.233,1.509],[s*.686,-.91,2.113],[s*.686,-1.512,2.113]],.029,paint);
       const base=[s*(L-.058),H-.362,-.26],end=[s*(L+.568),H+.054,-.26];
       bar(g,base,end,.082,TI);bar(g,[s*(L-.65),H-.11,-.26],end,.059,metal);
-      solar(g,end,n===1?1.32:1.55,1.327,s,true);
+      // The inner array stays overhead when this port has a passage attached.
+      const linked=(kind===4||kind===7)&&s===1;
+      solar(g,end,n===1?1.32:1.55,1.327,s,!linked);
     }
     const roof=tall?(n===1?4.243:4.109):3.189;
     dish(g,[-.35,roof,-.135],.482,.773);
     antenna(g,[.381,roof,-.097],.762);
     for(const x of [-1,1])box(g,[x*.757,roof-.021,.084],[.227,.181,.693],TI);
   }
-  function wheel(parent,p,side){
-    const w=loc(parent,p);
+  function wheel(parent,p,side,route){
+    const w=route?.correction?node(parent,t=>at(plus(p,route.correction(t,p[2])))):loc(parent,p);
     // The wheel spins about the axle, independently of the suspension.
-    const b=node(w,t=>rx((t-1)*travel/reference.wheel));b.tag='wheel';
+    const b=node(w,t=>rx(route?route.roll(t,p[2]):(t-1)*travel/reference.wheel));b.tag='wheel';
     const u=loc(b,O,rz(-PI/2));
     shell(u,[[.254,-.091,TI],[.312,-.112,rubber],[.367,-.112,STEEL],[.396,-.085,rubber],
       [.396,.085,STEEL],[.367,.112,rubber],[.312,.112,TI],[.254,.091,TI]],32);
@@ -373,8 +375,8 @@
     pin(b,[side*.161,0,0],X,.058,.022,AL,8);
     pin(w,[-side*.173,0,0],X,.095,.153,TI);
   }
-  function rover(origin){
-    const g=node(origin,t=>at([0,0,(t-1)*travel]));
+  function rover(origin,route){
+    const g=node(origin,route?route.pose:t=>at([0,0,(t-1)*travel]));
     g.tag='deck';
     const enclosed=n===3||n===5,robot=n===1||n===2;
     const axles=n===0||n===3?[-1.063,1.063]:[-1.089,0,1.089];
@@ -383,9 +385,14 @@
     for(const s of S){
       box(g,[s*.91,.73,0],[.142,.102,2.765],paint);
       for(const z of axles){
-        for(const t of S)bar(g,[s*.793,.712,z+t*.294],[s*1.092,.41,z],.049,metal);
-        bar(g,[s*.935,.786,z-.22],[s*1.06,.423,z],.066,edge);
-        wheel(g,[s*1.135,.41,z],s);
+        for(const t of S){
+          const b=[s*.793,.712,z+t*.294],a=[s*1.092,.41,z];
+          if(route?.correction)liftLine(g,()=>b,u=>plus(a,route.correction(u,z)),.049,metal);
+          else bar(g,b,a,.049,metal);
+        }
+        if(route?.correction)liftLine(g,()=>[s*.935,.786,z-.22],t=>plus([s*1.06,.423,z],route.correction(t,z)),.066,edge);
+        else bar(g,[s*.935,.786,z-.22],[s*1.06,.423,z],.066,edge);
+        wheel(g,[s*1.135,.41,z],s,route);
         const f=loc(g,[s*1.135,.41,z],rz(-PI/2));
         shell(f,[[.481,-.166,hull],[.481,.166,edge],[.447,.166,TI],[.447,-.166,edge]],12,-PI/2-.95,-PI/2+.95);
         for(const edgeY of [-.153,.153]){
@@ -497,14 +504,14 @@
     const pits=[];
     for(let i=0;i<12;i++){
       const a=(i+rnd()*.6)*TAU/12,x=r*.89*sin(a),z=r*.89*cos(a),R=r*(.015+rnd()*.061);
-      if(!camp&&x<-.72&&z>1.17||kind===3&&z<-1.39)continue;
+      if(kind===5&&Math.abs(x)<3.6||!camp&&x<-.72&&z>1.17||kind===3&&z<-1.39)continue;
       pits.push([x,z,R]);
       const b=loc(g,[x,0,z]);
       shell(b,[[R*.46,.003,dust],[R*.71,R*.125,rock],[R*.819,R*.148,dust],[R*1.26,-.004,dust]],23);
     }
     for(let i=0;i<230;i++){
       const a=rnd()*TAU,d=r*(.745+rnd()*.224),x=d*sin(a),z=d*cos(a);
-      if(!camp&&x<-.99&&z>1.42||kind===3&&z<-1.39)continue;
+      if(kind===5&&Math.abs(x)<3.6||!camp&&x<-.99&&z>1.42||kind===3&&z<-1.39)continue;
       if(pits.some(([u,v,w])=>Math.hypot(u-x,v-z)<w))continue;
       const w=.013+.017*r*rnd()**5;
       const b=loc(g,[x,0,z],chain(ry(rnd()*TAU),rz(rnd()*.49)));
@@ -514,6 +521,7 @@
   }
   // Stop short of the forward stairs even with the longer airlock on the round habitats.
   const travel=camp?1.85:1.41;
+  if(kind>=4)return operations();
   if(camp||kind===1)lander(camp?loc(root,[-4.11,0,-.87],ry(.382)):root);
   if(camp||kind===2)habitat(camp?loc(root,[3.42,0,-2.31],ry(-.15)):root);
   if(camp||kind===3)rover(camp?loc(root,[1.648,0,4.406],ry(-.947)):root);

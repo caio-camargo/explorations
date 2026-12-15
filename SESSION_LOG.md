@@ -9302,3 +9302,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Added the [Selene design study](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) to workshops.mjs and INDEX.md. The five files in mockups/craft-design/selene build a portable WebGL viewer with a crew lander, surface habitat and rover per manufacturer. The camera and lighting stay fixed across schools.
 - Checked 312 poses and rendered all six camps with the EVA suits for scale. The offline viewer and review images are in C:/Users/caioa/dev/launchpad/output/selene. No live catalog, simulation, payload or city changes.
 - Next step after design review is to choose which existing rover and landing parts should receive lighter versions of the study models.
+
+## 2026-12-15 — Selene surface operations (Codex, craft-merge)
+
+- Expanded the offline [Selene workshop](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) across all six manufacturers. Base combines a connected habitat, power station and field equipment. Unload shows the deck ramps, folding rack and a new overhead crane. Vehicles retains the original study.
+- The model checks cover 1,002 additional poses across 42 configurations, including wheel contact and passage travel. Checked playback, scrubbing, lighting and view changes in the exported viewer. Local output is in C:/Users/caioa/dev/launchpad/output/selene-ops.
+- No changes to game parts, saves, cities or payloads. Review the deployment concepts before choosing any for the game.

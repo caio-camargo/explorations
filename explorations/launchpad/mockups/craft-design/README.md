@@ -116,3 +116,16 @@ and the figure. Save PNG exports the current camera view.
 The study uses the medium chassis length and wire wheel radius from `sim/rovers.js`, and the two EVA suit models in
 `app/suit-art.js`. The crew landers, shelters and vehicle bodies are new concepts. The renderer and geometry helpers come
 from the docking and Meridian workshops. The motion preview uses rigid transforms and has no flight or driving simulation.
+
+The viewer opens on **Base**, a fully equipped site. Select **Vehicles** to revisit the original camp and its three models.
+Return to **Operations** to compare equipment across the six manufacturers.
+
+- **Unload** opens midway through a deployment. Pick **Ramps**, **Rack** or **Crane**, then use **Replay** to start from
+  the transport position. The ramps and folding rack use the 10 and 8 second deployment times from `sim/rovers.js`.
+  The overhead crane is a new 10 second concept. All three sequences are visual studies.
+- **Power** unfolds a solar field beside storage batteries and a power unit.
+- **Link** extends a pressurized passage from an airlock to a shelter.
+- **Field** groups survey instruments, cargo, work lights and a communications dish.
+
+For a repeatable comparison, append `?view=5&method=1&school=3` to the file URL to open the Coastal rack.
+View indices 4–8 select the five operations scenes in order. Method and school indices start at zero.
