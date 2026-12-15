@@ -1881,6 +1881,39 @@ function shipShadow(list,L,k=1){const T=ssmTarget(SSM_N),F=shadowFit(list.map(x=
 // light, and earthshine: the light of Tellus's lit face, by its phase seen from the ground.
 const MOON_FS=SKY_FS.slice(0,SKY_FS.lastIndexOf('void main(){'))+`
 uniform vec3 uNc,uNdet,uNalb;uniform float uNcc,uNR,uSel,uNs,uNdt,uNa,uSelSh;uniform vec2 uNrot;uniform vec4 uNoct;
+uniform int uMarkCount;
+uniform vec4 uSelMark[16]; // body-fixed offset from camera, signed radius
+uniform float uSweep[16];
+// Work in metres at the moon pass's terrain hit. This keeps prints on the
+// relief, under rocks, and in the same light and shadow as the surrounding soil.
+float selSoil(vec3 hit,vec3 up,vec3 sun,float pixel,float noise){
+ float wash=0.,printShade=0.,lip=0.;
+ for(int i=0;i<16;i++){
+  if(i>=uMarkCount)break;
+  vec4 m=uSelMark[i];vec3 diff=hit-m.xyz;
+  vec3 q=diff-up*dot(diff,up);
+  float r=length(q),w=max(.006,pixel*.65);
+  if(m.w<0.){
+   if(r>.34+w)continue;
+   float fade=1.-smoothstep(.08,.27,pixel);
+   float edge=r+.014*(noise-.5),rim=1.-smoothstep(.008,.035+w,abs(edge-.215));
+   float shade=1.-smoothstep(.18-w,.21+w,edge);
+   printShade=max(printShade,fade*(.55*shade+.24*rim));
+   lip=max(lip,fade*rim*max(0.,dot(q,sun)/.21)*.65);
+  }else if(r<m.w*1.28){
+   // Radial streaks stay fixed in the soil as the light moves. Fade fine
+   // patches with the pixel footprint, particularly near the nozzle axis.
+   vec3 ray=q/max(.085,r);
+   float detail=1.-smoothstep(.018,.09,pixel);
+   float bands=detail*(.31*(vn(ray*5.+q*.4)-.5)+.24*(vn(ray*14.+q*.8)-.5));
+   float grit=detail*(vn(q*8.)-.5);
+   float x=r/m.w,edge=clamp(.93+bands+.18*grit+.2*(noise-.5),.5,1.26);
+   float k=.42+.44*bands*smoothstep(.03,.21,x)+.13*grit;
+   wash=max(wash,uSweep[i]*(1.-smoothstep(.09,edge,x))*k);
+  }
+ }
+ return (1.-wash)*(1.-printShade)+lip;
+}
 const float CM=-.0022;   // cratG()'s mean
 float fbmF(vec3 p,float w){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*mix(.5,vn(p),1.-smoothstep(.25,.6,w));p=p*2.03+vec3(1.7,9.2,3.1);w*=2.03;a*=.5;}return s;}
 // (Q494, PLAYTEST #129) one crater's profile, craterProf in sim/ground.js: (height, dh/dk) at k = distance / radius. The
@@ -1961,6 +1994,7 @@ void main(){
  vec3 alb;
  if(uSel>0.){float mare=smoothstep(.5,.65,fbmF(nb*1.6+3.,w*.6)-${MARE_NEAR}*nb.x);   // filtered loosely: the seas are what a small disc shows
   alb=vec3(.16+.09*fbmF(nb*3.,w*3.)-.07*mare+.03*cr*(1.-.4*mare)+.16*fade*(det-.5)+.09*(fbmF(nb*300.,w*300.)-.5)+.06*(fbmF(nb*30.,w*30.)-.5))*vec3(1.,.98,.95);   // (Q324, #143) mottled from 12 km down to the regolith's 25 cm
+  if(uMarkCount>0&&fwm<.4)alb*=mix(selSoil(MB(d*tN),nb,MB(uSun),fwm,det),1.,smoothstep(.14,.4,fwm));
   if(rel)alb*=1.+.35*sFresh;}   // (Q91) a fresh crater's floor and rim are brighter (sFresh from the last selH: a metre or so away)
  else alb=uNalb*(.75+.5*fbmF(n*2.5,w*2.5)-.3*smoothstep(.45,.7,fbmF(n*1.2+7.,w*1.2))+.12*cr+.25*fade*(det-.5));
  float e=dot(n,uSun),mu0=clamp(e+slope*sqrt(max(1.-e*e,0.))*.8*smoothstep(-.12,.05,e),0.,1.6);   // past the terminator only the rims catch the sun
@@ -2058,6 +2092,28 @@ function selUniforms(u,camW,noCache){const on=!!selTex();gl.uniform1f(u.uSelOn,o
 addEventListener('load',()=>{if(window.requestIdleCallback)requestIdleCallback(selBake,{timeout:10000});else setTimeout(selBake,3000)});
 const SEL_FINE=[12.6*3**5,3,.45,2],SEL_FINE_A=.45**5;   // (Q91) the moon pass's crater octaves past Selene's finest band (82 m): 8–63 m, shading only
 let SEL_SH=1;   // (G4) Selene's cast shadows on (0: off, for A/B timing: terrain-probe.js)
+let SEL_MARKS_FX=true;
+function selMarkUniforms(u,C){
+  let count=0;
+  const marks=HOOK.selReplayMarks||PROG.selMarks;
+  if(SEL_MARKS_FX&&marks?.length&&len(C)<SELENE.R+bodyTop(SELENE)+220){
+    const eye=toPF(SELENE,mul(C,-1),simT),near=[];
+    for(const m of marks){
+      const v=sub(m.p,eye),d=dot(v,v);
+      if(d<220*220)near.push({m,v,d})
+    }
+    near.sort((a,b)=>a.d-b.d);
+    count=Math.min(near.length,16);
+    if(count){
+      const data=new Float32Array(4*count),strength=new Float32Array(count);
+      for(let i=0;i<count;i++){
+        const {m,v}=near[i];data.set([...v,m.r||-1],4*i);strength[i]=m.k
+      }
+      gl.uniform4fv(u['uSelMark[0]'],data);gl.uniform1fv(u['uSweep[0]'],strength)
+    }
+  }
+  gl.uniform1i(u.uMarkCount,count)
+}
 function drawMoons(camW,R,U,Fw,tanX,tanY){const u=PMOON.u;let on=false;
   for(const b of BODIES){if(!b.parent)continue;const C=sub(bodyPos(b,simT),camW),dc=len(C),sel=b===SELENE,rel=sel&&!!selTex();if(dc<b.R&&!rel)continue;
     if(!on){on=true;gl.useProgram(PMOON.p);gl.uniform3fv(u.uR,R);gl.uniform3fv(u.uU,U);gl.uniform3fv(u.uF,Fw);gl.uniform3fv(u.uSun,SUN);gl.uniform2f(u.uTan,tanX,tanY);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uPix,2*tanY/H);
@@ -2066,6 +2122,7 @@ function drawMoons(camW,R,U,Fw,tanX,tanY){const u=PMOON.u;let on=false;
     const th=b.lock||sel?bodyTheta(b,simT):0,mo=MOON_OCT.get(b)||MOON_OCT.get(NYX);
     gl.uniform3fv(u.uNc,C);gl.uniform1f(u.uNcc,(dc-b.R)*(dc+b.R));gl.uniform1f(u.uNR,b.R);gl.uniform3fv(u.uNalb,b.alb||[.15,.15,.15]);gl.uniform1f(u.uSel,sel?1:0);
     gl.uniform2f(u.uNrot,Math.cos(th),Math.sin(th));gl.uniform4fv(u.uNoct,rel?SEL_FINE:mo.oct);gl.uniform1f(u.uNa,rel?SEL_FINE_A:1);gl.uniform1f(u.uSelSh,SEL_SH);gl.uniform1f(u.uNs,mo.ns);gl.uniform1f(u.uNdt,GR_DT/(b.mu/(b.R*b.R)));
+    if(sel)selMarkUniforms(u,C);
     gl.uniform3fv(u.uNdet,rotY(mul(C,-1),-th).map(x=>x-Math.round(x/1000)*1000));
     // Selene: added where the sky pass found it (its alpha), depth untouched; Nyx: opaque, depth-tested
     if(sel){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_ALPHA,gl.ONE,gl.ZERO,gl.ONE);gl.depthFunc(gl.ALWAYS);gl.depthMask(false)}
@@ -3275,16 +3332,20 @@ let SEL_DUST_FX=true,selDust=null;
 function selDustStep(s,d){
   const b=SELENE,t=simT;
   if(!s.alive||s.body!==b||len(s.r)-b.R>bodyTop(b)+s.len+90)return null;
-  if(!d||d.ship!==s||t<d.t||t-d.t>1.6)d={ship:s,t:-Infinity,launches:[],last:new Map(),feet:new Set()};
+  if(!d||d.ship!==s||t<d.t||t-d.t>1.6)d={ship:s,t:-Infinity,launches:[],last:new Map(),feet:new Set(),burn:new Map()};
   if(t===d.t)return d;
   d.t=t;
   const a=d.launches;
   while(a.length&&t-a[0].t>=1.6)a.shift();
-  function emit(pf,k,kind){
+  function emit(pf,k,kind,spread=0,drift=null){
     if(a.length>=64)a.shift();
-    a.push({pf:mul(norm(pf),groundR(b,pf)),n:toPF(b,groundNormal(b,pf),t),t,k,kind,seed:(t*731+13*a.length)%997})
+    a.push({pf:mul(norm(pf),groundR(b,pf)),n:toPF(b,groundNormal(b,pf),t),t,k,kind,spread,drift,seed:(t*731+13*a.length)%997})
   }
-  if(s.inContact&&!s.roused){
+  // Springs can remain compressed for the first few steps of takeoff.
+  // Those feet have already touched down.
+  if(s.landed){
+    if(!d.feet.size)for(const f of footPoints(s))if(f.p.d.kind==='leg')d.feet.add(f.p)
+  }else if(s.inContact&&!s.roused){
     for(const f of footPoints(s))if(f.a&&f.p.d.kind==='leg'&&!d.feet.has(f.p)){
       d.feet.add(f.p);emit(f.a,clamp(s.touchV*.85,.08,1.3),2)}
   }else d.feet.clear();
@@ -3295,8 +3356,18 @@ function selDustStep(s,d){
     const dist=aglAt(b,r,t)/down;if(dist<0||dist>=reach)return;
     const k=Math.min(1.6,power*down*sstep(reach,0,dist)**2);
     if(k<.015)return;
-    d.last.set(id,t);emit(toPF(b,madd(r,dir,dist),t),k,kind)
+    d.last.set(id,t);
+    const pf=toPF(b,madd(r,dir,dist),t);
+    if(kind){emit(pf,k,kind);return}
+    // Keep the existing ballistic spray. A low start briefly strips the loose
+    // surface layer. At height the jet reaches a wider, less concentrated area.
+    if(!d.burn.has(id))d.burn.set(id,t);
+    const kick=sstep(.19,0,t-d.burn.get(id))*sstep(3,.25,dist);
+    const slip=sub(s.v,surfVel(b,s.r)),lateral=madd(slip,norm(r),-dot(slip,norm(r)));
+    const drift=toPF(b,sub(mul(dir,1.35),mul(lateral,.11)),t);
+    emit(pf,Math.min(1.6,k*(1+.42*kick)),0,Math.min(1,dist/12),drift)
   }
+  if(!s.throttle)d.burn.clear();
   if(s.throttle>0)for(const e of activeEngines(s)){
     const {ex,qt}=plumeFrame(e),v=[0,-1,0];
     jet(e,ex,qt?qrot(qt,v):v,Math.sqrt(e.d.thrust*s.throttle/5),Math.min(85,15+40*e.d.exit),0)}
@@ -3318,13 +3389,16 @@ void main(){
   float h=float(j)+p.x, k=n.w, age=o.w, smallJet=step(.5,p.y), foot=step(1.5,p.y);
   vec3 Y=n.xyz,X=normalize(cross(Y,abs(Y.y)<.9?vec3(0,1,0):vec3(1,0,0))),Z=cross(X,Y);
   float a=6.283185*rnd(h);
-  vec3 dir=cos(a)*X+sin(a)*Z;
+  vec3 radial=cos(a)*X+sin(a)*Z;
+  vec3 drift=p.z*X+p.w*Z;
+  vec3 dir=radial+drift*min(1.,.7/max(.001,length(drift)));
   float speed=mix(5.,24.,rnd(h+33.7))*mix(1.,.21,smallJet)*mix(1.,.56,foot)*sqrt(k);
   float vz=mix(.32,1.25,rnd(h+74.2))*mix(1.,.72,smallJet)*min(1.,sqrt(k)+.12);
   float t=age+.027*rnd(h+2.7),life=2.*vz/uG,phase=t/life;
   if(phase>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float spread=fract(p.y)*2.;
   float r=t*speed+.06;
-  vec3 center=o.xyz+dir*r+Y*(.035+t*(vz-.5*uG*t));
+  vec3 center=o.xyz+radial*(spread*5.*sqrt(rnd(h+41.5)))+dir*r+Y*(.035+t*(vz-.5*uG*t));
   vec3 vel=dir*speed+Y*(vz-uG*t);
   // Project the velocity into the camera plane so a streak shortens when seen end-on.
   vec2 v=vec2(dot(vel,uRight),dot(vel,uUp)),along=v/max(length(v),.001);
@@ -3353,7 +3427,9 @@ function drawSelDust(d,VP,camW,right,up,lit){
   for(let i=0;i<m;i++){
     const a=d.launches[i];
     start.set([...add(base,fromPF(b,a.pf,simT)),simT-a.t],4*i);
-    normal.set([...fromPF(b,a.n,simT),a.k],4*i);params.set([a.seed,a.kind],4*i)}
+    const y=fromPF(b,a.n,simT),x=norm(cross(y,Math.abs(y[1])<.9?[0,1,0]:[1,0,0]));
+    const drift=a.drift?fromPF(b,a.drift,simT):[0,0,0];
+    normal.set([...y,a.k],4*i);params.set([a.seed,a.kind+.49*a.spread,dot(drift,x),dot(drift,cross(x,y))],4*i)}
   const p=add(bodyPos(b,simT),S.r),E=lightEnv(p),sun=lit(p)*sstep(-.04,.25,dot(norm(S.r),SUN));
   gl.useProgram(PSEL_DUST.p);gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uG,b.mu/(b.R*b.R));

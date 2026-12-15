@@ -252,6 +252,7 @@ const PROG_SCHEMA={
   rvOut:[[],'career','rovers left in the field'],
   rvN:[0,'career','the last rover id'],
   wheelKm:[{},'career','km of testing per wheel'],
+  selMarks:[undefined,'career','Recent Selene footpad impressions and engine wash in body-fixed metres'],
   sel:[undefined,'career','Selene science: spectra, panoramas, seismometers, quakes, the core'],
   // the player's library and preferences (questions 1 and 3 of the plan)
   designs:[undefined,'library','the player\'s rocket designs: saved, launched'],
@@ -307,6 +308,12 @@ const progKind=v=>v===null?'null':Array.isArray(v)?'array':typeof v==='number'?(
 function progRepair(){const out=[];
   for(const k in PROG_SCHEMA){if(!(k in PROG))continue;const d=PROG_SCHEMA[k][0];if(d===null||d===undefined||typeof d==='function')continue;
     const want=progKind(d),got=progKind(PROG[k]);if(got!==want){out.push(`${k} (${got})`);PROG[k]=progClone(d)}}
+  if(PROG.selMarks!==undefined){
+    const a=PROG.selMarks;
+    PROG.selMarks=Array.isArray(a)?a.filter(m=>Array.isArray(m?.p)&&m.p.length===3&&m.p.every(Number.isFinite)&&
+      Number.isFinite(m.r)&&m.r>=0&&m.r<=4.5&&Number.isFinite(m.k)&&m.k>=0&&m.k<=1).slice(-96):[];
+    if(!Array.isArray(a)||a.length!==PROG.selMarks.length)out.push('selMarks')
+  }
   if(PROG.home!=null&&!(Number.isInteger(PROG.home)&&POWERS[PROG.home])){out.push(`home (${PROG.home})`);PROG.home=PROG_SCHEMA.home[0]}
   return out}
 function progDerive(home){for(const q of PROG.sats||[])delete q.docked;debRestore();   // the last Debrief comes back (Q100)

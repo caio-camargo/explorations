@@ -9302,3 +9302,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - High graphics. Surface-relative ballistic regolith under the main engine and cold gas, plus separate kicks at anchored legs. Flight and save behavior unchanged. The launch plane tracks local slope, with approximate return over uneven ground.
 - Reference views 328–331 and TESTING 451. Local standalone viewer at `C:/Users/caioa/dev/launchpad/output/effects/selene.html` with both descents, three cameras, speed, seek and original comparison.
 - Passed the smoke suite, targeted aerofx-16, check_numbers and diff checks. WebGL captured both sequences and the original comparison on High with no GL errors. Local effects branch only.
+
+## 2026-12-15 — Launchpad v1.403.6, leaving Selene (Codex, effects)
+
+- Extended the existing ballistic spray in app/gl.js for ignition, altitude and low sideways flight. The moon pass shades footpad impressions and engine wash. sim/flight.js records close burns and anchored feet. sim/program.js stores up to 96 marks in the program and checks them on load. The nearest 16 within 220 m can show.
+- Added views 332–334 and a fixed launch-site camera in app/render.js, tests/look.mjs aerofx-16, TESTING 452, sim/core.js and the look notes. The three earlier effects entries are now numbered v1.403.3–5 in the notes because origin/main also used v1.403.2. Previous logs refer to their original numbers.
+- Local viewer at C:/Users/caioa/dev/launchpad/output/effects/liftoff.html. Smoke and focused tests, check_numbers and document header, link and index checks passed. Full check_docs also flags 10 unrelated stale dependencies in the unchanged QUEUE.md. Verified the ascent, lateral pass and empty site in WebGL on High. Final marks use body-fixed noise. Local branch only.

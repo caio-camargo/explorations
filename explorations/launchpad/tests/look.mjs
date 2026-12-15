@@ -646,6 +646,32 @@
     return JSON.stringify([f.pose.throttle,a.length,a.every(x=>x.kind===1),away])
   })()`));
   check('only downward jets loft dust in the engine-off drop',jets.join()==='0,4,true,0',JSON.stringify(jets));
+  await H.run('window.refView(332)');
+  const lift=JSON.parse(H.run(`(()=>{
+    const start=window.seleneSeek(0),kick=window.seleneSeek(.8),high=window.seleneSeek(4),end=window.seleneSeek(8.5,3);
+    const isolated=!PROG.selMarks;
+    PROG.selMarks=end.marks;HOOK.selReplayMarks=null;
+    const saved=progJSON(),err=progLoad(saved,HOME);
+    render();
+    const roundTrip=!err&&JSON.stringify(PROG.selMarks)===JSON.stringify(end.marks);
+    const feet=end.marks.filter(m=>!m.r);
+    for(let i=0;i<105;i++)selImprint([i*10,0,SELENE.R],0,1);
+    const capped=PROG.selMarks.length===96;
+    delete PROG.selMarks;
+    return JSON.stringify({isolated,roundTrip,capped,feet:feet.length,wash:end.marks.some(m=>m.r>1&&m.k>.5),
+      parked:start.pose.landed&&!start.launches.length,clean:kick.launches.length>0&&kick.launches.every(a=>!a.kind),
+      wider:high.launches.at(-1).spread>kick.launches.at(-1).spread,weaker:high.launches.at(-1).k<kick.launches.at(-1).k,
+      clear:end.gap>20&&!end.launches.length})
+  })()`));
+  check('Selene takeoff leaves four saved prints and a swept patch. Spray widens, thins and clears without a second impact',
+    !H.errs.length&&lift.feet===4&&Object.values(lift).every(Boolean),JSON.stringify([lift,H.errs.slice(0,1)]));
+  await H.run('window.refView(333)');
+  const low=JSON.parse(H.run(`(()=>{
+    const f=window.seleneSeek(5),a=f.launches.at(-1),y=norm(a.pf),bias=len(cross(y,a.drift));
+    return JSON.stringify({gap:f.gap,speed:f.speed,bias,travel:len(sub(a.pf,f.launches[0].pf))})
+  })()`));
+  check('a low lateral pass shifts the jet hit and biases the fan along the ground',
+    low.gap>1&&low.gap<4&&low.speed>1.5&&low.bias>.4&&low.travel>1,JSON.stringify(low));
 }
 
 // aerofx-17. Heat haze (look & sound effects beat, BEAUTY Q319 B2.6): High only. Each jet firing in air adds a screen

@@ -3502,21 +3502,27 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - `app/cape-art.js` locates the hangar, service garage, vehicles, water tower and gantry in the Cape site frame. The access arm uses the vehicle’s actual height on Rollout and in Assembly, including any gap under a pinned design. The existing generated terrain, access route, site lighting, crane and moving rig remain in charge. The study's fixed coastline and town stay in the [studio](../mockups/craft-design/README.md).
 - Test aerofx-74 checks geometry, part identity, suit rigs and the near/far switch. The studio checks are documented with the studies.
 
-## v1.403.2 — crash fire, dust and splashdowns (2026-12-14, effects)
+## v1.403.3 — crash fire, dust and splashdowns (2026-12-14, effects)
 
 - The size of the player's crash scales with mass and speed. The blast sits near the point of contact and the camera follows that event even if another stage blew up earlier. The plume shader for explosions now uses the event age to move the folds. Hot pockets fade faster near the surface of the cloud. Opaque soot hides the sparks behind it. A low skirt of dust expands over dry ground in air.
 - Tellus splashdowns throw a sheet of water and droplets that fall back under gravity. Churn and two broken crests spread on the surface for five seconds. Fatal sea impacts add water even when the sim returns from touchdown before setting wet. Spent stages use the same renderer. Low draws fewer drops and sparks. The surface patch uses a local tangent plane and can cross a shoreline.
 - Reference views 320–321 show a dry crash, 322–324 a safe crew capsule at three ages, 325 a fatal sea impact. Test aerofx-16 drives the page through all three outcomes and checks scaling, event limits and expiry. TESTING 450.
 - The existing water forces can take a fast capsule below the failure threshold within a single step. In the aerofx-16 drop geometry, an initial 85 m/s yielded 2.23 m/s at judgement while 40 yielded 30.34. The effects follow that verdict. No change to forces, damage rules or sound.
 
-## v1.403.3 — smoke depth and shallow splashdowns (2026-12-15, effects)
+## v1.403.4 — smoke depth and shallow splashdowns (2026-12-15, effects)
 
 - The ground crash at 3.7 s showed the corner of the volume when the expanding box passed the camera. Rasterize its back faces throughout, then depth-test the first smoke sample against the scene. The lower edge of each dust puff also fades before reaching the local ground plane.
 - A shallow splash now samples the seabed at the hit and three metres to each side on two axes. The resulting local slope makes the foam slow and thin at the beach. The initial sheet and spray rise less in shallow water. A hull touching bottom stirs a sandy plume that drifts into deeper water. Sharp bends in the beach can still disagree with the local slope. Fatal water impacts and detached stages have no subsequent hull contact signal, so they use the depth response alone.
 - Views 326 and 327 use two actual Tellus beaches. At 4.5 cm the capsule reached the bed during the entry step. At 41.2 cm it took two more steps (40 ms). The initial shore distances were 1.7 and 2.8 m, estimated from the slope as 1.70 and 2.81 m. Test aerofx-16 checks both and the open sea. No changes to water or terrain physics. TESTING 450.
 
-## v1.403.4 — Selene landings and thruster dust (2026-12-15, effects)
+## v1.403.5 — Selene landings and thruster dust (2026-12-15, effects)
 
 - On High, each firing engine and downward cold-gas nozzle can lift a low fan of grains from Selene. The source follows the nozzle angle and weakens with distance. Once launched, the grains stay relative to the rotating surface and travel on ballistic arcs under local gravity. A leg marks its first anchored contact with a short, slower fan scaled by touchdown speed. A pause freezes all of them.
 - The renderer keeps at most 64 batches for 1.6 seconds and sends one instanced draw. The launch plane uses the local slope. Grains fade as they return to that plane, so the far side of a sharp ridge or crater can differ from the true landing point. The radial speed, grain sizes and visibility are artistic choices. No soil displacement or forces on the craft. Other airless bodies keep the previous volume. Set `SEL_DUST_FX=false` for comparison.
 - Views 328–330 sample one Wren descent from 6 m. A cold-gas pulse overlaps cutoff before contact at 0.97 m/s. View 331 starts 69 cm up with only the four cold-gas jets firing. Both use the flight integrator. The preview can seek across cutoff and the spring rebound. Test aerofx-16 covers the two drops, pause, altitude, jet direction, contact and expiry. TESTING 451.
+
+## v1.403.6 — Selene liftoff and surface impressions (2026-12-15, effects)
+
+- The Wren can now depart from the landing in view 328. View 332 climbs straight up, 333 banks into a low pass and 334 watches the launch site. Each starts with the same settled leg anchors. The viewer runs the controls through the normal physics steps and keeps snapshots of the soil for scrubbing.
+- High uses the existing ballistic spray. Briefly boost the initial wash near the ground, widen the source with distance, and bias the grains along the jet and against the craft's motion over the ground. Each batch remains in Selene's rotating frame. Unloading the legs after ignition no longer triggers a second landing puff.
+- Footpad impressions and swept patches belong to the program. The active craft records anchored legs and close main-engine burns regardless of frame rate or quality. Keep up to 96 recent marks, including overlapping brush strokes. The moon pass shades up to 16 nearby marks within 220 m at the terrain hit. They change reflectance only. Existing saves can start with no marks and a fresh program clears them. Test aerofx-16 and TESTING 452.

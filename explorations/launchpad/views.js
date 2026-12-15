@@ -18,6 +18,7 @@ window.refView = async (n) => {
   // (Q312) reference views stand on the pad, as they were tuned: the Assembly's model desk (v1.115) only in view 152;
   // the effects clock runs (90–93 pin it), and the overlay (labels such as "impact · 9 m") shows again until bare()
   if (typeof DESK_FX !== 'undefined') DESK_FX = n === 152;
+  HOOK.selSite = HOOK.selReplayMarks = null;
   HOOK.fxT = null; ov.style.visibility = '';
   const settle = () => new Promise(r => setTimeout(r, 150));
   // the budget gate refuses expensive designs on a fresh program: reference views are screenshots, so fund them
@@ -263,8 +264,8 @@ window.refView = async (n) => {
   }
   // 320–327: the actual contact verdict over land and water. Pin both clocks after
   // the hit so a slow capture still sees the crown, the cooling folds or the foam.
-  if (n >= 328 && n <= 331) {
-    const jetsOnly=n===331;
+  if (n >= 328 && n <= 334) {
+    const jetsOnly=n===331,depart=n>=332,skim=n===333;
     // Record a powered approach, cold-gas pulse and four sprung contacts at the simulation timestep.
     const des=toV2(['pod','t1','wren']),tank=des.root.c.find(p=>p.k==='t1');
     tank.c.push({k:'gas',at:{y:.72,a:Math.PI/4,n:2,cy:.5},c:[]},{k:'leg',at:{y:.3,a:Math.PI/4,n:4,cy:.5},c:[]},{k:'rcs',at:{y:.65,a:0,n:4,cy:.5},c:[]});
@@ -279,30 +280,50 @@ window.refView = async (n) => {
     S.r=mul(u,groundR(SELENE,toPF(SELENE,u,simT))+S.cm[1]-bottom+(jetsOnly ? .69 : 6));S.q=qFromBasis(X,u,cross(X,u));
     S.w=[0,bodyOmega(SELENE),0];S.v=madd(surfVel(SELENE,S.r),u,jetsOnly?0:-2.3);S.sas=false;S.rcs=true;
     const frames=[],engine=activeEngines(S)[0];let cut=jetsOnly,d=null;
-    for(let i=0;i<=425;i++){
+    const saved=PROG.selMarks;PROG.selMarks=[];
+    let site;
+    try{for(let i=0;i<=(depart?850:425);i++){
       const gap=aglAt(SELENE,S.r,simT)+bottom-S.cm[1],vy=dot(S.v,u);
-      if(gap<.24||S.inContact)cut=true;
-      S.throttle=cut?0:clamp(S.mass*(1.62+4*(-Math.sqrt(.075+.82*Math.max(0,gap))-vy))/18000,0,1);
-      INP.ty=(jetsOnly ? i>=6&&i<42 : gap<.45&&!S.inContact&&!S.landed)?1:0;
+      const dt=(i-425)*DT;
+      if(depart&&dt>=0){
+        if(!site)site=toPF(SELENE,S.r,simT);
+        const pitch=skim ? .6*sstep(1.25,2.2,dt)*sstep(5.8,4.5,dt):0;
+        S.rcs=false;S.sas=true;S.sasMode='stab';S.hold=norm(madd(u,X,Math.tan(pitch)));
+        const target=skim?1.45*sstep(3,1.25,dt)+3*sstep(5,6.5,dt):3.8;
+        S.throttle=dt<.6?0:clamp(S.mass*(1.62+clamp(2.3*(target-vy),-1.3,2.4))/(18000*Math.max(.6,dot(qrot(S.q,[0,1,0]),u))),0,1);
+      }else{
+        if(gap<.24||S.inContact)cut=true;
+        S.throttle=cut?0:clamp(S.mass*(1.62+4*(-Math.sqrt(.075+.82*Math.max(0,gap))-vy))/18000,0,1);
+        INP.ty=(jetsOnly ? i>=6&&i<42 : gap<.45&&!S.inContact&&!S.landed)?1:0;
+      }
       d=selDustStep(S,d);
+      if(depart&&dt<0){physStep(S,DT);continue}
       const pose={};
-      for(const key of ['r','q','v','w','cm','rcsShots','landed','inContact','throttle','touchV','touchT','mass'])
+      for(const key of ['r','q','v','w','cm','rcsShots','landed','inContact','throttle','touchV','touchT','mass','thrust'])
         pose[key]=Array.isArray(S[key])?S[key].slice():S[key];
-      frames.push({pose,t:simT,gap,launches:d.launches.slice(),gv:engine.gv?.slice()});
+      frames.push({pose,t:simT,gap,launches:d.launches.slice(),gv:engine.gv?.slice(),
+        marks:PROG.selMarks.map(m=>({...m})),speed:len(sub(S.v,surfVel(SELENE,S.r)))});
       physStep(S,DT)
-    }INP.ty=0;
+    }}finally{INP.ty=0;if(saved)PROG.selMarks=saved;else delete PROG.selMarks}
     window.seleneSeek=(seconds,angle=0)=>{
       const f=frames[clamp(Math.round(seconds/DT),0,frames.length-1)];
       Object.assign(S,f.pose);engine.gv=f.gv;simT=markT=f.t;HOOK.fxT=simT*1000;
       for(const j in rcsSeen)delete rcsSeen[j];
       SPOOL.set(engine,{t:simT,k:S.throttle,tg:S.throttle,ig:-1e9,off:-1e9});
       selDust={...d,t:simT,launches:f.launches};
+      HOOK.selReplayMarks=f.marks;
+      HOOK.selSite=angle===3?site:null;
+      if(depart){
+        cam.yaw=[2.91,.34,-.88,2.45][angle];cam.pitch=[.28,1.36,.02,1.05][angle];
+        cam.dist=[10+Math.max(0,f.gap)*1.6,13+Math.max(0,f.gap),8+1.6*Math.max(0,f.gap),9][angle];
+        return f
+      }
       cam.yaw=[2.91,.34,-.88][angle];cam.pitch=[.23,1.21,-.087][angle];
       cam.dist=[9.5+1.65*Math.max(0,f.gap),11+Math.max(0,f.gap),7.6+2*Math.max(0,f.gap)][angle];
       return f
     };
-    seleneSeek([3.28,4.06,4.42,.78][n-328],jetsOnly?1:n-328);render();await settle();bare();
-    return 'Selene landing · '+[ 'main engine','cold gas','feet','cold gas only' ][n-328]
+    seleneSeek([3.28,4.06,4.42,.78,1.6,4.9,6.8][n-328],[0,1,2,1,0,1,3][n-328]);render();await settle();bare();
+    return 'Selene landing · '+[ 'main engine','cold gas','feet','cold gas only','liftoff','low pass','launch site' ][n-328]
   }
   if (n >= 320 && n <= 327) {
     const sea = n >= 322, safe = sea && n !== 325, age = [.32, 1.45, .34, .85, 2.25, .48, 1.9, 2][n - 320];
