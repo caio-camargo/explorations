@@ -58,12 +58,12 @@ function update(reframe=true){
   const k=a.school=compare===2?Math.floor(school/3)*3+a.i:school;
   a.stock=compare===1&&a.i===0;
   a.el.style.setProperty('--tone',a.stock?'#e0c064':paint[k]);
-  a.find('code').textContent=a.stock?'In game / Radial decoupler':schools[k]+' / Design 0'+(k+1);
-  a.find('h2').textContent=a.stock?'Current mount':names[k];
+  a.find('code').textContent=a.stock?'Legacy / Radial decoupler':schools[k]+' / Design 0'+(k+1);
+  a.find('h2').textContent=a.stock?'Original mount':names[k];
   a.find('.desc').textContent=a.stock?'Single box with painted hazard stripes':details[k];
   a.find('.details').innerHTML='RADIAL DECOUPLER<br>0.40 m HIGH';
   a.el.title=compare===2?'Click to inspect '+schools[k]:'';
-  a.c.setAttribute('aria-label',a.stock?'Current mount':schools[k]+' '+names[k])
+  a.c.setAttribute('aria-label',a.stock?'Original mount':schools[k]+' '+names[k])
  }
  for(const [k,b] of [...$('catalog').children].entries()){
   mark(b,k===school);

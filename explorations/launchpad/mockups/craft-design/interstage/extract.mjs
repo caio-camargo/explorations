@@ -3,7 +3,7 @@ const H=boot(),r=H.run;r('ttlFound()');H.click({go:'assembly'});
 const snapshot=r(`['istage','adapt','petrel','t4','T32'].flatMap(key=>Array.from({length:key==='istage'||key==='adapt'?1:6},(_,school)=>{
   SCHOOL_FORCE=school;
   const d=PARTS[key],a=[],p={d,h:d.h,phi:0,pos:[0,0,0],y0:0,i:0,shell:d.istage?PARTS.petrel.h:0};
-  if(!VEHICLE_ART.emit(a,p,[p]))partShape(a,p);
+  if(d.istage||key==='adapt'||!VEHICLE_ART.emit(a,p,[p]))partShape(a,p);
   const data=[];
   for(let i=0;i<a.length;i+=VX)data.push(...a.slice(i,i+10));
   return {key,school,h:d.h,r:d.r,data};

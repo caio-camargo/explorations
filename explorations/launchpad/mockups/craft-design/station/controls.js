@@ -79,7 +79,7 @@ function update(resetView=true){
  $('stage').classList.toggle('compare',mode===2);setBar('modes',mode);setBar('sky',sky?0:1);
  setBar('catalog',mode?part:-1);
  $('original').hidden=mode!==1||part>1;mark($('original'),old);
- $('original').textContent=old?'Redesign':'In game';
+ $('original').textContent=old?'Redesign':'Legacy';
  $('split').hidden=mode!==0;
  $('action').hidden=!!mode&&!motion[part];$('label').textContent=mode?motion[part]:'Deployables';
  $('family').innerHTML=mode===2?'<option value="0">Cape · Steppe · Coastal</option><option value="1">Mountain · Arsenal · Isle</option>':
@@ -92,7 +92,7 @@ function update(resetView=true){
   const title=mode===0?'Meridian':mode===2?schools[n]:catalog[part][0];
   a.el.style.setProperty('--tone',old?'#cbd5df':paint[n]||'#ffa573');
   a.find('h2').textContent=title;
-  a.find('code').textContent=mode===0?(schools[n]||'International')+' / Station 01':mode===2?catalog[part][0]+' / '+(i+1):old?'In game / Original':schools[n]+' / '+catalog[part][2];
+  a.find('code').textContent=mode===0?(schools[n]||'International')+' / Station 01':mode===2?catalog[part][0]+' / '+(i+1):old?'Legacy / Original':schools[n]+' / '+catalog[part][2];
   a.find('.details').innerHTML=mode?(old?'ORIGINAL':built.includes(part)?'REDESIGN':'NEW CONCEPT')+(part<=1?'<br>3.2 m × Ø 1.25 m':''):'07 MODULE TYPES<br>08 ASSEMBLIES';
   a.find('.desc').textContent=mode===0?'Select a module to inspect it.':mode===2?(built.includes(part)?'Redesign':'New concept')+' · '+catalog[part][2]:old?'Original mesh in studio lighting.':catalog[part][1];
   a.c.setAttribute('aria-label',title+' interactive 3D view');

@@ -9290,3 +9290,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Published landing gear, maneuvering controls, Meridian, visiting vehicles, radial mounts and stage transitions under [craft-design](explorations/launchpad/mockups/craft-design/README.md). The separate satellite and probe work remains deferred.
 - Build the six standalone WebGL viewers with Node 24 and the shared workshops.mjs command. The exports read mesh references from the current checkout and keep the generated HTML outside Git.
 - Checked all six geometry suites and compared the rebuilt scripts with the reviewed viewers. These studies leave the live part catalog, saves and simulation unchanged.
+
+## 2026-12-15 — Launchpad flight hardware and station modules (Codex, craft-merge)
+
+- Integrated 14 existing part designs across six schools in app/vehicle-art.js, app/gl.js and app/render.js. See notes/look.md for v1.403.2. No catalog or simulation changes. Satellite designs and the new visiting vehicles remain separate.
+- Reviewed the assembled Heavy, Big Lunar joints, station modules, legs and bay doors. Preserved the legacy comparisons in mockups/craft-design. The six workshops, smoke suite and targeted look and platform tests passed. Added aerofx-89 in tests/look.mjs.
+- Next design pass could explore lunar surface vehicles and habitats. Rendered comparison sheets stay outside Git in C:/Users/caioa/dev/launchpad/output/craft-integration.

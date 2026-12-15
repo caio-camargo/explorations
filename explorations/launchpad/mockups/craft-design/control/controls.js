@@ -71,13 +71,13 @@ function refresh(){
  $('cover').hidden=kind!==1||ship||stock;$('cover').textContent=open?'Fit cover':'Lift cover';
  $('play').disabled=$('range').disabled=stock;
  $('desc').innerHTML=stock?'Original game geometry':kind===1&&(ship||!open)?'Closed housing · Flight view':help[kind];
- $('caption').textContent=mounted?'Mounted detail · '+titles[kind]:ship?'Reference craft · Pod / Reaction wheel / Tank 2 t / Fin ring / Petrel':stock?'Game model in studio lighting':'3D study · '+['Pulse sequence',open?'Display rotation':'Closed housing','Concept motion','Flap deflection'][kind];
+ $('caption').textContent=mounted?'Mounted detail · '+titles[kind]:ship?'Reference craft · Pod / Reaction wheel / Tank 2 t / Fin ring / Petrel':stock?'Original model in studio lighting':'3D study · '+['Pulse sequence',open?'Display rotation':'Closed housing','Concept motion','Flap deflection'][kind];
  for(const a of cards){
   a.box.hidden=stock?a.i!==0:single>=0&&a.i!==single;if(a.box.hidden)continue;
   const el=s=>a.box.querySelector(s),n=schools[set][a.i],desc=styles[kind][a.i];
   a.box.style.setProperty('--tone',stock?'#bfd1db':palette[n]);el('.num').textContent=stock?'—':'0'+(set*3+a.i+1);
-  el('code').textContent=stock?'In game':titles[kind];el('strong').textContent=stock?titles[kind]:names[n];
-  el('b').textContent=stock?'Current model':desc[0];el('.note span').textContent=stock?'Static mesh from the current game.':desc[1];
+  el('code').textContent=stock?'Legacy':titles[kind];el('strong').textContent=stock?titles[kind]:names[n];
+  el('b').textContent=stock?'Original model':desc[0];el('.note span').textContent=stock?'Original game geometry.':desc[1];
   a.c.setAttribute('aria-label',el('strong').textContent+' '+titles[kind]);
   const b=el('button');b.hidden=stock;b.textContent=single<0?'↗':'↙';b.title=single<0?'Inspect '+names[n]:'Compare all three';b.setAttribute('aria-label',b.title);
  }

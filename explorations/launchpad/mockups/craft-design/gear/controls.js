@@ -4,7 +4,7 @@ const info=[
  ['Heron','Cape','#ffa16f','Single strut · circular foot','Gold thermal wrap and a pair of slim braces.'],
  ['Cricket','Steppe','#dbbb79','Twin struts · stamped foot','An exposed red spring wraps the twin rails.'],
  ['Skate','Coastal','#6edcec','Enclosed strut · long runner','A white fairing and a curved, blue-edged shoe.'],
- ['Current leg','Game mesh','#adbed2','Original geometry · both end poses','The stowed block changes to a round pad on deployment.']
+ ['Original leg','Legacy mesh','#adbed2','Original geometry · both end poses','The stowed block changes to a round pad on deployment.']
 ];
 let active=Q.has('id')?clamp(+Q.get('id')|0,0,3):-1,ship=Q.has('lander'),angle=0,t=Q.has('fold')?0:1,anim=0,redraw=0,drag;
 const view={zoom:1,dx:0,dy:0,lit:-1,sky:true,cut:false};

@@ -467,7 +467,239 @@ function kitTools(out,o,closed){
     band(.291,.166,.177,closed?orange:steel);
 
   }
-  return {thruster,dec,shield,chute};
+  // Local X faces the side stack. All six saddles use the same two attachment faces.
+  function saddle(n,g,{coat,edge,accent,metal}){
+    const at=(x,y,z)=>[x*g,.2+y,z];
+    const pin=(x,y,r,c)=>{
+      rod(at(x,y,-.156),at(x,y,.156),r,c,10);
+      for(const s of [-1,1])rod(at(x,y,.156*s),at(x,y,.168*s),r*.61,accent,8);
+    };
+    for(const s of [-1,1]){
+      box(out,at(.121*s,0,0),.021,.19,.142,edge);
+      for(const y of [-.129,.129]){
+        box(out,at(.107*s,y,0),.028,.052,.157,coat);
+        for(const z of [-.127,.127])rod(at(.075*s,y,z),at(.145*s,y,z),.015,metal,6);
+      }
+    }
+    for(const z of [-.102,.102]){
+      const link=(x,y,u,v,r,c)=>rod(at(x,y,z),at(u,v,z),r,c,8);
+      for(const s of [-1,1]){
+        const y=s*.122;
+        if(n===0){
+          link(-.095,y,.095,y,.033,coat);
+          link(-.09,y,0,0,.021,steel);
+        }else if(n===1||n===5){
+          link(-.094,y,0,0,.026,coat);
+          link(0,0,.094,n===5?y*.65:y,.024,metal);
+        }else{
+          const a=n===4?-1:1;
+          link(-a*.095,y,a*.074,0,n===3?.042:.028,coat);
+          if(n===4)link(-.07,y*.3,.097,y,.021,brass);
+          if(n===2)link(-.09,y,.093,y,.016,steel);
+        }
+      }
+    }
+    if(n===0)for(const y of [-.122,.122])pin(0,y,.043,steel);
+    else if(n===5){
+      pin(0,0,.037,copper);
+      for(const y of [-.079,.079])pin(.084,y,.026,edge);
+    }else pin([0,0,.066,.061,-.066][n],0,n===3?.067:.051,n===4?brass:edge);
+  }
+  function landing(p,n,{coat,edge,accent,metal}){
+    const f=p.motion,t=sstep(0,1,f),swing=Math.sin(Math.PI*t);
+    const ankle=[.23+(p.d.reach-.23)*t+.19*swing,.065+(.14-p.d.drop-.065)*t+.09*swing,0];
+    const theta=Math.PI/2*(1-sstep(.12,.87,f)),axis=[-Math.sin(theta),Math.cos(theta),0];
+    const foot=h=>madd(ankle,axis,h-.14),twin=n===1||n===2,shell=n===3||n===5;
+    const H=[.13,.9,0],strut=(a,b,k)=>madd(a,sub(b,a),k);
+    for(const y of [.17,.9]){
+      box(out,[.053,y,0],.072,.077,.144,edge);
+      rod([.123,y,-.155],[.123,y,.155],.052,steel,10);
+      for(const s of [-1,1])rod([.123,y,s*.155],[.123,y,s*.169],.034,accent,8);
+    }
+    for(const z of twin?[-.084,.084]:[0]){
+      const A=add(H,[0,0,z]),B=add(ankle,[0,0,z*.46]),m=k=>strut(A,B,k),r=twin?.037:.063;
+      rod(A,m(.6),r,coat,10);rod(m(.6),B,r*.63,alloy,8);
+      rod(m(.49),m(.54),r*1.08,accent,10);rod(m(.58),m(.64),r*1.09,metal,10);
+      if(shell)rod(m(.08),m(.43),.082,coat,6);
+      if(twin)for(const k of [.18,.24,.30,.36])rod(m(k),m(k+.032),.044,steel,8);
+    }
+    for(const s of [-1,1]){
+      const a=[.12,.17,s*.119],b=add(strut(H,ankle,.54),[0,0,s*.069]);
+      rod(a,b,.02,metal,6);rod(a,strut(a,b,.47),.032,shell?edge:brass,8);
+    }
+    rod(add(ankle,[0,0,-.09]),add(ankle,[0,0,.09]),.049,edge,10);
+    const sides=twin?8:shell?6:16;
+    rod(foot(.04),ankle,.063,steel,8);rod(foot(.032),foot(.072),.155,metal,sides);
+    rod(foot(0),foot(.038),.211,edge,sides);rod(foot(.027),foot(.048),.216,accent,sides);
+  }
+  function sleeve(n,H,R){
+    const {coat,edge,accent,metal}=palette(n),r=R*1.048,b=Math.min(H*.13,R*.14);
+    const open=lattice(n),count=[24,8,10,12,16,6][n];
+    for(const y of [0,H-b]){
+      spin([[R*.95,y,edge],[r,y,edge],[r,y+b,edge],[R*.95,y+b,edge]]);
+      band(r+.005,y+b*.32,y+b*.69,metal);
+    }
+    if(open){
+      each(count,a=>{
+        const step=Math.PI/count;
+        for(const s of [-1,1])rod(P(a,r,b*.86),P(a+s*step,r,H-b*.86),R*.039,n===5?metal:coat,7);
+        for(const [u,y] of [[a,b],[a+step,H-b]]){
+          boxAt(u,r,y,R*.153,b,R*.073,edge);
+          rod(P(u,r,y),P(u,r+R*.05,y),R*.038,accent,6);
+        }
+      });
+    }else{
+      band(r-.014,b,H-b,coat);
+      each(count,(a,i)=>{
+        if(n===3)plate(a,.50,[[r,b],[r,H-b]],coat);
+        else boxAt(a,r,b+(H-2*b)/2,R*.045,H-2*b,R*.043,n===4?metal:grey);
+      });
+      band(r+.021,H-b*2,H-b*1.45,accent);
+      for(const a of [0,Math.PI]){
+        boxAt(a,r+.028,H*.52,.39*R,H*.47,.055,edge);
+        boxAt(a,r+.056,H*.52,.32*R,H*.41,.018,coat);
+        for(let j=0;j<4;j++)boxAt(a,r+.071,H*(.45+j*.05),.23*R,H*.022,.018,steel);
+      }
+    }
+    for(const x of [-.033,.033])rod(P(1.57,r+.03,b*.5,x),P(1.57,r+.03,H-b*.5,x),.022,metal,7);
+  }
+  function moduleHull(lab,n,{coat,edge,accent,metal}){
+    const shell=n===0||n===3?coat:white;
+    spin([[.51,0,steel],[.51,.12,steel],[.609,.29,shell],[.609,2.91,shell],[.51,3.08,shell],[.51,3.2,steel]],24,[true,true]);
+    for(const y of [.05,3.06])rim(y,.567,.09,metal);
+    for(const y of [.29,2.82]){
+      band(.627,y,y+.09,edge);
+      band(.63,y+.028,y+.053,accent);
+    }
+    const low=lab?1.14:1.55,high=lab?1.96:2.08;
+    band(.613,low,high,lab?C.AU:edge);
+    each(8,(a,i)=>{
+      plate(a,.737,[[.612,.41],[.623,.46],[.623,low-.08],[.612,low-.034]],i%4?shell:coat);
+      plate(a,.737,[[.614,high+.045],[.624,high+.08],[.624,2.78]],shell);
+      if(lab){
+        boxAt(a,.615,1.55,.344,.64,.084,dark);
+        boxAt(a,.666,1.55,.306,.58,.033,i%2?metal:coat);
+        for(let j=0;j<5;j++)boxAt(a,.689,1.37+.06*j,.218,.028,.021,joint);
+        boxAt(a,.689,1.765,.135,.039,.023,accent);
+      }
+      if(lab&&i%4!==0)return;
+      const y=lab?2.38:1.81;
+      if(n===3||n===5){
+        boxAt(a,.62,y,.37,.355,.077,metal);
+        boxAt(a,.666,y,.306,.29,.029,dark);boxAt(a,.686,y,.25,.231,.014,C.GL);
+      }else{
+        rod(P(a,.58,y),P(a,.658,y),.186,metal,14);
+        rod(P(a,.658,y),P(a,.679,y),.15,dark,14);
+        rod(P(a,.679,y),P(a,.682,y),.118,C.GL,14);
+      }
+    });
+    each(4,a=>{
+      rod(P(a,.713,.46),P(a,.713,2.74),.017,lab?brass:accent,6);
+      for(const y of [.46,1.13,2.06,2.74])rod(P(a,.597,y),P(a,.713,y),.021,steel,5);
+    },.25);
+  }
+  function hardware(p,n){
+    const d=p.d,k=d.key,h=d.h,M=palette(n),{coat,edge,accent,metal}=M;
+    switch(k){
+      case 'rdec':saddle(n,p.gap,M);break;
+      case 'leg':landing(p,n,M);break;
+      case 'hab':case 'lab':moduleHull(k==='lab',n,M);break;
+      case 'arm':{
+        box(out,[.058,.3,0],.088,.278,.236,edge);
+        const X=x=>[x,.3,0];
+        rod(X(.12),X(.219),.239,coat,12);rod(X(.219),X(.258),.215,metal,16);
+        rod(X(.258),X(.3),.163,edge,12);rod(X(.3),X(.35),.125,accent,12);
+        each(8,a=>{const A=[.211,.3+Math.cos(a)*.185,Math.sin(a)*.185];rod(A,add(A,[.059,0,0]),.016,steel,6)});
+        break;
+      }
+      case 'rcs':{
+        const e=[RCS_OFF,h/2,0];
+        box(out,[.014,h/2,0],.021,.079,.067,edge);
+        rod([.033,h/2,0],e,.046,metal,8);
+        box(out,e,.038,.038,.038,coat);
+        rod(e,add(e,[.044,0,0]),.027,accent,8);
+        for(const dir of [[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+          const q=t=>madd(e,dir,t);
+          rod(q(.036),q(.055),.014,steel,8);rod(q(.053),q(.074),.02,dark,8);
+          rod(q(.071),q(.076),.023,copper,8);rod(q(.076),q(.077),.018,joint,8);
+        }
+        break;
+      }
+      case 'cfins':case 'cfin':{
+        const ring=k==='cfins',w=d.span/.9;
+        if(ring){
+          spin([[.612,0,edge],[.612,.9,edge]],24,[true,true]);
+          for(const y of [.035,.795])rim(y,.628,.067,metal);
+        }
+        each(ring?4:1,(a,i)=>fin(out,o,a,ring?.625:0,d.span,d.chord,.035*Math.min(w,1.4),
+          i%2?edge:coat,{fl:1,shoe:true,rib:w>1.2,flap:true,fcol:accent}));
+        break;
+      }
+      case 'istage':{
+        spin([[.55,.25,steel],[.55,0,steel],[.625,0,edge],[.625,.25,edge],[.55,.25,steel]]);
+        for(const y of [0,.195])rim(y,.65,.055,metal);
+        each(12,(a,i)=>{
+          plate(a,.462,[[.634,.063],[.644,.078],[.644,.177],[.634,.19]],i%3?coat:accent);
+          boxAt(a,.643,.123,.091,.045,.024,edge);
+        });
+        break;
+      }
+      case 'adapt':{
+        spin([[1.25,0,edge],[1.25,.15,edge],[1.25,.15,coat],[.625,1.35,coat],[.625,1.35,edge],[.625,1.5,edge]],32,[true,true]);
+        rim(.039,1.266,.062,metal);rim(1.389,.64,.064,metal);
+        each(16,(a,i)=>{
+          rod(P(a,1.25,.139),P(a,.625,1.36),.017,metal,6);
+          if(i%4===0){
+            plate(a+.196,.33,[[1.238,.196],[.67,1.288]],edge);
+            plate(a+.196,.27,[[1.194,.299],[1.14,.40]],accent);
+          }
+        });
+        for(const t of [-.045,.045])rod(P(1,1.257,.16,t),P(1,.641,1.355,t),.029,steel,8);
+        break;
+      }
+      case 'rwheel':case 'ballast':{
+        const wheel=k==='rwheel';
+        spin([[.598,0,dark],[.598,h,dark]],24,[true,true]);
+        for(const y of [0,h-.054])rim(y,.625,.054,metal);
+        each(wheel?12:8,(a,i)=>{
+          plate(a,wheel?.462:.733,[[.602,.059],[.622,.085],[.622,h-.085],[.602,h-.059]],wheel?coat:steel);
+          if(wheel){
+            boxAt(a,.628,h/2,.156,.077,.024,edge);
+            boxAt(a,.645,h/2,.096,.026,.013,i%3?brass:accent);
+          }else{
+            boxAt(a,.628,h/2,.124,.337,.031,edge);
+            for(const y of [.132,.368])rod(P(a,.636,y),P(a,.662,y),.032,alloy,6);
+          }
+        });
+        if(!wheel)band(.629,.218,.282,accent);
+        break;
+      }
+      case 'cone':{
+        const pr=ogive(.625,h,1.25,coat,edge);
+        spin(pr,32,[true,false]);rim(0,.635,.062,metal);
+        band(.625,.08,.132,accent,32);
+        each(n===3?3:4,a=>{
+          const profile=pr.slice(1,6).map(([r,y])=>[r+.006,y]);
+          plate(a,n===1||n===4?.25:.105,profile,n===3?accent:edge,2);
+        });
+        break;
+      }
+      case 'bay':{
+        const top=h+d.bayL,r=d.r;
+        spin([[r,0,coat],[r,top,coat],[r,top,metal],[d.bayIn,top,metal],[d.bayIn,h,dark],[0,h,dark]],32,[true,false]);
+        for(const sd of [-1,1])bayDoor(out,o,r,top,d.roofH,sd,p.motion*1.75,coat,M);
+        for(const y of [.039,top-.134])rim(y,r+.023,.09,edge);
+        each(8,(a,i)=>{
+          plate(a,.739,[[.801,.203],[.81,.236],[.81,top-.254],[.801,top-.219]],i%4?coat:edge,4);
+          for(const y of [.33,top-.41])boxAt(a,.815,y,.194,.096,.031,i%4?metal:accent);
+          if(i%4===0)for(let j=0;j<7;j++)boxAt(a,.819,.69+.091*j,.325,.045,.035,steel);
+          rod(P(a,.694,h),P(a,.694,top-.018),.018,brass,6);
+        });
+        break;
+      }
+    }
+  }
+  return {thruster,dec,shield,chute,hardware,sleeve};
 }
 // Flight-size versions of the Iris, Needle and Quay collars. Attachment planes
 // stay at y=0 and d.h (depth on a radial port), including the stowed guides.
@@ -512,13 +744,40 @@ function port(out,p,n){
 // stage flag, pick index, orientation and scale, even for a mixed stack.
 const cache=new Map();
 const tank=p=>/^t[1248]$/.test(p.d.base||p.d.key);
+const extra=new Set(['rdec','istage','adapt','leg','rcs','rwheel','cfin','cfins','hab','lab','arm','cone','ballast','bay']);
+const outward=new Set(['rdec','leg','rcs','arm','cfin']);
+const lattice=n=>n===1||n===2||n===5;
+function palette(n){
+  const f=FAMILIES[n];
+  return {coat:swatch(f.hull),edge:swatch(f.rim),accent:swatch(f.trim),
+    metal:n===5?[.76,.39,.226,1]:[.705,.737,.755,1]};
+}
+// One cover per joint, including explicit interstages enclosing a non-engine part.
+function cover(out,p,H){
+  const saved=PK,n=partSchool(p),o=[p.pos[0],p.y0+p.h,p.pos[2]];
+  try{
+    PK={o,k:GREEBLE_K,R:p.d.r,h:H,i:p.i??-1,hq:partHue(p)};
+    kitTools(out,o,false).sleeve(n,H,p.d.r);
+  }finally{PK=saved}
+}
+// The adjacent stack can be wider than the tank this mount is attached to.
+function spread(p){
+  if(!p.parent||!p.parent.pos)return 1;
+  const q=p.parent;
+  return Math.max(1,2*(Math.hypot(p.pos[0]-q.pos[0],p.pos[2]-q.pos[2])-q.d.r)/RGAP);
+}
 function eligible(p){
   const k=p.d.base||p.d.key;
-  return tank(p)||craftEngines.includes(k)||['pod','crew','dec','chute','shield','port','rport','fins'].includes(k);
+  return extra.has(k)||tank(p)||craftEngines.includes(k)||['pod','crew','dec','chute','shield','port','rport','fins'].includes(k);
 }
 function template(p,n,top,below,above){
   const a=[],o=PK.o,k=p.d.key,f=FAMILIES[n],engine=craftEngines.includes(k);
   const up=top,start=0;
+  if(extra.has(k)){
+    PK.sch=0;PK.k=GREEBLE_K;
+    kitTools(a,o,false).hardware(p,n);
+    return a;
+  }
   if(k==='port'||k==='rport'){
     PK.sch=0;PK.k=GREEBLE_K;port(a,p,n);
     return a;
@@ -589,28 +848,38 @@ function emit(out,p,parts){
   if(!eligible(p))return false;
   const n=partSchool(p);if(!FAMILIES[n])return false;
   const d=p.d.sc?PARTS[p.d.base]:p.d,up=!!(UPPER&&UPPER.has(p));
+  if(d.key==='cone'&&!OGIVE_FX)return false;
   let below=0,above=0;
   if(tank(p)&&!p.pose&&!p.tdir)for(const q of parts){
     if(q===p||q.pose||q.tdir||!q.pos||Math.hypot(q.pos[0]-p.pos[0],q.pos[2]-p.pos[2])>.001)continue;
     if(Math.abs(q.y0+q.d.h-p.y0)<.001)below=1;
     if(Math.abs(q.y0-p.y0-p.d.h)<.001)above=tank(q)?2:1;
   }
-  const key=[d.key,n,up,below,above,BELL_FX].join('/');
+  // Cache only stationary endpoints. Keep intermediate poses out of the shared template cache.
+  const motion=d.key==='leg'?depF(p):d.key==='bay'?doorF(p):0;
+  const gap=d.key==='rdec'?spread(p):1;
+  const key=[d.key,n,up,below,above,BELL_FX,d.fz||0,motion,gap,FIN_FX].join('/');
   let mesh=cache.get(key);
   if(!mesh){
     const saved=PK;
     try{
       PK={o:[0,0,0],k:0,sch:n,R:d.r,h:d.h,i:0};
-      mesh=template({d,h:d.h,pos:PK.o,y0:0,phi:0},n,up,below,above);
-      if(cache.size>=72)cache.clear();
-      cache.set(key,mesh);
+      mesh=template({d,h:d.h,pos:PK.o,y0:0,phi:0,motion,gap},n,up,below,above);
+      if(motion===0||motion===1){
+        if(cache.size>=72)cache.delete(cache.keys().next().value);
+        cache.set(key,mesh);
+      }
     }finally{PK=saved}
   }
   const sc=p.d.sc||1,id=p.i??-1,paint=256*partHue(p)+(up&&n>=2?16384:0);
   const radial=d.key==='rport',rot=radial?qFromTo([0,1,0],[Math.cos(p.phi||0),0,Math.sin(p.phi||0)]):null;
+  const phi=outward.has(d.key)?p.phi||0:0,ca=Math.cos(phi),sa=Math.sin(phi);
   const offset=[p.pos[0],p.y0+(radial?p.d.h*.5:0),p.pos[2]];
   for(let i=0;i<mesh.length;i+=VX){
     let x=mesh[i]*sc,y=mesh[i+1]*sc,z=mesh[i+2]*sc,u=mesh[i+3],v=mesh[i+4],w=mesh[i+5];
+    if(phi){
+      [x,z]=[x*ca-z*sa,x*sa+z*ca];[u,w]=[u*ca-w*sa,u*sa+w*ca];
+    }
     if(rot){
       [x,y,z]=qrot(rot,[x,y,z]);[u,v,w]=qrot(rot,[u,v,w]);
     }
@@ -653,5 +922,5 @@ function canopy(p){
   }
   return canopies[id]=makeMesh(out);
 }
-return {emit,eligible,canopy};
+return {emit,eligible,canopy,cover,lattice,spread,palette};
 })();

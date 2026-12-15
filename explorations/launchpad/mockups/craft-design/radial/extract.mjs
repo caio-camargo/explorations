@@ -3,7 +3,8 @@ const H=boot(),r=H.run;r('ttlFound()');H.click({go:'assembly'});
 const snapshot=r(`[-1,0,1,2,3,4,5].map(id=>{
   SCHOOL_FORCE=Math.max(0,id);
   const d=PARTS[id<0?'rdec':'t1'],a=[],p={d,h:d.h,phi:0,pos:[0,0,0],y0:-d.h/2,i:0};
-  if(id<0)partShape(a,p);
+  // Preserve the striped reference from v1.403.1 independently of the live LODs.
+  if(id<0)rbox(a,[0,0,0],.14,d.h/2,.22,C.Y,0);
   else if(!VEHICLE_ART.emit(a,p,[p]))throw Error('tank');
   const data=[];
   for(let i=0;i<a.length;i+=VX)data.push(...a.slice(i,i+10));

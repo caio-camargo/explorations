@@ -73,11 +73,11 @@ function update(reframe=true){
   const n=a.school=school<0?home[k]:school;
   a.stock=(mode===2||mode===3)&&i===0;
   a.el.style.setProperty('--tone',a.stock?'#c3d0e1':paint[n]);
-  const title=a.stock?mode===3?'Current stack':k===2?'Current adapter':'Current interstage':names[k];
+  const title=a.stock?mode===3?'Original stack':k===2?'Original adapter':'Original interstage':names[k];
   const subtitle=mode===3?'Lunar':k===2?'2.5 → 1.25 m':'Interstage';
-  a.find('code').textContent=(a.stock?'In game':schools[n])+' / '+subtitle;
+  a.find('code').textContent=(a.stock?'Legacy':schools[n])+' / '+subtitle;
   a.find('h2').textContent=title;
-  a.find('.desc').textContent=mode===3?(a.stock?'Current interstage and adapter':k?'Lattice and tapered adapter':'Ribbed shell and tapered adapter'):a.stock?(k===2?'Original tapered shell':'Original shell and separation band'):!engine&&k===1?'Open frame with alternating braces':captions[k];
+  a.find('.desc').textContent=mode===3?(a.stock?'Original interstage and adapter':k?'Lattice and tapered adapter':'Ribbed shell and tapered adapter'):a.stock?(k===2?'Original tapered shell':'Original shell and separation band'):!engine&&k===1?'Open frame with alternating braces':captions[k];
   a.find('.details').innerHTML=k===2?'Ø 2.50 → 1.25 m<br>1.50 m HIGH':'Ø 1.25 m CLASS<br>1.25 m HIGH';
   a.el.title=mode===0?'Click to inspect '+names[k]:'';
   a.c.setAttribute('aria-label',title+' · '+schools[n]);
