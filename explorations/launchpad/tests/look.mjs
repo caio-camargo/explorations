@@ -524,16 +524,15 @@
     shader && wired && brown && fwd > 10 && trail, `shader ${shader} · wired ${wired} · hypergolic puff ${brown} (so ${so}) · forward/back scattering ${fwd.toFixed(0)}× · contrail ${trail}`);
 }
 
-// aerofx-14. The air and the wake (look & sound effects beat, BEAUTY Q320 B3.1–3.2, B4.3–4.4). Vapor collars are stacked
-// thin rings with sharp trailing edges that flicker; the camera buffets through max-q (worst near Mach 1) and rumbles in
+// aerofx-14. The air and the wake (look & sound effects beat, BEAUTY Q320 B3.1–3.2, B4.3–4.4). Vapor collars expand
+// from the shoulder and clear at the shock, the camera buffets through max-q (worst near Mach 1) and rumbles in
 // re-entry, deterministic on sim time and off in the map; the ship sheds sparks of ablator from its hot face; the plasma
 // wake flickers in ragged streamers and its light flickers with it.
 {
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
   const vfs = page.slice(page.indexOf('const VAPOR_FS=`'), page.indexOf('`;', page.indexOf('const VAPOR_FS=`')));
-  // (PLAYTEST #88) the rings read as separate bands: now one streaked sheet hugging the hull, flickering as a whole, a thin
-  // mist, from the strongest shoulder only
-  const rings = !/fract\(rn\)/.test(vfs) && /holes\*\(\.2\+\.8\*smoothstep\(0\.,\.9,zn\)\)\*fl;\}/.test(vfs) && /dens\*uV\*VAPK\/max/.test(vfs) && /x\[2\]>=\.9\*a\[0\]\[2\]/.test(page);
+  // One continuous volume from the strongest shoulder, with a soft edge.
+  const rings=!vfs.includes('fract(rn)')&&vfs.includes('front*side*rear')&&vfs.includes('dens*uV*VAPK/max')&&page.includes('x[2]>=.9*a[0][2]');
   const cs = page.match(/const SHK=\{[^\n]*\nfunction camShake\(\)\{[\s\S]*?\n  return\[[^\n]*\]\}/), env = { SHAKE_FX: true, SHAKE_LV: 1, mode: 'flight', view: 'ship', simT: 12.3,
     sstep: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), plasmaHeat: () => 0 };
   const shake = cs && (S => new Function(...Object.keys(env), 'S', cs[0] + ';return camShake()')(...Object.values(env), S));
@@ -541,7 +540,7 @@
   const calm = shake && shake(ship(.3, 2e3)), maxq = shake && shake(ship(1, 32e3)), sup = shake && shake(ship(2, 32e3)), again = shake && shake(ship(1, 32e3));
   const wired = /const sh=camShake\(\);if\(sh\)\{Fw=norm\(add\(Fw/.test(page) && /SPK\.n\+=dt\*kH\*\(abl\?45:12\)/.test(page) && /fxPuff\(madd\(S\.r,u,S\.radius\*\.8\)/.test(page)
     && /PLT\.c\.set\(c\.map\(x=>x\*K\*fl\)\)/.test(page) && /xe\/\(uEp\*3\.\)-uT\*11\./.test(page);
-  check('the air and the wake: one thin flickering vapor collar per stack (PLAYTEST #88); a max-q buffet worst near Mach 1, none in calm air, repeatable; ship sparks, a ragged wake and a flickering plasma light',
+  check('the air and the wake: one continuous vapor collar per stack (PLAYTEST #88); a max-q buffet worst near Mach 1, none in calm air, repeatable; ship sparks, a ragged wake and a flickering plasma light',
     rings && wired && calm === null && amp(maxq) > 0 && amp(maxq) < 0.01 && Math.abs(amp(maxq) - amp(again)) < 1e-12 && amp(maxq) > amp(sup),
     `rings ${rings} · wired ${wired} · shake: calm ${calm} · max-q at M 1 ${amp(maxq).toFixed(4)} rad · at M 2 ${amp(sup).toFixed(4)} rad`);
 }
@@ -1919,13 +1918,25 @@
   const top = s => s[0] * 4 / 31;   // a station's height, m
   const sh = { before: all.some(s => top(s) < 1.7), nose: hull.length === 1 && top(hull[0]) > 2.7 && top(hull[0]) < 3.3, used: pg.includes('hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1)') && pg.includes('const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);') };
   const vfs = pg.slice(pg.indexOf('const VAPOR_FS=`'), pg.indexOf('`;', pg.indexOf('const VAPOR_FS=`'))), K = +/const VAPOR_K=([.\d]+);/.exec(pg)[1];
-  const cloud = { thin: K > .3 && K <= 1 && vfs.includes('float sg=dens*uV*VAPK/max(uSh[0].y,.3)'), reach: vfs.includes('float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);'),
-    wisps: vfs.includes('float holes=.55+.45*smoothstep(') && vfs.includes('dens+=S.z*front*rear*rad*holes*'), rear: vfs.includes('rear=1.-smoothstep(.7,1.,zn+'),   // (Q648) eased, it was a cut
-    still: !vfs.includes('-uT*1.5*uDs') && !vfs.includes('-uT*3.*uDs') && vfs.includes('+uT*.25*uDs') };   // (Q648) nothing drifts upstream; the streaks creep aft
+  const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const cone=new Function('sstep',fn('vaporCone')+';return vaporCone')(ramp);
+  const dry=cone(1,3000,0),wet=cone(1,3000,1),early=cone(.92,3000,0),late=cone(1.12,3000,0);
+  const cloud={
+    thin:K>.3&&K<=1&&vfs.includes('dens*uV*VAPK/max'),
+    attached:vfs.includes('spread*zn-outboard')&&vfs.includes('smoothstep(.0,.22,zn)'),
+    rear:vfs.includes('smoothstep(shock-.045,shock+.018,zn)'),
+    aft:vfs.includes('zn*.072-uT*.155')&&vfs.includes('root*.57'),
+    flare:dry.flare>1&&dry.flare<wet.flare&&wet.flare*1.23+1<3.05,
+    travel:early.length<dry.length&&dry.length<late.length,
+    speed:early.strength<.1*dry.strength&&late.strength<.1*dry.strength&&wet.strength>dry.strength,
+    weather:cone(.92,3000,1).strength>early.strength&&cone(1.12,3000,1).strength>late.strength&&
+      cone(1,10000,1).strength<wet.strength&&!cone(1,14000,1).strength,
+    outside:[.8,1.22].every(m=>!cone(m,3000,1).strength)
+  };
   const am = /base=env\*sstep\(([.\d]+),([.\d]+),aoa\)/.exec(pg), lm = /al0=Math\.min\(([.\d]+),P\[i\]\.I/.exec(pg);
   const fins = { angle: !!am && +am[1] >= .05, faint: !!lm && +lm[1] <= .5 };
   const ok = { ...sh, ...cloud, ...fins };
-  check('the transonic vapor is a cloud, not a skirt (Q647): shoulders from the hull alone (no collar at the engine under the fins, none at the hull\'s end); the cloud thins outward in wisps; fin-tip trails only at a real angle',
+  check('transonic condensation flares at hull shoulders, responds to weather and clears at the shock. Fin trails need incidence',
     Object.values(ok).every(Boolean),
     `with every part the shoulders sit at ${all.map(s => top(s).toFixed(1)).join(', ')} m; from the hull alone at ${hull.map(s => top(s).toFixed(1)).join(', ')} m (the nose ends at 3 m); optical depth ${K}; trails from ${am ? (+am[1] * 57.3).toFixed(1) : '?'}° · ${Object.entries(ok).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }

@@ -1392,21 +1392,34 @@ function vaporLines(s){const L=new Map();
     let e=L.get(k);if(!e){e={parts:[],lo:1e9,hi:-1e9,ax:k?p.pos[0]:0,az:k?p.pos[2]:0};L.set(k,e)}e.parts.push(p);e.lo=Math.min(e.lo,p.y0);e.hi=Math.max(e.hi,p.y0+p.h)}
   return[...L.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(e=>e.hi>e.lo)}
 let VAPOR_SIDE=true;   // false: the core's collars only (A/B for Q64)
-function drawVapor(VP,camW){if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;const h=len(S.r)-TELLUS.R,M=S.mach,
-    V=sstep(.84,.94,M)*(1-sstep(1.12,1.28,M))*(1-sstep(5000,15000,h));if(V<.01)return;
+// Cloud cover is a moisture proxy, not a measurement of relative humidity.
+// A moister layer sustains condensation over a wider speed range. Dimensions
+// are in shoulder radii, with the downstream end moving aft as Mach rises.
+function vaporCone(M,h,cover){
+  const wet=sstep(0,.85,cover),on=sstep(.91-.044*wet,.976-.028*wet,M),
+    off=1-sstep(1.035+.04*wet,1.135+.082*wet,M),depth=on*off*(1-sstep(5000,13500,h));
+  const length=1.65+1.62*sstep(.86,1.235,M);
+  return {strength:depth*(.84+.42*wet),length,flare:(.79+.48*depth+.16*wet)*(1-.24*sstep(1.,1.23,M))}
+}
+function drawVapor(VP,camW){
+  if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;
+  const h=len(S.r)-TELLUS.R,M=S.mach;
+  if(!(M>.86&&M<1.22&&h<13500))return;
+  const cover=cloudAt(toPF(TELLUS,norm(S.r),simT),tNow()+CLOUD_DT),cone=vaporCone(M,h,cover);
+  if(cone.strength<.01)return;
   const va=sub(S.v,surfVel(S.body,S.r)),vl=len(va);if(vl<1)return;const fl=qrot(qconj(S.q),mul(va,1/vl)),ds=fl[1]>0?1:-1;   // downstream is −y when flying nose first
   const p=shipWorld(),O=sub(p,camW),cl=qrot(qconj(S.q),mul(O,-1)),u=PVAPOR.u,E=lightEnv(camW);let first=true;
   const flow=AERO_FLOW_FX?vaporFlow(fl,S.qdyn||0):[0,0,1];if(flow[2]<.01)return;
   for(const ln of vaporLines(S)){if(!first&&!VAPOR_SIDE)break;first=false;
     const hl=(ln.hi-ln.lo)/2,dy=2*hl/31,sh=hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1).filter((x,i,a)=>x[2]>=.9*a[0][2]&&a.slice(0,i).every(y=>Math.abs(y[0]-x[0])>4));if(!sh.length)continue;const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);   // the whole profile for what hides the cloud   // (PLAYTEST #88) the strongest shoulder, and only others as strong and apart: weaker ones stacked into bands
-    const rmax=Math.max(...pr),m=rmax*.5,R=rmax*2.6+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
+    const rmax=Math.max(...pr),m=rmax*.5,R=rmax*3.05+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
       Mo=modelQ(S.q,O,[ox,top,oz]),clL=[cl[0]-ox,cl[1]-top,cl[2]-oz],
       inside=clL[1]<.01&&clL[1]>-L-.01&&Math.hypot(clL[0],clL[2])<R*1.01+.05;
-    SHA.fill(0);sh.forEach(([i,r,k],j)=>SHA.set([-hl+i*dy,r,k,0],j*4));
+    SHA.fill(0);sh.forEach(([i,r,k],j)=>SHA.set([-hl+i*dy,r,k,r*cone.length],j*4));
     gl.useProgram(PVAPOR.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uM,false,Mo);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uT,simT%1000);
     gl.uniform3f(u.uB,R,L,0);gl.uniform3fv(u.uCam,clL);gl.uniform1f(u.uIn,inside?1:0);gl.uniform3f(u.uM0,0,-(m+hl),0);gl.uniform1f(u.uHl,hl);gl.uniform1fv(u['uPr[0]'],pr);
-    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,V*flow[2]);gl.uniform1f(u.uMa,M);gl.uniform1f(u.uDs,ds);
-    gl.uniform3f(u.uFlow,flow[0],flow[1],AERO_FLOW_FX?1:0);
+    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,cone.strength*flow[2]);gl.uniform1f(u.uFlare,cone.flare);gl.uniform1f(u.uDs,ds);
+    gl.uniform2f(u.uFlow,flow[0],flow[1]);
     gl.uniform3fv(u.uSunL,qrot(qconj(S.q),SUN));gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);gl.cullFace(inside?gl.BACK:gl.FRONT);
@@ -1454,12 +1467,12 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
 // transonic vapor cones: a lit cloud raymarched in the ship's frame (y = ship axis, origin above the top, the plume's proxy
 // lathe). Flow speeds up round each hull shoulder (the end of a nose cone, a step down in diameter), the air expands and
 // cools, and humid air condenses until the shock behind it recompresses it: a collar with a soft front at the shoulder
-// and a sharp rear edge at the shock, which slides aft as Mach rises. uSh[k] = (axial position, radius, strength, 0) of
+// and a sharp rear edge at the shock, which slides aft as Mach rises. uSh[k] = (axial position, radius, strength, length) of
 // up to three shoulders; uV = visibility (Mach window × humid low air); uDs = +1 if downstream is −y.
 const VAPOR_K=.75;   // (Q647) the vapor's optical depth per hull radius at full density
 const VAPOR_FS=`#version 300 es
 precision highp float;const float VAPK=${VAPOR_K.toFixed(2)};precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
-uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb,uFlow;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uMa,uDs,uHl,uPr[32];uniform sampler3D uN;
+uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb;uniform vec2 uFlow;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uFlare,uDs,uHl,uPr[32];uniform sampler3D uN;
 void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;float t1;
  {float a=dot(rd.xz,rd.xz),b=dot(p0.xz,rd.xz),c=dot(p0.xz,p0.xz)-R*R,ts=a>1e-9?(-b+sqrt(max(0.,b*b-a*c)))/a:1e9;
   float ty=rd.y<-1e-6?(-L-p0.y)/rd.y:rd.y>1e-6?-p0.y/rd.y:1e9;t1=max(0.,min(ts,ty));if(uIn>.5)t1=min(t1,length(vL-uCam));}
@@ -1470,40 +1483,34 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
   if(abs(ta)<uHl&&rr<rh)break;   // the hull
   float dens=0.;
   float lee=clamp(dot(p.xz,uFlow.xy)*5.5/max(rr,.001),-.94,.94);
-  // (Q647, Caio: "kind of like just a white skirt") the collar was a smooth sheet filled from the hull out to a cone, opaque
-  // at its rim: cloth. It is a cloud now: thickest at the hull and thinning outward to about 2.4 hull radii, building up
-  // aft to the shock's sharp rear edge, torn into wisps that drift aft (more holes toward the outside), and thin enough
-  // that the hull shows through it
-  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.8+5.5*clamp(uMa-.86,0.,.35)),zn=z/(zs*(1.+lee*.43));
-   if(zn<-.35||zn>1.15)continue;
-   // (Q648, Caio: "it seems to flow upwards. maybe this should be sleeker, rather than more cloud-like") a real one stands
-   // still on the vehicle like a lens cloud on a mountain: the air goes through it, the cloud does not move. So the texture
-   // is fixed to the hull and only shimmers (it drifted, and upstream: the sign was wrong); smooth, with faint streaks
-   // along the flow, few holes; slimmer and longer; and the rear edge eased (it was a cut)
-   float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);
-   x/=1.+.38*lee;
-   if(x>1.35)continue;
-   float n1=texture(uN,vec3(p.x,ta*.2,p.z)/S.y*.1+uT*.05).r,n2=texture(uN,vec3(p.x*2.2,ta*.12+uT*.25*uDs,p.z*2.2)/S.y*.4+.3).r,wisp=.5+.45*(n1-.5)+.2*(n2-.5);   // n2: fine streaks along the flow, creeping aft
-   float fl=.75+.5*texture(uN,vec3(uT*4.,float(k)*.31,.5)).r;   // the whole of it flickering as the shock wanders
-   // A steady expansion region, with fine flow lines breaking into mist at
-   // the recompression edge. Only that fine detail is advected downstream.
-   if(uFlow.z>.5){
-    float aft=smoothstep(.14,.84,zn);
-    vec2 uv=(p.xz-uFlow.xy*z*.45)/S.y;
-    float fil=texture(uN,vec3(uv*.13,(ta*.038+uT*.17*uDs)/S.y)).r;
-    wisp=mix(.5,wisp,.58)+.34*(fil-.5);
-    fl=(.96+.48*lee)*(.97+.06*n1)*mix(1.,.23+1.54*fil,aft);
-    zn+=aft*(.22*(fil-.5)+.08*(n1-.5));
-   }
-   float front=smoothstep(-.25,.45,zn+.15*(wisp-.5)),rear=1.-smoothstep(.7,1.,zn+.06*(n1-.5));
-   float rad=smoothstep(1.,.3,x+.25*(wisp-.5))*(.45+.55*exp(-2.*max(x,0.)));
-   float holes=.55+.45*smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
-   if(uFlow.z>.5){
-    float edge=exp(-95.*(zn-.74)*(zn-.74));
-    rad*=1.+.6*edge+.22*smoothstep(.25,.75,zn);
-    rad*=1.-smoothstep(.89,1.,rr/R);
-   }
-   dens+=S.z*front*rear*rad*holes*(.2+.8*smoothstep(0.,.9,zn))*fl;}
+  // A flared expansion region attached to the shoulder, terminated by a
+  // narrow recompression front. The whole volume stays in the ship frame.
+  for(int k=0;k<3;k++){
+   vec4 S=uSh[k];if(S.z<=0.)continue;
+   float z=(S.x-ta)*uDs;
+   float zn=z/(S.w*(1.+.27*lee));
+   if(zn<=0.||zn>1.07)continue;
+   float spread=uFlare*(1.+.23*lee);
+   float outboard=(rr-S.y)/S.y;
+   float gap=spread*zn-outboard;
+   if(gap<-.18)continue;
+
+   // Sample the expanding stream at its upstream radius. Small variations
+   // persist along a streamline while fine detail travels aft with the air.
+   vec2 root=p.xz/(S.y*(1.+spread*zn));
+   float bands=texture(uN,vec3(root*.27,float(k)*.31+zn*.016)).r-.5;
+   float fine=texture(uN,vec3(root*.57,zn*.072-uT*.155)).r-.5;
+   float wisps=.65*bands+.35*fine;
+   float front=smoothstep(.0,.22,zn);
+   float side=smoothstep(-.105,.16,gap+.11*wisps);
+   float shock=1.-.036*max(outboard,0.)+.032*bands+.012*fine;
+   float rear=1.-smoothstep(shock-.045,shock+.018,zn);
+   float rim=smoothstep(.12,.93,zn);
+   float veil=.16+.22*rim+.34*exp(-6.*abs(gap-.12));
+   float streaks=max(.12,1.+(1.+.7*rim)*wisps);
+   float density=front*side*rear*veil*streaks*(1.+.34*lee);
+   dens+=S.z*density*(1.-smoothstep(.93,1.,rr/R));
+  }
   if(dens<=0.)continue;
   float sg=dens*uV*VAPK/max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
   vec3 nr=vec3(p.x,0.,p.z)/max(rr,1e-3);float l=.5+.5*max(dot(nr,uSunL),0.)+.6*pow(max(dot(rd,uSunL),0.),6.);

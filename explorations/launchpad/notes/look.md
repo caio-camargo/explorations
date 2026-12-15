@@ -3532,3 +3532,9 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - On Tellus the cloud at each hull shoulder follows the local crossflow. It reaches farther down the leeward side and thins on the windward side. Fine structure travels aft and breaks up near the rear edge. The Mach and altitude windows stay in place, with a pressure fade and a broadside cutoff. Altitude remains a proxy for moist air.
 - Fin vapor follows each plate's incidence, including control angle and rotational velocity at the tip. The narrow core and surrounding mist spread, move with the loaded air and break up downstream. Ribbons share their edges in turns and reset across time jumps and changes of craft. Render only. AERO_FLOW_FX selects the revised appearance. The earlier comparison uses the same fixes for time jumps and seams.
 - Views 335 and 336 fly Orbiter and Heavy through Mach 1. View 337 prescribes a ±14° pitch sweep over the Orbiter track to show the change of side. The viewer records both versions at each simulation step. See aerofx-72 and TESTING 453.
+
+## v1.403.8 — flared condensation collars (2026-12-15, effects)
+
+- A straight flare replaces the rounded vapor profile. Each shoulder has a downstream length in hull radii that increases with Mach. A band of droplets follows the outer expansion surface, with a thinner interior and a short soft end where the flow recompresses. Fine streaks move aft. The surface stays attached to the shoulder, including in a pitch sweep.
+- The rendered cloud cover below the craft and its altitude stand in for moisture. Clear low air gives a narrower Mach window than overcast low air. This is an artistic approximation. It does not change flight physics. Controls for drier and wetter samples in the standalone viewer override only the revised vapor.
+- Views 335–337, tests aerofx-14 and aerofx-72, TESTING 454.

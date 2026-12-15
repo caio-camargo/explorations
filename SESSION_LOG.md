@@ -9314,3 +9314,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - app/gl.js now biases transonic vapor along the flow and uses local fin incidence for tip trails. Joins in a turn share their edges. The wake clears on rewind, gaps and vessel changes. No flight model change. The humidity approximation remains altitude-based.
 - app/render.js and views.js add timed reference views 335–337. Controlled pitch sweep on the Orbiter path plus unmodified Orbiter and Heavy ascents. Side-by-side comparison and pause, seek, camera and effect controls in C:/Users/caioa/dev/launchpad/output/effects/aero.html.
 - Updated notes/look.md, NOTES.md, TESTING 453, sim/core.js and tests/look.mjs aerofx-72. Focused tests, smoke suite, numbering, header, index and link checks passed. High WebGL captures checked in single and split modes. Local effects branch only.
+
+## 2026-12-15 — Launchpad v1.403.8, transonic condensation correction (Codex, effects)
+
+- app/gl.js renders a straight expansion off each shoulder, a deeper band near its surface and a much narrower rear fade. The opening, strength and timing respond to Mach, altitude and the local cloud field. Moisture is a visual approximation. Flight physics and fin trails are unchanged.
+- C:/Users/caioa/dev/launchpad/output/effects/cone.html compares 18aef0d2 with this shader in views 335–337. Both use the same airflow and wake. The air selector changes only the revised cone.
+- Updated tests/look.mjs aerofx-14 and aerofx-72, sim/core.js, notes/look.md, NOTES.md and TESTING 454. Focused and smoke tests, numbering, header, index and link checks passed. Reviewed the High WebGL comparison at Mach 1 with the Orbiter, Heavy and pitch sweep. Local effects branch only.
