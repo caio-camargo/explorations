@@ -2405,3 +2405,96 @@
       d.length/7+' trees, '+clashes+' clashes, '+shifted+' missing at the next camera position');
   }
 }
+
+// aerofx-90. Real ground under city lots and turbine pads.
+{
+  const block=name=>html.slice(html.indexOf('// ==== '+name+' BEGIN'),html.indexOf('// ==== '+name+' END'));
+  const plan=new Function('rng',block('CITY PLAN')+';return cityPlan')(api.rng);
+  for(const [name,lay] of [['Paly Port','grid'],['Kaos Beach','grid'],['Quelka Heights','radial']]){
+    const c=api.CITIES.find(v=>v.name===name),ex=norm(cross([0,1,0],c.u)),ez=cross(ex,c.u);
+    const gh=(x,z)=>{
+      const h=api.terrainH(norm(add(mul(c.u,TELLUS.R),add(mul(ex,x),mul(ez,z)))));
+      return h<1?null:h-(x*x+z*z)/(2*TELLUS.R);
+    };
+    const p=plan(c,{lay,era:2,gh,fringe:true});
+    let wet=0,buried=0;
+    for(const b of p.B){
+      if(b.h!==b.top)continue;
+      const cs=Math.cos(b.a),sn=Math.sin(b.a);
+      for(const i of [-.5,.5])for(const j of [-.5,.5]){
+        const y=gh(b.x+i*b.w*cs-j*b.d*sn,b.z+i*b.w*sn+j*b.d*cs);
+        if(y==null)wet++;
+        else if(y>b.y+b.h-2.99)buried++;
+      }
+    }
+    const homes=p.B.filter(b=>b.home&&b.w<=14&&b.d<=16).length;
+    check(name+' keeps small houses and dry lots with three metres of wall above every corner',
+      !wet&&!buried&&homes>50&&p.B.length>1500&&p.B.length<=16000
+      && p.cells.d.filter((v,i)=>!(i%2)&&v).length*3===p.U.length,
+      [p.B.length,homes,wet,buried].join(' / '));
+    if(name==='Paly Port'){
+      const old=plan(c,{lay,era:2,gh});
+      check('Steep blocks lose their paving, lights and street trees together',
+        p.U.length<old.U.length*.8&&p.rows.length<old.rows.length*.8&&p.B.length>old.B.length*.25);
+      // Search up to five steps from each block. A block on its own
+      // or in a disconnected group of fewer than six fails the check.
+      const {w,d}=p.cells,at=(x,z)=>2*((Math.floor((z*cs-x*sn)/125)+w/2)*w+Math.floor((x*cs+z*sn)/125)+w/2);
+      const cs=Math.cos(p.par[0]),sn=Math.sin(p.par[0]);
+      let isolated=0;
+      for(let i=0;i<d.length;i+=2)if(d[i]){
+        const near=new Set([i]);
+        for(const id of near){
+          for(const j of [id-2,id+2,id-2*w,id+2*w])if(d[j])near.add(j);
+          if(near.size>=6)break;
+        }
+        if(near.size<6)isolated++;
+      }
+      check('Hillside streets stay in groups and pruned blocks leave no towers or tree rows',
+        !isolated&&p.B.every(b=>d[at(b.x,b.z)])&&p.rows.every((v,i)=>i%4||d[at(v,p.rows[i+1])]));
+    }
+  }
+  const sites=new Function('TELLUS','CITIES','terrainH','mul','norm','cross','add',block('WIND SITES')+';return windSites')(
+    TELLUS,api.CITIES,api.terrainH,mul,norm,cross,add);
+  const farms=sites(),towers=farms.flatMap(f=>f.towers),R=TELLUS.R;
+  check('Seven stable wind farms have separate visibility ranges and dry pads clear of towns and launch sites',
+    farms.length===7&&towers.length===58&&JSON.stringify(farms)===JSON.stringify(sites())
+    && farms.every(f=>farms.every(g=>g===f||len(sub(f.o,g.o))>43000)
+      && Math.abs(dot(f.X,f.Z))<1e-8&&dot(cross(f.Z,f.X),f.u)>.99999)
+    && towers.every(t=>t.h>5&&Math.abs(len(t.p)-R-t.h)<1e-6
+      && api.CITIES.every(c=>R*len(sub(norm(t.p),c.u))>1.85*c.rad)
+      && api.SITES.every(s=>R*len(sub(norm(t.p),s.u))>4700)
+      && towers.every(o=>t===o||len(sub(t.p,o.p))>330)));
+  let dry=true;
+  for(const f of farms){
+    const land=(x,z)=>api.terrainH(norm(add(f.o,add(mul(f.X,x),mul(f.Z,z)))))>1;
+    for(let k=0;k<=64;k++){
+      const t=k/64;
+      for(const j of [0,1])dry&&=land(346*f.half*(2*t-1)+134*j,j*532);
+      dry&&=land(134*t,532*t);
+    }
+  }
+  check('Service tracks stay on land between all turbine pads',dry);
+  // Freeze the planet frame to isolate blade motion. Substitute only
+  // the meshes and draw callback, then inspect their model matrices.
+  const src=html.slice(html.indexOf('let WIND_FX='),html.indexOf('// ==== CITY PLAN BEGIN'));
+  const frame=new Function('api','farms',`
+    const {TELLUS,mul,sub,add,len}=api,windSites=()=>farms;
+    const rotY=v=>v,bodyTheta=()=>0,toPF=(_,p)=>p,fromPF=toPF;
+    const sstep=(a,b,d)=>Math.max(0,Math.min(1,(d-a)/(b-a))),mat4=(...m)=>m.flat();
+    let simT;
+    ${src}
+    windMeshes=[0,1];
+    return (time,dist)=>{
+      simT=time;
+      const cam=mul(farms[0].u,TELLUS.R+dist),wind=windNear(cam),out=[];
+      if(wind)drawWind(wind,cam,(_,m)=>out.push(m));
+      return out;
+    };
+  `)(api,farms);
+  const before=frame(12,200),next=frame(13,200),far=frame(13,18500);
+  check('Turbine hubs stay fixed, blades follow simulation time and the farm scales out at distance',
+    before.length===20&&JSON.stringify(before)===JSON.stringify(frame(12,200))&&
+    before.every((m,i)=>i%2?len(sub(m.slice(0,3),next[i].slice(0,3)))>.9
+      && len(sub(m.slice(9),next[i].slice(9)))<1e-8:JSON.stringify(m)===JSON.stringify(next[i]))&&
+    Math.abs(len(far[0].slice(0,3))-.5)<1e-6&&!frame(13,21600).length);
+}

@@ -602,10 +602,17 @@ window.refView = async (n) => {
     [309,9,420,.77,0,-375,5.5], [309,9,420,-.5,0,-375,5.5],
     [309,72,495,.58,.31,-310,110], [309,210,835,.22,-.5,-320,-100],
     [303,12,475,.65,0,-1680,5.5], [303,110,670,.6,.6,-1860,340],
-    [308,2000,7000,-.5], [309,1500,5000,-.5]
+    [308,2000,7000,-.5], [309,1500,5000,-.5],
+    // 399–402. Garden streets, the urban edge and the hillside.
+    [309,110,600,.62,.77,-1680,20], [303,245,950,.59,-.3,-4490,-900],
+    [308,470,1660,.52,1.9,3320,2400], [311,900,3090,.57,2.36],
+    // 403–408. Wind farms, looking along the rows and across both banks.
+    [309,132,285,.6,.75], [309,385,1020,.46,.32], [303,106,345,.24,2.45],
+    [309,1500,650,.68,1.6], [303,57,242,.6,1.53], [309,95,434,.13,.23]
   ][n - 376];
   if (cityShot || (n >= 300 && n <= 312)) {
-    const port = n >= 388 && n <= 390;
+    const farm = n >= 403 ? windSites()[[0,0,3,0,1,6][n-403]] : null;
+    const port = n >= 388 && n <= 390 || n === 402;
     if (cityShot) n = cityShot[0];
     stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
     window.simulate = () => {}; S.throttle = 0; S.w = [0, 0, 0];
@@ -617,22 +624,24 @@ window.refView = async (n) => {
     CITY_ERA = n === 312 ? null : n < 303 ? 0 : n === 309 ? 1 : 2;
     const gridShot = cityShot?.length === 7, grid = gridShot ? cityInst(c) : null;
     const turn = grid?.lay === 'grid' ? grid.par[0] : 0;
-    let tgtPF = c.u;
+    let tgtPF = farm?.u || c.u;
     if (gridShot) {
       const x = cityShot[5], z = cityShot[6], cs = Math.cos(turn), sn = Math.sin(turn);
       tgtPF = norm(add(mul(c.u, TELLUS.R), add(mul(grid.ex, cs*x-sn*z), mul(grid.ez, sn*x+cs*z))));
     }
     const sunCos = cityShot ? cityShot[3] : n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
     let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
-    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = norm(cross(tw, [0, 1, 0]));
+    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), side = farm ? rotY(mul(farm.X,-1),th2) : norm(cross(tw, [0, 1, 0]));
     const bearing = turn + (cityShot?.[4] || 0), axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
     const u = n === 312 ? rotY(SITES[0].u, th2) : norm(add(tw, mul(axis, off / TELLUS.R)));
-    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + Math.max(0, terrainH(tgtPF)) + (farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0)), P), L = norm(aim);
     const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
+    if (farm) S.alive = false; // keep the camera target clear of the rotor
     cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
     CLOUD_DT = 0; wxAt = tNow(); const mid = norm(add(tgtPF, rotY(u, -th2)));
     for (let k = 1; k < 6000; k++) { const T = tNow() + k * 300; if (cloudAt(tgtPF, T) < 0.05 && cloudAt(mid, T) < 0.05) { CLOUD_DT = k * 300; wxAt = T; break } }
     render(); await settle(); bare();
+    if (farm) return farm.name + ' wind farm, ' + alt + ' m up';
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }

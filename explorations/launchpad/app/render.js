@@ -106,6 +106,7 @@ function render(){spoolFrame();
   if(view==='map'&&mode==='flight'&&(atlasMode||mapShow('recovery')))atlasTick();
   // ---- sky / planets: one full-screen ray-cast (not in the desk room)
   // (Q394) the city whose ground the sky pass draws: the nearest within CITY_FAR, its plan and texture built before the pass
+  const wind=!desk&&view!=='map'&&windNear(camW);
   let CIT=null;const cityFr=(render.cityFr=(render.cityFr||0)+1);if(!desk&&CITY_FX&&len(camW)<TELLUS.R+CITY_ALT){let bd=CITY_FAR;for(const c of CITIES){const d=len(sub(fromPF(TELLUS,mul(c.u,TELLUS.R),simT),camW))-c.rad;if(d<bd){bd=d;CIT=c}}
     if(CIT)try{CIT=cityInst(CIT);CIT.used=cityFr}catch(e){CITY_FX=false;CIT=null;console.error('city: '+e.message)}}
   if(!desk){selNear(camW);selCacheTick(camW)}   // (G3.5) Selene's near-field cache, baked before the passes that read it
@@ -168,6 +169,12 @@ function render(){spoolFrame();
   gl.uniform1f(PSKY.u.uPolar,POLAR_FX?1:0);
   gl.uniform1f(PSKY.u.uReefs,REEF_FX?1:0);
   gl.uniform1f(PSKY.u.uVolcano,VOLCANO_FX?1:0);
+  gl.uniform1f(PSKY.u.uFringe,FRINGE_FX?1:0);
+  if(wind){
+    gl.uniform4f(PSKY.u.uWindO,...wind.local,wind.f.half);
+    gl.uniform4f(PSKY.u.uWindX,...wind.f.X,wind.spin);
+    gl.uniform4f(PSKY.u.uWindZ,...wind.f.Z,wind.scale);
+  }else gl.uniform4f(PSKY.u.uWindO,0,0,0,0);
   gl.depthFunc(gl.ALWAYS);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);
   profMark('moons');drawMoons(camW,R,U,Fw,tanX,tanY)}
   const V=[R[0],U[0],-Fw[0],0,R[1],U[1],-Fw[1],0,R[2],U[2],-Fw[2],0,0,0,0,1],P=[1/tanX,0,0,0,0,1/tanY,0,0,0,0,-1,-1,0,0,-.2,0],VP=mmul(P,V);
@@ -190,6 +197,7 @@ function render(){spoolFrame();
      try{drawGrove(t,M,VP,site)}catch(e){GROVE_FX=false;gl.useProgram(PMESH.p);console.error('grove: '+e.message)}
    }
   }}
+  if(wind)drawWind(wind,camW,drawMesh);
   profMark('rig');if(!DF){gl.uniform1f(m.uPadM,1);drawPadRig(drawMesh,camW);gl.uniform1f(m.uPadM,0);drawPadCrew(drawMesh,camW);}   // (Q242) not on the desk: the crew wait at the arm in the Rollout   // the pad's moving parts, at the current site (visuals session)
   profMark('cities');const nightCities=[];
   // cities within 60 km of the camera get their buildings (the tangent frame at the city, turned with the planet)

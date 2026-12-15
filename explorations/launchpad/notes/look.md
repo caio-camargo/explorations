@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.22 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.23 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3928,3 +3928,41 @@ warm timings do not measure that delay.
 - Still visible in the captures are evenly repeated building setbacks
   and bright, regularly spaced light pools up close. The outskirts
   still use painted lots beyond the last modelled buildings.
+
+## v1.418 — Tellus outskirts and wind farms (2026-12-15, look & sound)
+
+- FRINGE_FX controls local planning and ground shading. Two 64 m
+  baselines reject blocks on steep slopes and at the waterline. The
+  builder checks all four corners of rotated footprints, lifts a
+  foundation by up to 3 m, and skips lots that still bury the eaves.
+  Tower setbacks and masts follow their base. Filtered blocks lose
+  their street trees and atlas entries together. In grid cities,
+  remove isolated groups of fewer than six connected blocks as well.
+  On the last era's Paly Port grid the list falls from 16,000 to
+  7,522 boxes. A local sweep of both layouts at all 47 cities in
+  that era found no empty cities or grid buildings and tree rows
+  left on rejected blocks.
+- Garden blocks gain short rows of small homes, on the grid's painted
+  lots or along a curved street. A separate hash keeps the original
+  street layout and tower choices stable. The last minor roads and
+  lights blend into the fields. Distant urban lights still use the
+  original orbital survey. The new terrain reads add work when a city
+  first loads or changes era. The cap stays at 16,000 boxes per city.
+- WIND_FX adds 58 turbines across seven fixed sites near Kaos Beach,
+  Kamar, Quelka Heights, Alven, Lois, Goral Beach and Selhav. The
+  tower and three-bladed rotor share two meshes across all sites.
+  The visible farm uses 12 or 20 draws on either preset. Distance
+  scales it out between 15.5 and 21.5 km. The ground shader draws
+  pads, tracks and approximate shadows on the local tangent plane.
+  Shadows shorten at low sun. Rotation follows simulation time at a
+  fixed speed, with an offset per rotor. These are scenic landmarks
+  with no collision, wind physics, photo scoring or mission changes.
+- Views 399–402 and 388–390 cover the outskirts and hillside. Views
+  403–408 cover wind farms. TESTING 453 and aerofx-90 check both city
+  layouts, footprint clearance, dry tracks and turbine spacing.
+- The first hillside capture showed isolated towers on bare ridges.
+  Rechecked views 388–390 and 402 after removing those blocks. No GL
+  errors on either preset. Two short High samples on the RTX 5050
+  Laptop at 1258 × 702 put the warm GPU frame in view 403 at
+  9.14–9.40 ms enabled and 9.19–9.22 ms disabled. These samples
+  exclude the extra CPU cost of building a city plan.

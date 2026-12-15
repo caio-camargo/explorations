@@ -629,6 +629,33 @@ vec3 townG(vec2 x,vec3 alb,float fw,int k,out float tm){tm=0.;vec2 d=x-uTown.xy;
 // street lamps at night. From afar the blocks give way to the city's mean, and the lamps to the old glow.
 uniform vec3 uCiL,uCiX,uCiZ,uCiU;uniform vec4 uCiP,uCiQ;uniform float uCiK,uCiF;
 uniform float uHousing;
+uniform vec4 uWindO,uWindX,uWindZ; // local origin + half count, row + spin, cross row + scale
+uniform float uFringe;
+float windLine(vec2 p,vec2 v){return length(p-v*clamp(dot(p,v)/max(.0001,dot(v,v)),0.,1.));}
+void windGround(vec3 p,vec3 sun,float fw,inout vec3 alb,inout float light){
+ vec3 X=uWindX.xyz,Z=uWindZ.xyz,Y=cross(Z,X);
+ vec2 q=vec2(dot(p,X),dot(p,Z))*uPR/(uPR+dot(p,Y));
+ float n=uWindO.w,k=uWindZ.w,j=clamp(floor(q.y/532.+.5),0.,1.);
+ vec2 row=q-j*vec2(134.,532.);
+ float i=clamp(floor(row.x/346.+.5),-n,n);
+ vec2 d=row-vec2(i*346.,0.);
+ float road=min(length(vec2(max(0.,abs(row.x)-346.*n),row.y)),windLine(q,vec2(134.,532.)));
+ float grit=vn(vec3(q/3.,8.));
+ float pad=fln(length(d),12.,fw),track=fln(road,2.45,fw);
+ alb=mix(alb,mix(vec3(.205,.17,.127),vec3(.21,.21,.2),pad)*(.72+.5*grit),k*max(pad,track));
+ vec2 slope=-vec2(dot(sun,X),dot(sun,Z))/max(.67,dot(sun,Y));
+ vec2 hub=k*(90.*slope-vec2(0.,6.));
+ float shadow=fln(windLine(d,hub),2.35*k,fw);
+ if(length(d-hub)<85.&&fw<6.){
+  float a=uWindX.w+i*1.87+j*.73;
+  for(int l=0;l<3;l++){
+   vec2 endPt=47.*k*(vec2(sin(a),0.)+cos(a)*slope);
+   shadow=max(shadow,fln(windLine(d-hub,endPt),1.32*k,fw)*(1.-sst(3.,6.,fw)));
+   a+=2.0943951;
+  }
+ }
+ light*=1.-k*.73*shadow;
+}
 const float CITY_P=125.,CITY_SP=150.,CITY_WA=700.,CITY_WF=1./2200.,CITY_RA=45.,CITY_RL=260.;
 const vec2 CITY_SPOKE[7]=vec2[7](vec2(.2,9.),vec2(1.05,9.),vec2(1.7,.55),vec2(2.75,9.),vec2(3.5,.7),vec2(4.45,9.),vec2(5.35,.5));
 uint ciHu(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13u))*1274126177u;return h^(h>>16u);}
@@ -732,6 +759,16 @@ vec3 cityG(vec2 q,vec3 alb,float fw,vec3 sl,out float kp,out float sh,out float 
   pools=mix(pools,mean,sst(2.,14.,fw));
   float power=major>.5?1.58:cls==1?1.28:cls==3?.16+.19*hb2:cls==4?.16:.62;
   lamp=near*(st*pools*power+(1.-st)*lit*(cls==3?.09:.16));
+ }
+ // Minor streets become gravel tracks and scattered gardens give way
+ // to the original terrain. Preserve the through roads.
+ if(cls==3&&uFringe>.5){
+  float outskirts=sst(.59,.99,tt+.29*(vn(vec3(q/155.,23.))-.5));
+  float rural=outskirts*(1.-major*st);
+  float verge=sst(.47,.74,vn(vec3(q/29.,11.))+.18*(n1-.5));
+  vec3 field=mix(alb,vec3(.031,.066,.023)*(.72+.46*n1),.48*verge);
+  c=mix(c,field,rural*(.66+.34*verge));
+  lamp*=1.-rural;
  }
  cm=mix(far,1.,near);return mix(alb,mix(cF,c,near),cm);}
 vec3 padGround(vec2 x,vec3 alb,float fw,out float paved){
@@ -1609,6 +1646,7 @@ void main(){
   // (Q394) the nearest city's own ground (cityG), in its tangent frame: the point's direction carried onto the plane the buildings stand on
   float ciS=1.,ciL=0.,ciM=1.;if(uCiP.y>.5&&oc<.5){vec3 pv=loc-uCiL;float e2=max(.73*uCiQ.x,1.03*uCiK);if(dot(pv,pv)<e2*e2){vec3 sp=uProt*uSun,a0=alb;
     alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,vec3(dot(sp,uCiX),dot(sp,uCiZ),dot(sp,uCiU)),ciM,ciS,ciL);alb=mix(a0,alb,uCiF);ciM=mix(1.,ciM,uCiF);ciL*=uCiF;street*=ciM;ciS=mix(1.,mix(.2,1.,ciS),uCiF);}}   // a shadow keeps a fifth: the sky's light, which the ground's own ambient term leaves out
+  if(uWindO.w>0.&&oc<.5){vec3 v=loc-uWindO.xyz;if(dot(v,v)<1600000.)windGround(v,uProt*uSun,fw,alb,ciS);}
   col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));
   // Skylight reaches the shaded side of the range even at a low sun.
   col+=alb*vec3(.21,.30,.46)*gRockFill*sst(-.07,.32,ndl);
@@ -5274,6 +5312,88 @@ function drawPadGlow(u,camW){if(padNight<.01)return;const F=padFrame(camW);gl.un
 // towers step back toward the top. Returns boxes {x, z (m east and south of the centre), y (the ground there, from
 // o.gh, which returns null over water), w, d, h, a (turned about the vertical), c (linear rgb), g (0 masonry … 1 glass),
 // top}, tallest first, so a far view draws only the head of the list. Pure: it reads nothing but its arguments and rng.
+// ==== WIND SITES BEGIN
+// Surveyed patches of dry ground. Offsets in the anchor city's tangent
+// frame keep these landmarks fixed as the city grows through its eras.
+function windSites(){
+  const farms=[],R=TELLUS.R;
+  for(const [seed,dx,dz,yaw,half] of [
+    [709830456,-5585,-5585,.62,2], // Kaos Beach
+    [336770928,11838,11838,0,2],   // Kamar
+    [340718124,14998,-4873,2.12,1],// Quelka Heights
+    [356911972,14913,3580,.62,2],  // Alven
+    [845197494,6853,9433,1.31,1],  // Lois
+    [578382399,-6466,-3963,0,1],   // Goral Beach
+    [622212584,-6672,2764,2.12,2]  // Selhav
+  ]){
+    const c=CITIES.find(k=>k.seed===seed);if(!c)continue;
+    const east=v=>norm(cross([0,1,0],v)),e=east(c.u);
+    const u=norm(add(mul(c.u,R),add(mul(e,dx),mul(cross(e,c.u),dz)))),o=mul(u,R),a=east(u);
+    const X=add(mul(a,Math.cos(yaw)),mul(cross(a,u),Math.sin(yaw))),Z=cross(X,u),towers=[];
+    // Two staggered rows, dimensions and rotor phases shared with windGround.
+    for(let j=0;j<2;j++)for(let i=-half;i<=half;i++){
+      const pf=norm(add(o,add(mul(X,346*i+134*j),mul(Z,532*j)))),h=terrainH(pf);
+      towers.push({p:mul(pf,R+h),h,phase:i*1.87+j*.73});
+    }
+    if(towers.every(t=>t.h>5))farms.push({name:c.name,u,o,X,Z,half,towers});
+  }
+  return farms;
+}
+// ==== WIND SITES END
+let WIND_FX=true,FRINGE_FX=true,windCache,windMeshes;
+function windNear(camW){
+  if(!WIND_FX||len(camW)>TELLUS.R+22000)return null;
+  const cpf=toPF(TELLUS,camW,simT);
+  for(const f of windCache??=windSites()){
+    const d=len(sub(cpf,f.o));if(d>=21500)continue;
+    const local=f.o.map((x,i)=>x-Math.round(cpf[i]/1000)*1000);
+    return {f,local,scale:1-sstep(15500,21500,d),spin:(simT*1.12)%(2*Math.PI)};
+  }
+  return null;
+}
+function makeWindMeshes(){
+  const tower=[],rotor=[],chalk=[.79,.81,.8],shade=[.5,.55,.56],slate=[.11,.19,.21],tip=[.84,.105,.035];
+  lathe(tower,[[4.7,-4,shade],[4.7,.7,shade],[3.1,.7,shade],[3.1,.7,slate],[2.9,5,slate],
+    [2.9,5,shade],[2.85,6,shade],[2.85,6,chalk],[1.65,88.5,chalk]],[0,0,0],16);
+  box(tower,[0,2.2,-3],.77,1.5,.18,shade);
+  for(const y of [31,60,87])lathe(tower,[[3-.015*y,y,shade],[3-.015*y,y+.22,shade]],[0,0,0],16,[false,false]);
+  box(tower,[0,90,1],2.1,1.95,5.45,chalk);
+  box(tower,[0,92.1,3.7],1.8,.23,2,shade);
+  box(tower,[0,90,6.48],1.65,1.1,.08,slate);
+  for(const x of [-2.11,2.11])box(tower,[x,89.9,3],.05,.29,3.4,slate);
+  tube(tower,[0,90,-4],[0,90,-6],1.44,slate,12);
+  tube(rotor,[0,0,1.3],[0,0,-1.6],2.1,chalk,16,true);
+  tube(rotor,[0,0,-1.6],[0,0,-2.1],1.48,shade,16,true);
+  // Loft three swept blades. The thick circular root flattens and
+  // twists into a narrow airfoil, with a painted tip on both faces.
+  for(let i=0;i<3;i++){
+    const a=i*2*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
+    let last;
+    for(const [r,w,t,b] of [[1,1,1,0],[4,1,1,0],[9,2.05,.6,-.45],[22,1.68,.34,-.1],[41,1,.17,.85],[46,.65,.1,1.4],[47,.03,.02,1.8]]){
+      const ring=[];
+      for(let k=0;k<8;k++){
+        const u=k*Math.PI/4,h=Math.cos(u)*w,x=b+h;
+        ring.push([c*x+s*r,c*r-s*x,Math.sin(u)*t+h*.33*(1-r/47)]);
+      }
+      if(last)for(let k=0;k<8;k++){
+        const j=(k+1)%8,A=last[k],B=ring[k],D=last[j],N=norm(cross(sub(B,A),sub(D,A)));
+        for(const p of [A,B,D,B,ring[j],D])pv(rotor,p,N,r>41?tip:chalk);
+      }
+      last=ring;
+    }
+  }
+  return [makeMesh(tower),makeMesh(rotor)];
+}
+function drawWind({f,scale,spin},camW,draw){
+  const [tower,rotor]=windMeshes??=makeWindMeshes(),th=bodyTheta(TELLUS,simT);
+  const axis=v=>mul(rotY(v,th),scale),X=axis(f.X),Y=axis(f.u),Z=axis(f.Z);
+  for(const t of f.towers){
+    const p=fromPF(TELLUS,t.p,simT),base=sub(p,camW),a=spin+t.phase,c=Math.cos(a),s=Math.sin(a);
+    draw(tower,mat4(X,Y,Z,base),p);
+    draw(rotor,mat4(add(mul(X,c),mul(Y,-s)),add(mul(X,s),mul(Y,c)),Z,add(base,add(mul(Y,90),mul(Z,-6)))),p);
+  }
+}
+
 // ==== CITY PLAN BEGIN
 // The streets are not stored: the ground shader (cityG in SKY_FS) finds them again from the same rules, so every number
 // and formula marked (=GLSL) below has its twin there. A grid city: blocks of CITY_P m turned by ga, every sixth street an
@@ -5298,10 +5418,30 @@ function cityPlan(c,o){
   const LOW=cl('#c9c4b8'),POD=cl('#9c988f'),STACK=cl('#8a7c70'),SLAB=cl('#cfcac0'),CATH=cl('#a39a88'),MID=cl('#b0aba1');
   // Reuse the residential palette membership so the extra detail
   // consumes no random numbers and the underlying plan is unchanged.
+  // Keep generating the same random plan through rejected blocks. Only
+  // the draw list changes. Stacked floors share the ground floor's lift.
+  let blocked=false,lift=0;
+  function foundation(x,z,w,d,h,a,y){
+    const cs=.5*Math.cos(a),sn=.5*Math.sin(a);
+    let lo=y,hi=y;
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const v=gh(x+i*w*cs-j*d*sn,z+i*w*sn+j*d*cs);
+      if(v==null)return null;
+      lo=Math.min(lo,v);hi=Math.max(hi,v);
+    }
+    if(hi-lo>.4*Math.hypot(w,d))return null;
+    const rise=Math.max(0,hi-y-h+3);
+    return rise>3?null:rise;
+  }
   const add=(x,z,w,d,h,a,col,g=0,up=0)=>{
+    if(blocked)return;
     const y=gh(x,z);if(y==null)return;
+    if(o.fringe){
+      if(!up)lift=foundation(x,z,w,d,h,a,y);
+      if(lift==null)return;
+    }
     const home=col===LOW||BRICK.includes(col)||OLD.includes(col)||COURT.includes(col);
-    B.push({x,z,y:y+up,w,d,h,a,c:col,g,home,top:up+h});
+    B.push({x,z,y:y+up+lift,w,d,h,a,c:col,g,home,top:up+h});
   };
   // a tower: glass from the 1980s; a tall one steps back twice and may carry a mast
   const glassP=Math.min(.62,Math.max(0,(e-.3)/1.4));
@@ -5324,7 +5464,20 @@ function cityPlan(c,o){
     if(t>.8&&fb(x/420+31,z/420)<.3+.5*(t-.8)/.2)return['out',t];   // the edge frays in patches
     return['sub',t]};
   if(o.survey){if(lay!=='grid')R();return{lu,angle:R()*(lay==='grid'?1.5708:6.2832)}}
-  let cells,par;const cell=(i,j,k,t,rad,x,z)=>{const n=(j*cells.w+i)*2;cells.d[n]=CITY_CLS[k];cells.d[n+1]=Math.max(1,Math.min(255,Math.round(t*200)));U.push(x,z,rad)};
+  let cells,par;
+  const cell=(i,j,k,t,rad,x,z)=>{
+    if(o.fringe){
+      // Reject a steep whole block together with its paving and tree rows.
+      // Use two perpendicular 64 m baselines and leave shorelines open.
+      const a=gh(x-32,z),b=gh(x+32,z),c=gh(x,z-32),d=gh(x,z+32);
+      blocked=a==null||b==null||c==null||d==null||Math.hypot(b-a,d-c)>64*(k==='sub'?.32:.48);
+      if(blocked)return;
+    }
+    const n=(j*cells.w+i)*2;cells.d[n]=CITY_CLS[k];cells.d[n+1]=Math.max(1,Math.min(255,Math.round(t*200)));U.push(x,z,rad);
+  };
+  // Pick short groups of homes on the existing garden lots. Use the
+  // block hash instead of advancing the generator that places towers.
+  const hamlet=(i,j,t)=>o.fringe&&!blocked&&t<.9&&cityH2(i+17,j+ox)<Math.min(.72,1800/(Ru/125)**2)*(.96-t)*1.7;
   if(lay==='grid'){
     const ga=R()*1.5708,cs=Math.cos(ga),sn=Math.sin(ga),P=CITY_P,M=Math.ceil(Ru*1.85/P),toW=(gx,gz)=>[gx*cs-gz*sn,gx*sn+gz*cs];
     cells={w:2*M,h:2*M,d:new Uint8Array(8*M*M)};par=[ga,M,0];
@@ -5333,12 +5486,21 @@ function cityPlan(c,o){
       const[k,t]=lu(wx,wz,.13);if(k==='out')continue;cell(i+M,j+M,k,t,.75*P,wx,wz);
       // Set trees back from kerbs on residential blocks. The centre of
       // each row sits on the block's side, parallel to its street.
-      if(k==='inner'||k==='park'||k==='sub'&&t<.8){
+      if(!blocked&&(k==='inner'||k==='park'||k==='sub'&&t<.8)){
         rows.push(...toW(bx0+bw/2,bz0+1.35),cs,sn,...toW(bx0+1.35,bz0+bd/2),-sn,cs);
         if(k==='park')rows.push(wx,wz,cs,sn);
       }
       if(k==='park')continue;
-      if(k==='sub'){if(R()<.04+.55*Math.max(0,(.72-t)/.32)){const w=30+R()*40,d=18+R()*30;add(...toW(bx0+bw/2+(R()-.5)*(bw-w),bz0+bd/2+(R()-.5)*(bd-d)),w,d,6+R()*(t<.55?12:7),ga,R()<.5?LOW:pick(BRICK))}}   // low blocks thin out from the inner city: the sprawl beyond is houses, on the ground
+      if(k==='sub'){if(R()<.04+.55*Math.max(0,(.72-t)/.32)){const w=30+R()*40,d=18+R()*30;add(...toW(bx0+bw/2+(R()-.5)*(bw-w),bz0+bd/2+(R()-.5)*(bd-d)),w,d,6+R()*(t<.55?12:7),ga,R()<.5?LOW:pick(BRICK))}
+        else if(hamlet(i,j,t)){
+          const row=cityH2(i,j+42)<.5?0:2;
+          for(let b=0;b<5;b++){
+            const v=cityH2(b+(i+M)*31,row+(j+M)*31),f=v*37.3%1;
+            if(v>1.25-t*.75)continue;
+            add(...toW(bx0+(b+.5)*19,bz0+(row+.5)*27+(f-.5)*6),9+5*f,10+6*(v*91.7%1),5+4*f,ga,BRICK[Math.floor(v*BRICK.length)]);
+          }
+        }
+      }
       else if(k==='cbd'){const L=bw/2;for(let a=0;a<2;a++)for(let b=0;b<2;b++){const[x,z]=toW(bx0+a*L+L/2,bz0+b*(bd/2)+bd/4),r=Math.hypot(x,z);
           const pt=Math.min(.95,towerK*(.12+.75*Math.exp(-((r/(.13*Ru))**2))));
           if(R()<pt){const h=lo+(cap-lo)*Math.pow(R(),1.8)*(.35+.65*Math.exp(-((r/(.09*Ru))**2))),f=24+R()*20;tower(x,z,f,f*(.8+R()*.5),Math.max(.75*lo,h),ga);add(x,z,L*.9,bd/2*.9,7+R()*7,ga,POD)}
@@ -5346,7 +5508,37 @@ function cityPlan(c,o){
       else if(k==='inner'){const L=bw/3;for(let a=0;a<3;a++)for(let b=0;b<2;b++){if(R()>.85)continue;const[x,z]=toW(bx0+a*L+L/2,bz0+b*bd/2+bd/4);
           const tall=R()<.05*Math.min(1,e)*popK;add(x,z,L*.8,bd/2*.8,tall?40+R()*55:(9+R()*20)*(.6+.4*popK),ga,tall?SLAB:pick(BRICK))}}
       else if(k==='ind'){const n=1+(R()<.5);for(let q=0;q<n;q++){const w=40+R()*40,d=30+R()*35,[x,z]=toW(bx0+w/2+R()*(bw-w),bz0+d/2+R()*(bd-d));add(x,z,w,d,8+R()*7,ga,pick(SHED))}
-        if(R()<.15*(1-e/2.2)){const[x,z]=toW(bx0+bw*.92,bz0+bd*.08);add(x,z,5,5,(55+R()*25)*(.5+.5*popK),ga,STACK)}}}}
+        if(R()<.15*(1-e/2.2)){const[x,z]=toW(bx0+bw*.92,bz0+bd*.08);add(x,z,5,5,(55+R()*25)*(.5+.5*popK),ga,STACK)}}}
+    if(o.fringe){
+      // A slope can leave a tower on a one-block island. Flood the
+      // street grid, then trim tiny disconnected pockets from every
+      // layer using the same block table the ground shader reads.
+      const {w,d}=cells,seen=new Uint8Array(w*w),group=[];
+      for(let start=0;start<seen.length;start++){
+        if(!d[start*2]||seen[start])continue;
+        group.length=0;group.push(start);seen[start]=1;
+        for(let a=0;a<group.length;a++){
+          const id=group[a];
+          for(const j of [id-w,id+w,id-1,id+1]){
+            if(!d[j*2]||seen[j]||Math.abs(j%w-id%w)>1)continue;
+            seen[j]=1;group.push(j);
+          }
+        }
+        if(group.length<6)for(const id of group)d[2*id]=d[2*id+1]=0;
+      }
+      const kept=(x,z)=>d[2*((M+Math.floor((z*cs-x*sn)/P))*w+M+Math.floor((x*cs+z*sn)/P))];
+      let n=0;
+      for(const b of B)if(kept(b.x,b.z))B[n++]=b;
+      B.length=n;
+      for(const [list,stride] of [[U,3],[rows,4]]){
+        n=0;
+        for(let i=0;i<list.length;i+=stride)if(kept(list[i],list[i+1])){
+          for(let k=0;k<stride;k++)list[n++]=list[i+k];
+        }
+        list.length=n;
+      }
+    }
+  }
   else{
     // an old city grows from its core outward along old roads. Building in plan space (even rings), each point is carried
     // back to the world through the bend's inverse (un: the bend is a contraction, so stepping converges)
@@ -5361,7 +5553,7 @@ function cityPlan(c,o){
       for(let q=0;q<ns;q++){const s0=cityCut(k,q,ns)+off+3.5/rm,s1=cityCut(k,q+1,ns)+off-3.5/rm,am=(s0+s1)/2,X0=rm*Math.cos(am),Z0=rm*Math.sin(am),[x,z]=un(X0,Z0);
         let[kk,t]=lu(x,z,.12);if(kk==='out')continue;
         const inBiz=Math.hypot(X0-bx,Z0-bz)<bizRad;if(inBiz)kk='cbd';else if(kk==='cbd')kk='old';
-        const arc=(s1-s0)*rm;cell(q,k,kk,t,.6*Math.max(arc,r1-r0),x,z);if(kk==='park'){if(!onRoad(X0,Z0,50))rows.push(x,z,-Math.sin(am),Math.cos(am));continue}
+        const arc=(s1-s0)*rm;cell(q,k,kk,t,.6*Math.max(arc,r1-r0),x,z);if(kk==='park'){if(!blocked&&!onRoad(X0,Z0,50))rows.push(x,z,-Math.sin(am),Math.cos(am));continue}
         // a building at (radius rr, angle aa) of the plan, w along the ring and d across it, turned with the bend
         const put=(rr,aa,w,d,h,col,j=0,g=0,tw=false)=>{const X=rr*Math.cos(aa),Z=rr*Math.sin(aa);if(onRoad(X,Z,Math.max(w,d)/2))return;const[px,pz]=un(X,Z),[qx,qz]=un(X-8*Math.sin(aa),Z+8*Math.cos(aa)),an=Math.atan2(qz-pz,qx-px)+j;
           if(tw)tower(px,pz,w,d,h,an);else add(px,pz,w,d,h,an,col,g)};
@@ -5369,13 +5561,19 @@ function cityPlan(c,o){
             put(r0+(b+.5)*(r1-r0)/2+(R()-.5)*10,s0+(i+.5)*(s1-s0)/m,arc/m*(.6+.35*R()),(r1-r0)/2*(.55+.35*R()),(8+R()*14)*(.7+.3*popK),pick(OLD),(R()-.5)*.5)}}
         else if(kk==='inner'){const m=Math.max(1,Math.round(arc/(70+60*R())));for(let i=0;i<m;i++){const aa=s0+(i+.5)*(s1-s0)/m,w=arc/m*.92,col=pick(COURT),h=(15+R()*11)*(.6+.4*popK);
             if(R()<.025)put(rm,aa,9,9,(32+R()*30)*(.6+.4*popK),CATH);else if(R()<.1)put(rm,aa,w*.9,(r1-r0)*.8,h,col);else{
-              if(w>80&&!onRoad(rm*Math.cos(aa),rm*Math.sin(aa),48))rows.push(...un(rm*Math.cos(aa),rm*Math.sin(aa)),-.7*Math.sin(aa),.7*Math.cos(aa));
+              if(!blocked&&w>80&&!onRoad(rm*Math.cos(aa),rm*Math.sin(aa),48))rows.push(...un(rm*Math.cos(aa),rm*Math.sin(aa)),-.7*Math.sin(aa),.7*Math.cos(aa));
               put(r1-14,aa,w,24,h,col);put(r0+14,aa,w,24,h+(R()-.5)*6,col)}}}   // perimeter blocks round a courtyard, now and then one solid block or a church tower
         else if(kk==='cbd'){for(let i=0;i<2;i++){const aa=s0+(i+.5)*(s1-s0)/2,d2=Math.hypot(rm*Math.cos(aa)-bx,rm*Math.sin(aa)-bz);
             if(R()<towerK*.75)put(rm,aa,26+R()*18,26+R()*16,Math.max(.75*lo,lo+(cap-lo)*Math.pow(R(),1.6)*(.4+.6*Math.exp(-((d2/(bizRad*.6))**2)))),null,0,0,true);
             else put(rm,aa,arc/2*.8,(r1-r0)*.7,(14+R()*20)*midK,MID,0,.1)}}
-        else if(kk==='sub'){if(R()<.03+.5*Math.max(0,(.72-t)/.32))put(rm,am,Math.min(arc*.7,30+R()*30),Math.min((r1-r0)*.7,18+R()*20),6+R()*9,R()<.5?LOW:pick(COURT))}
+        else if(kk==='sub'){if(R()<.03+.5*Math.max(0,(.72-t)/.32))put(rm,am,Math.min(arc*.7,30+R()*30),Math.min((r1-r0)*.7,18+R()*20),6+R()*9,R()<.5?LOW:pick(COURT))
+          else if(arc>64&&hamlet(q,k,t)){
+            const rr=cityH2(q+1,k)<.5?r0+19:r1-19;
+            for(let i=0;i<3;i++)put(rr,am+(i-1)*19/rm,12,13,5+4*cityH2(q+i,k),COURT[i]);
+          }
+        }
         else if(kk==='ind'){put(rm,am,Math.min(arc*.8,90),(r1-r0)*.7,8+R()*7,pick(SHED));if(R()<.12*(1-e/2.2))put(r0+20,s0+.2*(s1-s0),5,5,(55+R()*25)*(.5+.5*popK),STACK)}}}
+    blocked=false;
     // the slab estates (1960 on): two rows of four along a ring, where the ground is sprawl; and the cathedral with its spire
     for(let q=0,n=Math.round(1+3*popK);q<n;q++){const a=a0+2.1+q*1.37,k=Math.round(Ru*(.56+.12*R())/SP),h0=k*SP+6,h1=(k+1)*SP-6,o2=(R()-.5)*.3;
       for(let i=0;i<8;i++){const rr=rOf(i<4?h0+26:h1-26),aa=a+(i%4-1.5)*150/rr,X=rr*Math.cos(aa),Z=rr*Math.sin(aa),[px,pz]=un(X,Z),[qx,qz]=un(X-8*Math.sin(aa),Z+8*Math.cos(aa));
@@ -5571,12 +5769,12 @@ function cityTex(P,N){const d=new Uint8Array(N*N*4),s=N/P.E,h=N/2,C=P.cells,cl=v
 // Small towns use the same atlas on both presets. Only rebuild on a quality
 // change if the requested resolution differs from the cached one.
 function cityTexSize(E){return E<=12000||typeof quality!=='undefined'&&quality==='low'?1024:2048}
-function cityInst(c){const era=cityEra(),lay=cityLay(c),key=lay+era,old=CITY_I.get(c);
+function cityInst(c){const era=cityEra(),lay=cityLay(c),fringe=typeof FRINGE_FX!=='undefined'&&FRINGE_FX,key=lay+era+(fringe?'f':''),old=CITY_I.get(c);
   if(old&&old.key===key&&old.N===cityTexSize(old.E))return old;
   if(old){old.free();CITY_I.delete(c)}cityProg();
   const ex=norm(cross(Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],c.u)),ez=cross(ex,c.u),R0=mul(c.u,TELLUS.R);
   const gh=(x,z)=>{const h=terrainH(norm(add(R0,add(mul(ex,x),mul(ez,z)))));return h<1?null:h-(x*x+z*z)/(2*TELLUS.R)};
-  const P=cityPlan(c,{lay,era,gh}),B=P.B,n=B.length,d=new Float32Array(n*12),tops=new Float32Array(n),Rs=rng(c.seed+3);
+  const P=cityPlan(c,{lay,era,gh,fringe}),B=P.B,n=B.length,d=new Float32Array(n*12),tops=new Float32Array(n),Rs=rng(c.seed+3);
   // (a box stands where its ground is seen: the ground's point is further out by its height over the planet's radius)
   B.forEach((b,i)=>{const sink=Math.min(8,1.5+.06*Math.max(b.w,b.d))*(b.top>b.h+.01?0:1),k=1+b.y/TELLUS.R;d.set([b.x*k,b.y-sink,b.z*k,b.a,b.w,b.h+sink,b.d,Math.floor(b.top-b.h-sink+16)+Rs()*.98+.01,b.c[0],b.c[1],b.c[2],b.home?-1:b.g],i*12);tops[i]=b.top});
   const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,CITY_BOX);
@@ -5588,7 +5786,7 @@ function cityInst(c){const era=cityEra(),lay=cityLay(c),key=lay+era,old=CITY_I.g
   const climate=biomeAt(c.u),green=climate.T>1&&climate.wet>.22;
   const m={c,gh,lots:green?d:null,rows:green?new Float32Array(P.rows):null,key,vao,n,tops,lay,era,tex,N,E:P.E,Ru:P.Ru,par:P.par,ox:P.ox,ex,ez,count(hmin){if(hmin<=0)return n;let a=0,b=n;while(a<b){const q=a+b>>1;if(tops[q]>=hmin)a=q+1;else b=q}return a},free(){gl.deleteBuffer(buf);gl.deleteVertexArray(vao);gl.deleteTexture(tex)}};
   CITY_I.set(c,m);return m}
-// A city is built (its plan, 15–75 ms, and a texture of 4 or 16 MB) when the camera first comes within CITY_FAR of it
+// A city is built (its plan and a texture of 4 or 16 MB) when the camera first comes within CITY_FAR of it
 // below CITY_ALT; an orbit passes dozens, so only the CITY_KEEP last drawn are kept (cityTrim, once a frame).
 function cityTrim(fr){if(CITY_I.size<=CITY_KEEP)return;let old=null;for(const[c,I]of CITY_I)if(I.used!==fr&&(!old||I.used<old[1].used))old=[c,I];if(old){old[1].free();CITY_I.delete(old[0])}}
 // how much of a city a view draws: every building within 20 km; further off the low ones go first (under a pixel there),

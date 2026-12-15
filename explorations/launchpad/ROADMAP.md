@@ -1,5 +1,5 @@
 # Launchpad — roadmap
-**Version**: 1.9.15 · **Author**: Caio Camargo + Claude (roadmap session) · **Created**: 2026-10-08 · **Updated**: 2026-12-15 · **Status**: live
+**Version**: 1.9.16 · **Author**: Caio Camargo + Claude (roadmap session) · **Created**: 2026-10-08 · **Updated**: 2026-12-15 · **Status**: live
 **Purpose**: Where the game is going, in milestones, so that [`QUEUE.md`](QUEUE.md) can always be refilled without Caio
 choosing each item. QUEUE is the short list sessions take work from; this is what refills it. NOTES keeps the design depth.
 
@@ -239,7 +239,7 @@ These never run out. A session with nothing ready takes the top one of its lane 
 - **space:** NOTES open thread 6 (tides on debris near moons, perturbed registry satellites).
 - **world:** biome detail, coasts, the cost of views.
 - **look & sound:** reference views (`views.js`) that look wrong; per-engine voices; plasma crackle.
-  **Tellus cities** ([Q656 review](QUEUE.md#q656)). Residential roofs, street trees and road lighting landed in v1.417. Next check placement on steep slopes and how the outskirts meet open country. See the [graphics notes](notes/look.md).
+  **Tellus cities** ([Q656 review](QUEUE.md#q656)). Residential streets landed in v1.417. Hillside placement, outer neighbourhoods and seven wind farms followed in v1.418. Next assess harbours and industrial landmarks as visual targets for aerial photography. See the [graphics notes](notes/look.md).
 - **QA:** a driver for the next untried TESTING row; re-judge `~` rows; keep PLAYTEST priorities honest.
 - **platform:** profile one hot path and remove allocations; shave seconds off the slowest test sections.
 

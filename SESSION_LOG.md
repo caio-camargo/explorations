@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Hillside towns and wind farms
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.418 in `explorations/launchpad/`. Updated `app/gl.js` and
+  `app/render.js` for slope-aware lots, smaller suburban houses and
+  seven wind farms. Updated `sim/core.js`, `views.js` 399–408,
+  `tests/look.mjs` aerofx-90, `TESTING.md` 453, `ROADMAP.md`,
+  `NOTES.md` and `notes/look.md`.
+- Smoke, targeted tests, lint, numbering, links, headers and index
+  passed. Ten stale dependencies remain in the work queue. Local
+  gallery at `C:/Users/caioa/dev/launchpad/output/graphics-wind/compare.html`.
+- Next consider ports as landmarks for coastal cities. The new farms
+  are local scenery. Orbital photography and missions are unchanged.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Residential streets
 **Source**: Codex · **Status**: Complete locally on `canopy`
 
