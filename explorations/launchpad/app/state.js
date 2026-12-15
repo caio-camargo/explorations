@@ -175,7 +175,7 @@ function splashFx(s){const b=s.body;if(b!==TELLUS)return;const R=Math.random,up=
 // area), trailing up the airflow from the chute on risers ~1.3 canopy diameters long, spread a little apart when there are several
 function debrisCanopies(d,camW,drawMesh){const b=d.body,va=sub(d.v,surfVel(b,d.r)),sp=len(va);if(sp<.5)return;const up=mul(va,-1/sp),q=qFromTo([0,1,0],up),
     ch=d.parts.filter(p=>p.d.kind==='chute');if(!ch.length)return;const k=Math.sqrt(d.chA/ch.length/Math.PI),side=norm(cross(up,Math.abs(up[1])<.9?[0,1,0]:[1,0,0])),B=bodyPos(b,simT);
-  ch.forEach((p,i)=>{const a=i/ch.length*6.2832,off=ch.length>1?add(mul(side,Math.cos(a)*k*.9),mul(cross(up,side),Math.sin(a)*k*.9)):[0,0,0],
+  ch.forEach((p,i)=>{const CANOPY=canopyFor(p),a=i/ch.length*6.2832,off=ch.length>1?add(mul(side,Math.cos(a)*k*.9),mul(cross(up,side),Math.sin(a)*k*.9)):[0,0,0],
     P=add(add(add(B,d.r),qrot(d.q,sub(partC(p),d.cm))),add(mul(up,k*2.6+2),off));drawMesh(CANOPY,modelQ(q,sub(P,camW),0,[k,k*.6,k]),P)})}
 // (Q335) anything afloat (the ship, or a spent stage) laps the sea along its waterline: small white puffs half sunk round
 // the hull, ~12 a second, living ~2 s, as the splash's ring does. On its side, the hull's length lies along the sea.
@@ -285,4 +285,3 @@ function revertFlight(){if(S&&S.rec&&S.rec.noRevert){HOOK.msg('No revert: this f
 // the tape of the flight in progress: the autopilot's played part while it flies, else the pilot's (Q275, the recorder)
 const recTapeNow=()=>player?tapeCut(player):recTape;
 function resetShip(){if(S){recFlightEnd(S,recTapeNow());missionEnd(S)}FLEET.length=0;heard.clear();impSpread=null;warpTo=null;player=null;impact=null;pendingDrops.length=0;smoke.length=0;simT=0;debris.forEach(d=>d.mesh.free());debris.length=0;booms.length=0;S=newShip(stackDef);recTape=tapeNew(stackDef,S.site);recFlightStart(S,recTape);HOOK.rebuild();warpIdx=0;physAcc=0}
-

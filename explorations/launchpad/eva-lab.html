@@ -46,6 +46,7 @@ function lathe(out,prof,o=[0,0,0],seg=28,caps=[true,true]){
   if(caps[0])cap(prof[0][0],prof[0][1],prof[0][2],-1);const L=prof[prof.length-1];if(caps[1])cap(L[0],L[1],L[2],1)}
 </script>
 <script src="app/crew-look.js"></script>
+<script src="app/suit-art.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -189,7 +190,7 @@ function buildRig(){
   const marks=[],hose=new Set(),_b=blob,_l=limb,_t=tube,_a=lathe;
   blob=(o,...x)=>{marks.push(o.length/9);return _b(o,...x)};limb=(o,...x)=>{marks.push(o.length/9);return _l(o,...x)};
   tube=(o,A,B,r,col,...x)=>{marks.push(o.length/9);if(col===HOSE)hose.add(marks.length-1);return _t(o,A,B,r,col,...x)};lathe=(o,...x)=>{marks.push(o.length/9);return _a(o,...x)};
-  let raw;try{raw=crewFigure(suitOf(Math.floor(suitI/3),suitI%3),'stand',personI)}finally{blob=_b;limb=_l;tube=_t;lathe=_a}
+  let raw;try{raw=suitI===18||suitI===19?SUIT_ART.figure(suitI-15,false,personI):crewFigure(suitOf(Math.floor(suitI/3),suitI%3),'stand',personI)}finally{blob=_b;limb=_l;tube=_t;lathe=_a}
   const r=raw.rig,n=raw.length/9;marks.push(n);
   const X0=[-1,0,0],fr=(A,B,side)=>{const d=sub(B,A),L=len(d),Y=mul(d,1/L);let X=sub(side,mul(Y,dot(side,Y)));X=len(X)<1e-3?norm(cross(Y,[0,0,1])):norm(X);return{A,X,Y,Z:cross(X,Y),L}};
   // bones in the rest pose, in drawSuit's order; the lab's side k = 0 is the figure's +x (the pose's R points to −x)
@@ -212,6 +213,7 @@ function buildRig(){
     let c=[0,0,0];for(let i=a;i<b;i++)c=add(c,Pt(i));const bc=which(mul(c,1/(b-a)));
     for(let i=a;i<b;i++)bone[i]=hose.has(m)?which(Pt(i)):bc}
   for(const[a,b,nm,sx]of pins)for(let i=a;i<b;i++)bone[i]=nm==='torso'?0:nm==='shin'?(sx>0?3:4):sx>0?7:8;   // pieces the suit names (Steppe's case: its hand; knee pads: the shin)
+  if(r.bones)bone.set(r.bones);  // Traverse and Boreal carry their own joint assignments.
   for(let i=0;i<n;i++){const bi=bone[i],f=B[bi].f,q=sub(Pt(i),f.A),N=[raw[i*9+3],raw[i*9+4],raw[i*9+5]];
     loc.set([dot(q,f.X),dot(q,f.Y)/(B[bi].rigid?1:f.L),dot(q,f.Z),dot(N,f.X),dot(N,f.Y),dot(N,f.Z)],i*6);col.set([raw[i*9+6],raw[i*9+7],raw[i*9+8]],i*3)}
   RIG={n,bone,loc,col}}
@@ -270,7 +272,7 @@ function panel(){const on=b=>b?' class="on"':'';
     +`<div class="row" style="margin-top:4px"><span>slider</span><span class="k" id="glab">${f(gNow)} m/s² · ${f(gNow/9.81)} g</span></div><input id="gs" type="range" min="0" max="1.5" step=".005" value="${gNow/9.81}">`
     +`<div><button id="g0"${on(gNow===0)}>0 g</button><button id="gT">Tellus</button><button id="gS">Selene</button><button id="gN">Nyx</button></div>`
     +`<h2>Ground</h2><div class="row"><span>friction μ</span><span class="k" id="mul">${f(muNow)} (${f(Math.atan(muNow)*180/Math.PI,0)}°)</span></div><input id="mu" type="range" min=".1" max="1.2" step=".05" value="${muNow}">`;
-  h+=`<h2>Suit</h2><select id="suit"><option value="-1"${suitI<0?' selected':''}>the lab's box figure</option>`+SUIT_SCH.flatMap((S,i)=>SUIT_GEN.map((G,g)=>`<option value="${i*3+g}"${i*3+g===suitI?' selected':''}>${S} ${G} (launch suit)</option>`)).join('')+`</select>`
+  h+=`<h2>Suit</h2><select id="suit"><option value="-1"${suitI<0?' selected':''}>the lab's box figure</option>`+SUIT_SCH.flatMap((S,i)=>SUIT_GEN.map((G,g)=>`<option value="${i*3+g}"${i*3+g===suitI?' selected':''}>${S} ${G} (launch suit)</option>`)).join('')+`<option value="18"${suitI===18?' selected':''}>Cape Traverse (EVA)</option><option value="19"${suitI===19?' selected':''}>Steppe Boreal (EVA)</option></select>`
     +`<select id="person" style="margin-top:3px">`+CREW_PEOPLE.map((_,i)=>`<option value="${i}"${i===personI?' selected':''}>person ${i+1}</option>`).join('')+`</select>`;
   h+=`<h2>Stations</h2>`+EVA.stations.map((s,i)=>`<div><button data-st="${i}"${on(i===stI)}>${i+1}</button> ${s.name}</div>`).join('');
   h+=`<h2>Time</h2><button id="tp"${on(paused)}>Pause [P]</button><button id="ts"${on(slow)}>×0.25 [,]</button><button id="t1">Step [.]</button><button id="tr">Reset [R]</button><button id="kn">Knock over [F]</button>`;

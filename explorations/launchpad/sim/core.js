@@ -1,7 +1,7 @@
 'use strict';
 // ==== SIM BEGIN — pure simulation, no DOM/GL. Extracted by test.mjs for headless checks.
 const G0 = 9.80665, DT = 0.02;
-const GAME_V = 'v1.403';   // the build, for the tester log and the fault panel (QUEUE Q285): the newest `## v1.N` in notes/*.md. Set it with every version; check_numbers.mjs (and test platform-13) fail while it differs. In a merge conflict take the higher
+const GAME_V = 'v1.403.1';   // the build, for the tester log and the fault panel (QUEUE Q285): the newest `## v1.N` in notes/*.md. Set it with every version; check_numbers.mjs (and test platform-13) fail while it differs. In a merge conflict take the higher
 const HOOK = { msg(){}, boom(){}, crack(){}, rebuild(){}, debris(){}, news(){}, save(){}, logged(){}, log(){}, cmShift(){}, sep(){}, sas(){}, done(){} };   // done: a mission or contract completed (Q569, app/notice.js); sas: the sim changed the SAS mode itself (Q544): redraw the buttons
 const INP = { pitch:0, yaw:0, roll:0, tx:0, ty:0, tz:0 };   // tx/ty/tz: RCS translation, body axes
 
@@ -164,4 +164,3 @@ function tPe(el,nu){const e=el.e;
   const F=2*Math.atanh(Math.sqrt((e-1)/(e+1))*Math.tan(nu/2));return(e*Math.sinh(F)-F)/el.n}
 function timeToNu(el,nu){let dt=tPe(el,nu)-tPe(el,el.nu);if(el.e<1)dt=((dt%el.period)+el.period)%el.period;return dt}
 function timeToR(el,rt){const c=(el.p/rt-1)/el.e;if(!(c>=-1&&c<=1))return NaN;const dt=timeToNu(el,Math.acos(c));return dt>=0?dt:NaN}
-

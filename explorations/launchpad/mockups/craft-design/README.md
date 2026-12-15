@@ -66,3 +66,12 @@ The assembled prototypes are for close inspection. Before game integration, budg
 fin outlines with picking and simulation, check side attachments and the other hardware schools, and test moving
 parts and flight effects. The standard fin ring and stack decoupler are the comparison pieces here. Steerable
 and radial variants remain unchanged.
+
+## Companion studies
+
+From each directory, run `node build.mjs` for the offline WebGL viewer and `node check.mjs` for its mesh checks.
+Each builder lists its local source files. The game uses lighter render meshes and the simulation's attachment positions.
+
+- [Docking hardware](docking/build.mjs) and [checks](docking/check.mjs) produce docking.html and test the three matched pairs.
+- [Pressure suits](suits/build.mjs) and [checks](suits/check.mjs) cover five suits, four poses and two visor states in suits.html.
+- [Cape 07](cape/build.mjs) and [checks](cape/check.mjs) cover scenery, a movable gantry and the seven views in cape.html.

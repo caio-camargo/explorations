@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.8 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.9 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3493,3 +3493,11 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   fingerprint are physics, and a few cm on the bell's flank, mostly in the base's wake, isn't worth every flight moving.
 - Test `app-7` (both of the Orbiter's engines: a ray grazing the bulge hits it, and missed with the straight outline).
   Not looked at in the browser: nothing drawn changes.
+
+## v1.403.1 — school hardware, pressure suits and Cape 07 (2026-12-14, craft-merge)
+
+- In Assembly and flight, the part maker selects the close mesh and paint in `app/vehicle-art.js`. All six schools use the same catalog and attachment coordinates. The new meshes cover both capsule types, four tank sizes, five engines, fins, the separator, heat shield, parachute and the two port mounts. Iris, Needle and Quay share the docking interface. The extended docking demonstration remains in the studio.
+- The renderer caches part templates, builds close geometry on demand, and keeps the original distant mesh and frame mounts. Deployed chutes take their colours and panels from the same school as the pack. No new catalog or save data.
+- `app/suit-art.js` supplies Relay and Signal for early and late Cape crews, and Lark for mid-era Steppe. Each uses the existing head renderer. The Steppe site has no crew arm. Traverse and Boreal are rigged previews in [the EVA lab](../eva-lab.html?suit=18). Other school and era combinations keep their original models.
+- `app/cape-art.js` locates the hangar, service garage, vehicles, water tower and gantry in the Cape site frame. The existing generated terrain, access route, site lighting, crane and moving rig remain in charge. The study's fixed coastline and town stay in the [studio](../mockups/craft-design/README.md).
+- Test aerofx-74 checks geometry, part identity, suit rigs and the near/far switch. The studio checks are documented with the studies.

@@ -1894,3 +1894,32 @@
     Object.values(res).every(Boolean),
     `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
+
+// aerofx-74. Run the integrated artwork in the same script order as the player.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot({ renderEvery: 1 }), r = H.run;
+  r('ttlFound()'); H.click({go:'assembly'});
+  const got = JSON.parse(r(`(()=>{const keys=Object.keys(PARTS).filter(key=>!PARTS[key].sc&&VEHICLE_ART.eligible({d:PARTS[key]}));
+const errors=[],chutes=new Set();
+for(let s=0;s<6;s++){
+  SCHOOL_FORCE=s;
+  for(const key of keys){
+    const d=PARTS[key],p={d,pos:[0,0,0],y0:0,h:d.h,i:7,phi:.7},a=[];
+    if(!VEHICLE_ART.emit(a,p,[p])||!a.length||a.length%(3*VX)||!a.every((v,i)=>Number.isFinite(v)&&(i%VX!==15||v===7)))errors.push([s,key]);
+    if(key==='chute')chutes.add(canopyFor(p).n);
+  }
+}
+SCHOOL_FORCE=0;stackDef=JSON.parse(JSON.stringify(PRESETS.Orbiter));editorChanged();HOOK.rebuild();
+const m=shipMesh;meshLod(m,10);const close=m.n;meshLod(m,500);const far=m.n;
+for(let i=0;i<5;i++){
+  const a=SUIT_ART.figure(i,false,0);
+  if(!a.length||!a.every(Number.isFinite)||(i>=3&&a.rig.bones.length*VX!==a.length))errors.push(['suit',i]);
+}
+const pad=[];CAPE_ART.site(pad,32);CAPE_ART.gantry(pad,32,10.5);
+return JSON.stringify({keys,errors,chutes:[...chutes],close,far,restored:m.vao===m.baseVao,site:pad.length>0&&pad.every(Number.isFinite),payload:VEHICLE_ART.eligible({d:{key:'core'}})});
+})()`));
+  check('aerofx-74: six hardware schools keep per-part IDs, switch back to the base VAO and leave payloads alone. Both canopies, the five suits and Cape rig build',
+    !H.errs.length && !got.errors.length && got.keys.length >= 17 && !got.payload && got.site &&
+    got.close > got.far && got.far > 0 && got.restored && got.chutes.length === 2, JSON.stringify([got,H.errs.slice(0,2)]));
+}

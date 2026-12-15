@@ -9278,3 +9278,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - CPU checks passed on the 15 views in six schools, mixed supplier selection and the 13 earlier parts views.
   19 final browser frames with no GL errors. Changed the fin stripes from blended colours and moved overlapping marks.
 - Before integration confirm assignments, apply real per-program hues and sourcing, budget LOD and verify envelopes.
+
+## 2026-12-14 — Launchpad design integration v1.403.1 (Codex, craft-merge)
+
+- User approved merging the non-payload designs. Built from craft-design through 43897d71. Excluded the two satellite and probe studies and left that session's work alone.
+- Integrated six hardware schools for 17 part types including the ports, both open canopies, three launch suits and Cape 07 scenery. Traverse and Boreal are EVA lab options. The game retains its geographic site, attachment rules and distant meshes. See notes/look.md and mockups/craft-design/README.md.
+- Ran studio geometry checks, the integrated aerofx-74 check and WebGL previews. The generated viewers stay outside the repository in C:/Users/caioa/dev/launchpad/output/craft-merge/viewers.
