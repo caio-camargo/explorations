@@ -38,6 +38,22 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-14 — Launchpad · Selene’s impact basins
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.408 in `explorations/launchpad/`. Added terraces, rim failures and split central
+  peaks to Selene’s lighting in `app/gl.js`. Fixed a detached arc at grazing angles.
+  Added `views.js` 324–326 and `tests/look.mjs` aerofx-78. Updated the build number
+  in `sim/core.js`, `TESTING.md` 443, `NOTES.md` and `notes/look.md`.
+- Smoke, lint, numbers and ground-10 through ground-12 passed. Checked High and Low in
+  Chrome on the RTX 5050. Matched the replay fingerprint and verified that baking
+  the lighting leaves the elevation, mare and impact data unchanged. Local comparison
+  in `C:/Users/caioa/dev/launchpad/output/graphics-basins/compare.html`.
+- Next option for the graphics work is an orbital photography study using the named
+  basins. A change to physical terrain would need a separate survey and replay review.
+
+---
+
 ## Session 2026-12-14 — Launchpad · Selene surface
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

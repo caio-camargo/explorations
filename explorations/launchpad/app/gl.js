@@ -323,7 +323,9 @@ float marchS(vec3 d,out float hh,float tS){hh=0.;if(uSelOn<.5)return 1e30;
   k=0.;float acc=0.;for(int j=5;j>=0;j--){acc+=SBRIM[j];if(acc>.5*dh){k=float(j+1);break;}}   // the bands whose rims could reach the ray next
   if(t>=t1)break;}
  if(sec>0)return clamp(hi-ghi*(hi-lo)/min(ghi-glo,-1e-6),lo,hi);
- if(t>=t1)return 1e30;hh=hl;return t;}   // out of steps right above the ground: a hit
+ // A grazing ray can exhaust its steps well above a basin. Only accept
+ // a near miss within a pixel of the ground, or a conservative pre-pass seed.
+ if(t>=t1||(uSelPre<.5&&gp>max(1.,tp*uPix)))return 1e30;hh=hl;return t;}
 // Selene's hit on this pixel's ray (x the distance, hs the height there): read from the full-resolution pass (PSELD) when
 // it ran, so the sky and the moon pass don't march it (without it, as without float targets, Selene is the sphere)
 // the pre-pass's start for Selene's full-resolution march: as coarseStart, but 1 % short (the pre-pass ends on a secant estimate)
@@ -1866,7 +1868,7 @@ function shipShadow(list,L,k=1){const T=ssmTarget(SSM_N),F=shadowFit(list.map(x=
 const MOON_FS=SKY_FS.slice(0,SKY_FS.lastIndexOf('void main(){'))+`
 uniform vec3 uNc,uNdet,uNalb;uniform float uNcc,uNR,uSel,uNs,uNdt,uNa,uSelSh;uniform vec2 uNrot;uniform vec4 uNoct;
 const float CM=-.0022;   // cratG()'s mean
-uniform sampler2D uDust;
+uniform sampler2D uDust,uBasin;
 vec4 regolithPits(vec3 p,vec3 up,float fw){
  vec3 w=up*up;w*=w;w*=w;w/=dot(w,vec3(1.));
  float level=max(0.,log2(max(1.,fw*10.24)));
@@ -1899,9 +1901,18 @@ void lunarSoil(vec3 up,vec3 local,float height,float fw,float mare,vec3 pits,
   grit+=1.46*regolithPits(local,up,fw);
  }
  vec3 nf=selF(normal);
+ // Resolve kilometre-scale slump blocks and summit ridges in the fixed frame.
+ vec4 relief=vec4(0.);
+ if(fw<3800.){
+  float span=float(textureSize(uBasin,0).x)*fw/(6.2831853*uNR);
+  vec4 b=textureLod(uBasin,wUV(up),log2(max(span,1.)));
+  relief=vec4((255.*b.rg-128.)/200.,b.ba)*sst(3800.,950.,fw);
+  vec3 east=normalize(vec3(-up.z,0.,up.x)+vec3(1e-7,0.,0.));
+  nf=normalize(nf+(east*relief.x+cross(east,up)*relief.y)*max(dot(nf,up),0.));
+ }
  float slope=sst(.001,.075,1.-dot(up,nf));
  float basin=mare*(1.-.77*slope);
- float broken=.38+.71*slope+.29*(1.-basin);
+ float broken=.38+.71*slope+.29*(1.-basin)+.65*relief.w;
  vec3 textureN=(.18*province.xyz+.26*ridges.xyz+.25*rubble.xyz+.23*dust.xyz+.10*grit.xyz)*broken;
  // cratG returns a height gradient with the old 25x gain. Remove it and the
  // first octave's frequency/amplitude. A bowl's normal points back towards its centre.
@@ -1913,7 +1924,7 @@ void lunarSoil(vec3 up,vec3 local,float height,float fw,float mare,vec3 pits,
  float scar=slope*sst(-.04,.28,grain);
  vec3 tint=mix(vec3(1.,.994,.986),vec3(.83,.88,.96),basin);
  tint=mix(tint,vec3(1.04,1.04,1.07),fresh);
- float tone=clamp(.95+.61*grain-.21*scar+.08*slope,.46,1.56);
+ float tone=clamp(.95+.61*grain-.21*scar+.08*slope+relief.z,.46,1.65);
  // Preserve the distant disc's brightness as surface features become subpixel.
  float resolved=sst(3300.,750.,fw);
  alb=mix(alb,alb*tint*tone*(.60-.105*basin)+vec3(.115,.114,.11)*fresh,resolved);
@@ -2046,7 +2057,104 @@ function lunarDust(){
   return new Uint8Array(out.buffer);
 }
 // ==== LUNAR DUST END
-let selDustTex=null;
+// ==== LUNAR BASINS BEGIN
+// A signed correction to the *lighting* slopes of the big impacts. Leave E,
+// the landing surface and the shadow march on the same surveyed profile.
+// Work in each crater's tangent plane, in radii, so the fluting survives
+// crossing a pole or the longitude seam. Depth and colour share the same scars.
+async function lunarBasins(m,R,W){
+  const H=W/2,step=Math.PI*R/H,A=new Uint8ClampedArray(W*H*4),h=new Float32Array(W*H);
+  const {Dt}=m;
+  // Yield between scanlines. The moon can already be in view during a load.
+  let until=performance.now()+4;
+  async function pause(){
+    await new Promise(done=>setTimeout(done,0));
+    until=performance.now()+4;
+  }
+  async function stamp({c,D,fr,young},seed){
+    const size=sstep(1.4*Dt,2.2*Dt,D),ang=D/(2*R),reach=ang*(size?1.32:1);
+    const lat=Math.asin(c[1]),lon=Math.atan2(c[2],c[0]),cos=Math.cos(lat),limit=Math.cos(reach);
+    const j0=Math.max(0,Math.floor(H*(lat/Math.PI+.5)-reach*H/Math.PI));
+    const j1=Math.min(H-1,Math.ceil(H*(lat/Math.PI+.5)+reach*H/Math.PI));
+    // A given displacement gives steeper slopes on smaller, deeper bowls.
+    const gain=.59+.49*sstep(35000,98000,D);
+    const depth=-craterH(.3,D,Dt,fr),turn=seed*2.4,cs=Math.cos(turn),sn=Math.sin(turn);
+    for(let j=j0;j<=j1;j++){
+      if(performance.now()>until)await pause();
+      const la=Math.PI*((j+.5)/H-.5),cl=Math.cos(la),sl=Math.sin(la);
+      const span=Math.acos(clamp((limit-sl*c[1])/(cl*cos),-1,1));
+      const i0=Math.ceil((lon-span)*H/Math.PI+H-.5),i1=Math.floor((lon+span)*H/Math.PI+H-.5);
+      for(let ii=i0;ii<=i1;ii++){
+        const dl=Math.PI*((ii+.5)/H-1)-lon,px=cl*Math.cos(dl);
+        const r=Math.acos(clamp(px*cos+sl*c[1],-1,1))/ang;
+        if(r>=1.32)continue;
+        const i=(ii+W)%W,k=j*W+i;
+        // As in mapCrater, even a small later impact buries earlier details.
+        if(r<1){
+          const keep=sstep(.7,1,r);
+          h[k]*=keep;A[k*4+2]*=keep;A[k*4+3]*=keep;
+        }
+        if(!size)continue;
+        const dry=young?1:1-sstep(.05,.5,mapBil(m.M,m.W,m.H,mapU(W,H,i,j)));
+        if(!dry)continue;
+        const x=cl*Math.sin(dl)/ang,y=(sl*cos-px*c[1])/ang;
+        const broad=tn(x*4,y*4,seed)-.5,rock=tn(x*13,y*13,seed+219)-.5;
+        const chips=tn(x*32,y*32,seed+438)-.5;
+        let dh=0,light=0,broken=0;
+        if(r<.34){
+          // Split the smooth central dome into a broken ridge of offset summits.
+          const a=x*cs-y*sn,b=x*sn+y*cs;
+          const crag=Math.max(0,1-8*Math.hypot(a+.045,b-.02),
+            .83-9*Math.hypot(a-.063,b+.021),.61-8*Math.hypot(a-.02,b-.09));
+          const dome=Math.max(0,1-(r/.18)**2)**2;
+          broken=sstep(.27,.09,r+.07*broad);
+          dh=depth*(.34+.87*gain)*(.76*crag-.43*dome+broken*(.33*rock+.16*chips));
+          light=.27*crag+.08*broken;
+        }else{
+          // Keep failures coherent down the wall. The head scarp loses its
+          // crest and the displaced block comes to rest at the foot of the wall.
+          const u=x/r,v=y/r,slip=sstep(.56,.81,tn(u*3,v*3,seed+657)+.21*broad);
+          const flute=tn(u*26+3*x,v*26+3*y,seed+876)-.5;
+          const q=r+.112*broad+.042*rock+.019*chips+.011*flute;
+          const wall=sstep(.39,.71,q)*sstep(1.26,1.01,q);
+          const crest=sstep(.15,0,Math.abs(q-1.01));
+          const toe=sstep(.21,0,Math.abs(q-.59-.09*rock));
+          const shelf=q+.061*broad+.019*rock;
+          const steps=.22*sstep(.53,.59,shelf)+.33*sstep(.714,.767,shelf)+.45*sstep(.88,.945,shelf);
+          const t=clamp((q-.35)/.65,0,1);
+          const bench=(steps-t*t)*sstep(1.03,.93,q)*(.72+.38*fr)*(1-.88*slip);
+          broken=wall*(.76+.38*rock)+.64*toe*slip;
+          dh=craterH(q,D,Dt,fr)-craterH(r,D,Dt,fr)
+            +depth*(bench+crest*(.22-.52*slip)+.31*slip*toe
+              +broken*(.21*rock+.074*flute+.12*chips));
+          dh*=gain*sstep(.34,.43,r);
+          light=.155*crest+.066*wall+.38*bench+slip*(.13*toe-.14*crest)+.28*rock*broken;
+        }
+        const f=size*dry*sstep(1.32,1.19,r);
+        h[k]+=f*dh;
+        A[k*4+2]+=f*255*Math.max(0,light);
+        A[k*4+3]+=f*255*broken;
+      }
+    }
+  }
+  for(const young of [false,true])for(const [i,cr] of m.craters.entries()){
+    if(cr.young===young)await stamp(cr,i);
+  }
+  // Central differences in metres. Longitude wraps, and shrinks with latitude.
+  for(let j=0;j<H;j++){
+    if(performance.now()>until)await pause();
+    const sx=100/(step*Math.sin(Math.PI*(j+.5)/H)),sy=100/step;
+    for(let i=0;i<W;i++){
+      const k=j*W+i;
+      A[4*k]=128+sx*(h[i?k-1:k+W-1]-h[i===W-1?k-W+1:k+1]);
+      A[4*k+1]=128+sy*(h[j?k-W:k]-h[j===H-1?k:k+W]);
+    }
+  }
+  return A;
+}
+// ==== LUNAR BASINS END
+const BASIN_W=3072;
+let selDustTex=null,selBasinTex=null,selBasinData=null;
 function bindLunarDust(u){
   gl.activeTexture(gl.TEXTURE12);
   if(!selDustTex){
@@ -2055,7 +2163,21 @@ function bindLunarDust(u){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
   }else gl.bindTexture(gl.TEXTURE_2D,selDustTex);
-  gl.uniform1i(u.uDust,12);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(u.uDust,12);
+  gl.activeTexture(gl.TEXTURE11);
+  if(!selBasinTex){
+    selBasinTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,selBasinTex);
+    // A neutral texel until the complete bake is ready. Upload only at draw time.
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0,0]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  }else gl.bindTexture(gl.TEXTURE_2D,selBasinTex);
+  if(selBasinData){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,BASIN_W,BASIN_W/2,0,gl.RGBA,gl.UNSIGNED_BYTE,selBasinData);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    selBasinData=null;
+  }
+  gl.uniform1i(u.uBasin,11);gl.activeTexture(gl.TEXTURE0);
 }
 NYX.alb=[.085,.068,.054];   // carbonaceous: darker and browner than Selene
 // per body: crater octaves (cells per radius, finer by, deeper by, count) and the relief's slope gain
@@ -2116,6 +2238,7 @@ function selTex(){if(!SELENE.ground||!SEL_MAP)return null;if(SELTEX.tex)return S
     gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,fmt,m.W,m.H,0,f,gl.FLOAT,data);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);return t};
+  lunarBasins(m,SELENE.R,BASIN_W).then(data=>{selBasinData=data});
   SELTEX.e=mk(9,gl.R32F,gl.RED,m.E);return SELTEX.tex=mk(15,gl.RGBA32F,gl.RGBA,selTexData(m))}
 // the camera near Selene (or the ship there) can't wait for the idle bake: bake now
 function selNear(camW){if(SELENE.ground&&!SEL_MAP&&len(sub(bodyPos(SELENE,simT),camW))<SELENE.R*6)seleneMap()}

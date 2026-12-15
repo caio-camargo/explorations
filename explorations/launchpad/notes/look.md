@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.12 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
+**Version**: 1.0.13 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-14
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3623,3 +3623,26 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
   20° sun angle. Final 1258 × 702 High samples on an RTX 5050 Laptop summed to 6.90 ms of
   GPU passes at the mare and 9.63 ms at 1 km. The baseline was 8.38 and 15.94 ms. Timings
   varied substantially (one intermediate capture above 49 ms), so no speedup claim.
+
+## v1.408 — Selene’s large craters (2026-12-14, look & sound)
+
+- The moon pass shades the existing impact catalogue in planet-fixed coordinates.
+  Above 25.2 km in diameter, worn rims break into terraces, slumps leave blocks
+  downslope and offset peaks catch light in the middle of the flat floor. Small
+  later impacts erase older features. The mare mask buries old relief before
+  younger impacts go on top.
+- A single 3072 × 1536 RGBA8 texture stores two slope corrections, exposed material
+  and a mask for broken rock. The bake yields between rows after about 4 ms of work.
+  The renderer uses a neutral texel until the map is ready and filters it with
+  mipmaps, fading it out by 3.8 km per pixel. It costs 24 MiB with mipmaps.
+- This is surface shading. The skyline, cast shadows, altimeter, landing grades
+  and replay terrain still follow the original height field. Views 324–326 cover
+  Endymion, Lampetia and Arkas. Test aerofx-78 covers the longitude seam, impact
+  order, flooding and repeatability.
+- The full-resolution march used to accept any ray that ran out of steps above
+  the terrain. At 7.2 and 7.8 km over Arkas this left a broken arc above the
+  horizon. Only accept exhaustion near the surface (one pixel, minimum 1 m).
+  The conservative depth pre-pass still supplies the same starting estimates.
+- At view 323 on an RTX 5050 Laptop, 1258 × 702 High, the moon pass measured
+  2.07 ms before and 2.24 ms after. The sum of GPU passes went from 7.05 to
+  7.31 ms. These are short samples on a shared machine.

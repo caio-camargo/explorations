@@ -1992,3 +1992,26 @@
     dust.length===512*512*4 && dust.every((x,i)=>x===again[i]) && steep>10000 && steep<100000
       && Math.max(Math.abs(dx),Math.abs(dy))<512*512*.25, steep+' steep samples');
 }
+
+// aerofx-78. Basin slopes and deposits follow the large impact survey.
+{
+  const code = html.slice(html.indexOf('// ==== LUNAR BASINS BEGIN'), html.indexOf('// ==== LUNAR BASINS END'));
+  const bake = new Function(src + '\n' + code + '\nreturn lunarBasins')();
+  const W=768, H=W/2, R=348000, size=110000;
+  const old={c:[-1,0,0], D:size, fr:.7, young:false}, fresh={...old,young:true};
+  const map={M:new Float32Array(32*16),W:32,H:16,Dt:18000};
+  const draw=(...craters)=>bake({...map,craters},R,W);
+  const dry=await draw(old), again=await draw(old), k=j=>j*W*4, neutral=(x,i)=>x===(i%4<2?128:0);
+  const at=(x,y=0)=>k(H/2+y)+4*((x+W)%W);
+  const broken=(x,y)=>dry[at(x,y)+3]>0;
+  const seam=Array.from({length:H},(_,j)=>[dry[k(j)+3],dry[k(j+1)-1]]);
+  check('Large basins have split peaks, a clear floor, uneven rim slopes and continuous seam coverage',
+    dry.every((v,i)=>v===again[i]) && broken(0,0) && !broken(6,0) && broken(18,0)
+      && dry[at(18)]!==dry[at(0,18)+1] && seam.some(([a,b])=>a>60 && b>60)
+      && dry.slice(at(W/2),at(W/2)+4).every(neutral), 'summit, floor, walls and both map edges');
+  const small=await draw(old,{...fresh,D:24000});
+  map.M.fill(1);
+  check('Smaller impacts erase the centre and flooding covers only the older basins',
+    small[at(0)+3]===0 && small[at(18)+3]===dry[at(18)+3] && (await draw(old)).every(neutral)
+      && (await draw(fresh)).every((v,i)=>v===dry[i]), 'overlap and mare sequence');
+}

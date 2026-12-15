@@ -661,6 +661,21 @@ window.refView = async (n) => {
     const v = HOOK.view, z = dot(mD, v.Fw), px = [v.W / 2 * (1 + dot(mD, v.R) / (z * v.tanX)), v.H / 2 * (1 - dot(mD, v.U) / (z * v.tanY))];
     return txt + `; target at ${px[0].toFixed(0)},${px[1].toFixed(0)} px`;
   }
+  // 324–326. Compare the mare, broken highland walls and a young ray crater.
+  if (n >= 324 && n <= 326) {
+    const [id,alt,pitch,yaw,offset] = [
+      [135,144000,1.57,.5,0],
+      [172,17600,.58,1.55,.86],
+      [71,47000,1.57,.5,0]
+    ][n-324];
+    await window.refView(189);
+    const place = selPlace(id), centre = fromPF(SELENE,place.c,simT);
+    const u = alongAz(centre, Math.PI-yaw, offset*place.D*.5/SELENE.R);
+    S.r = mul(u,SELENE.R+alt+seleneH(toPF(SELENE,u,simT)));
+    S.q = qFromTo([0,1,0],u); S.v = surfVel(SELENE,S.r);
+    cam.pitch = pitch; cam.yaw = yaw; cam.dist = 450;
+    render(); await settle(); bare(); return place.name;
+  }
   // 320–323. Selene's mare, highlands, fine impacts and the ray system around Arkas.
   if (n >= 320 && n <= 323) {
     const [base, pitch, yaw, dist, alt, name] = [
