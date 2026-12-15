@@ -1917,6 +1917,14 @@ for(let i=0;i<5;i++){
   if(!a.length||!a.every(Number.isFinite)||(i>=3&&a.rig.bones.length*VX!==a.length))errors.push(['suit',i]);
 }
 const pad=[];CAPE_ART.site(pad,32);CAPE_ART.gantry(pad,32,10.5);
+stackDef=['les','chute','crew','shield','dec','t4','kestrel'];editorChanged();
+for(const screen of ['assembly','rollout']){
+  if(screen==='rollout')go(screen);
+  render();
+  const c=S.parts.find(p=>p.d.crew),f=padFrame(shipWorld());
+  const hatch=-dot(f.O,f.Y)-S.cm[1]+c.y0+c.h*.3;
+  if(!RIG.crewFig?.length || Math.abs(RIG.crew.h-hatch)>.001)errors.push([screen,hatch,RIG.crew?.h]);
+}
 return JSON.stringify({keys,errors,chutes:[...chutes],close,far,restored:m.vao===m.baseVao,site:pad.length>0&&pad.every(Number.isFinite),payload:VEHICLE_ART.eligible({d:{key:'core'}})});
 })()`));
   check('aerofx-74: six hardware schools keep per-part IDs, switch back to the base VAO and leave payloads alone. Both canopies, the five suits and Cape rig build',

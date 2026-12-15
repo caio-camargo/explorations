@@ -3564,7 +3564,11 @@ function schoolRig(TH,rig,sch){const STL=[.45,.46,.48,1],DK=[.1,.1,.1,2],ext=rig
 // 12.5–60 m. While a rocket stands there (or is being built) the pad holds it: swing arms reach from the tower to the
 // widest thing at each arm's height (boosters included), and hold-downs clamp its base. Ship x is pad x (east) here.
 let PAD=buildPad(32),RIG=buildRig(32,null),padTH=32,padSch=0,padPw=null,padKey='',padShip=null,padMode=null,padT0=-1e9,padNight=0;
-function padRig(TH){const base=mode==='editor'?(typeof LIFT==='number'?LIFT:3):0,ps=S.parts.filter(p=>p.on);if(!ps.length)return null;
+function padRig(TH){
+  // The builder can leave a gap below a pinned design. Rollout sets it down again.
+  // Match the displayed foot to the site, rounding away planet-scale floating point noise.
+  const base=mode==='editor'&&S.pf&&S.site?Math.max(0,Math.round((len(S.pf)-TELLUS.R-S.site.h+S.yBot)*1000)/1000):0;
+  const ps=S.parts.filter(p=>p.on);if(!ps.length)return null;
   const bot=ps.filter(p=>p.y0<.01),core=bot.find(p=>Math.abs(p.pos[0])<.05&&Math.abs(p.pos[2])<.05)||bot[0];
   const xAt=h=>{let x=null;for(const p of ps){const y0=p.y0+base;if(h>=y0&&h<=y0+p.h){const e=p.pos[0]+p.d.r;if(x==null||e>x)x=e}}return x};
   const hold=holdPlan(ps,core,base),rB=core?core.d.r:R0;
