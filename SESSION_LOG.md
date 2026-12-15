@@ -9308,3 +9308,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Expanded the offline [Selene workshop](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) across all six manufacturers. Base combines a connected habitat, power station and field equipment. Unload shows the deck ramps, folding rack and a new overhead crane. Vehicles retains the original study.
 - The model checks cover 1,002 additional poses across 42 configurations, including wheel contact and passage travel. Checked playback, scrubbing, lighting and view changes in the exported viewer. Local output is in C:/Users/caioa/dev/launchpad/output/selene-ops.
 - No changes to game parts, saves, cities or payloads. Review the deployment concepts before choosing any for the game.
+
+## 2026-12-15 — Strata flight workshop (Codex, craft-merge)
+
+- Added the [Strata workshop](explorations/launchpad/mockups/craft-design/README.md#strata-flight-workshop) under mockups/craft-design/airspace and registered it in workshops.mjs and INDEX.md. The six manufacturers each have a spaceplane, lifting body and atmospheric craft. Includes an overhead view, articulated gear, apron and two flight backgrounds.
+- Checked 738 gear poses, rendered all 18 craft and inspected the controls. The local viewer and filtered gallery are in C:/Users/caioa/dev/launchpad/output/strata. No game code or saves changed.
+- Review the silhouettes and select which wings, cabins and landing gear to develop as separate parts.

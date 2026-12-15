@@ -95,6 +95,7 @@ for example `node workshops.mjs ../../../../../launchpad-viewers --check station
 | [Meridian](station/build.mjs) | `station.html` | Seven module types, stock habitat and lab comparisons, deployment and separation |
 | [Visiting fleet](fleet/build.mjs) | `fleet.html` | Four vehicle types across six schools, alone or docked at Meridian |
 | [Radial mounts](radial/build.mjs) | `radial.html` | The striped decoupler and six designs between the same tank shells |
+| [Strata](airspace/build.mjs) | `airspace.html` | Six spaceplanes, six lifting bodies and six atmospheric aircraft |
 | [Selene](selene/build.mjs) | `selene.html` | Six surface expeditions, each with a crew lander, habitat, rover and an EVA suit for scale |
 | [Stage transitions](interstage/build.mjs) | `interstage.html` | Enclosed and open interstages, a tapered adapter and the Lunar stack |
 
@@ -129,3 +130,18 @@ Return to **Operations** to compare equipment across the six manufacturers.
 
 For a repeatable comparison, append `?view=5&method=1&school=3` to the file URL to open the Coastal rack.
 View indices 4–8 select the five operations scenes in order. Method and school indices start at zero.
+
+### Strata flight workshop
+
+Run `node workshops.mjs <output-directory> --check airspace` here, then open `airspace.html` offline in a WebGL2 browser.
+Each manufacturer has three concepts in the [fleet](airspace/fleet.js). Switch roles across the top or compare the
+six manufacturers on the right. **Plan view** shows the wing outline. **Apron** extends the gear and adds a ground
+reference. **Clouds** and **Orbit sky** move the aircraft to a flight backdrop with the wheels up. Use the slider
+to inspect the gear doors and wheels. **Spin** rotates the view and turns the propellers on powered survey craft.
+For example, `?view=2&school=4&apron` opens Mountain’s Chough on the ground.
+
+The [models](airspace/models.js) use lofted fuselage sections and tapered wing sections. The [builder](airspace/build.mjs)
+uses the station renderer, adds the atmospheric sky and thermal tiles, and frames the craft with the gear down to keep
+the camera steady through the animation. The [page](airspace/layout.html) and [controls](airspace/controls.js) run locally.
+The [checks](airspace/check.mjs) sample 41 gear positions per model and check ground clearance with the gear extended.
+These are visual proposals. Flight physics, runway behavior, collision models and game parts remain outside this study.
