@@ -9725,3 +9725,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - The independent comparison passed all 11 cases on fac9c30f. The Station 1 regression and vehicle-57 on 30192c7a also passed. All eight targeted sections and the 11 orbit cases passed together on e3723940. Both fixes remain local.
 - [Five sessions](explorations/launchpad/QUEUE.md#station-rendezvous-assignments) started a combined review, Q661 event mapping, Q667 pass markers, Q672 Meet guidance and Q673 practice. Reserved TESTING 469–471 and v1.426–1.428. Check the combined build before reviewing the follow-ups. No game changes published.
+
+## 2026-12-16 · Launchpad · Station rendezvous and the first hour, round three
+
+- The first pair passed the 428-section smoke suite, 11 independent orbit cases and both saved satellite checks. Q661, Q667 and Q672 passed 11 targeted sections and 11 orbit cases together at 345f78ee. The original practice lesson remains available.
+- [Five assignments](explorations/launchpad/QUEUE.md#station-rendezvous-assignments) cover combined verification, a lesson using the new Target card, Q660 unlock navigation, R8 browser readiness and a Q669 full-flight comparison. Q47 remains open for a human. Game changes stay local.
