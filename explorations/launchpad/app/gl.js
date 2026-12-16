@@ -2453,6 +2453,13 @@ function hullProfile(s,all){const y0=s.cm[1]+s.yBot,dy=(s.yTop-s.yBot)/31;HULLPR
       for(let k=1;k<pr.length;k++)if(y<=pr[k][1]){const a=pr[k-1],b=pr[k],t=b[1]>a[1]?(y-a[1])/(b[1]-a[1]):1;r=a[0]+(b[0]-a[0])*t;break}
       HULLPR[i]=Math.max(HULLPR[i],off+r)}}
   return HULLPR}
+// Keep the shoulder attached to the stack. Opposite the crossflow, expansion
+// lasts further aft. Limit the bias at high incidence and fade broadside.
+let AERO_FLOW_FX=true;
+function vaporFlow(fl,q){
+  const k=1.12*sstep(3500,19000,q)*sstep(.55,.92,Math.abs(fl[1]));
+  return [-fl[0],-fl[2],k]
+}
 let VAPOR_FX=true;   // false hides the vapor cones (GPU A/B)
 // hull shoulders for vapor cones, walking the profile downstream from the leading end (dir −1: from station 31 down):
 // where the radius stops growing after a nose or flare, or steps down. Strength by how much it grew or dropped.
@@ -2481,19 +2488,34 @@ function vaporLines(s){const L=new Map();
     let e=L.get(k);if(!e){e={parts:[],lo:1e9,hi:-1e9,ax:k?p.pos[0]:0,az:k?p.pos[2]:0};L.set(k,e)}e.parts.push(p);e.lo=Math.min(e.lo,p.y0);e.hi=Math.max(e.hi,p.y0+p.h)}
   return[...L.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(e=>e.hi>e.lo)}
 let VAPOR_SIDE=true;   // false: the core's collars only (A/B for Q64)
-function drawVapor(VP,camW){if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;const h=len(S.r)-TELLUS.R,M=S.mach,
-    V=sstep(.84,.94,M)*(1-sstep(1.12,1.28,M))*(1-sstep(5000,15000,h));if(V<.01)return;
+// Cloud cover is a moisture proxy, not a measurement of relative humidity.
+// A moister layer sustains condensation over a wider speed range. Dimensions
+// are in shoulder radii, with the downstream end moving aft as Mach rises.
+function vaporCone(M,h,cover){
+  const wet=sstep(0,.85,cover),on=sstep(.91-.044*wet,.976-.028*wet,M),
+    off=1-sstep(1.035+.04*wet,1.135+.082*wet,M),depth=on*off*(1-sstep(5000,13500,h));
+  const length=1.65+1.62*sstep(.86,1.235,M);
+  return {strength:depth*(.84+.42*wet),length,flare:(.79+.48*depth+.16*wet)*(1-.24*sstep(1.,1.23,M))}
+}
+function drawVapor(VP,camW){
+  if(!VAPOR_FX||!S.alive||S.body!==TELLUS)return;
+  const h=len(S.r)-TELLUS.R,M=S.mach;
+  if(!(M>.86&&M<1.22&&h<13500))return;
+  const cover=cloudAt(toPF(TELLUS,norm(S.r),simT),tNow()+CLOUD_DT),cone=vaporCone(M,h,cover);
+  if(cone.strength<.01)return;
   const va=sub(S.v,surfVel(S.body,S.r)),vl=len(va);if(vl<1)return;const fl=qrot(qconj(S.q),mul(va,1/vl)),ds=fl[1]>0?1:-1;   // downstream is −y when flying nose first
   const p=shipWorld(),O=sub(p,camW),cl=qrot(qconj(S.q),mul(O,-1)),u=PVAPOR.u,E=lightEnv(camW);let first=true;
+  const flow=AERO_FLOW_FX?vaporFlow(fl,S.qdyn||0):[0,0,1];if(flow[2]<.01)return;
   for(const ln of vaporLines(S)){if(!first&&!VAPOR_SIDE)break;first=false;
     const hl=(ln.hi-ln.lo)/2,dy=2*hl/31,sh=hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1).filter((x,i,a)=>x[2]>=.9*a[0][2]&&a.slice(0,i).every(y=>Math.abs(y[0]-x[0])>4));if(!sh.length)continue;const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);   // the whole profile for what hides the cloud   // (PLAYTEST #88) the strongest shoulder, and only others as strong and apart: weaker ones stacked into bands
-    const rmax=Math.max(...pr),m=rmax*.5,R=rmax*2.6+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
+    const rmax=Math.max(...pr),m=rmax*.5,R=rmax*3.05+.3,L=2*hl+2*m,top=ln.hi-S.cm[1]+m,ox=ln.ax-S.cm[0],oz=ln.az-S.cm[2],
       Mo=modelQ(S.q,O,[ox,top,oz]),clL=[cl[0]-ox,cl[1]-top,cl[2]-oz],
       inside=clL[1]<.01&&clL[1]>-L-.01&&Math.hypot(clL[0],clL[2])<R*1.01+.05;
-    SHA.fill(0);sh.forEach(([i,r,k],j)=>SHA.set([-hl+i*dy,r,k,0],j*4));
+    SHA.fill(0);sh.forEach(([i,r,k],j)=>SHA.set([-hl+i*dy,r,k,r*cone.length],j*4));
     gl.useProgram(PVAPOR.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniformMatrix4fv(u.uM,false,Mo);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uT,simT%1000);
     gl.uniform3f(u.uB,R,L,0);gl.uniform3fv(u.uCam,clL);gl.uniform1f(u.uIn,inside?1:0);gl.uniform3f(u.uM0,0,-(m+hl),0);gl.uniform1f(u.uHl,hl);gl.uniform1fv(u['uPr[0]'],pr);
-    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,V);gl.uniform1f(u.uMa,M);gl.uniform1f(u.uDs,ds);
+    gl.uniform4fv(u['uSh[0]'],SHA);gl.uniform1f(u.uV,cone.strength*flow[2]);gl.uniform1f(u.uFlare,cone.flare);gl.uniform1f(u.uDs,ds);
+    gl.uniform2f(u.uFlow,flow[0],flow[1]);
     gl.uniform3fv(u.uSunL,qrot(qconj(S.q),SUN));gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.CULL_FACE);gl.cullFace(inside?gl.BACK:gl.FRONT);
@@ -2541,12 +2563,12 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
 // transonic vapor cones: a lit cloud raymarched in the ship's frame (y = ship axis, origin above the top, the plume's proxy
 // lathe). Flow speeds up round each hull shoulder (the end of a nose cone, a step down in diameter), the air expands and
 // cools, and humid air condenses until the shock behind it recompresses it: a collar with a soft front at the shoulder
-// and a sharp rear edge at the shock, which slides aft as Mach rises. uSh[k] = (axial position, radius, strength, 0) of
+// and a sharp rear edge at the shock, which slides aft as Mach rises. uSh[k] = (axial position, radius, strength, length) of
 // up to three shoulders; uV = visibility (Mach window × humid low air); uDs = +1 if downstream is −y.
 const VAPOR_K=.75;   // (Q647) the vapor's optical depth per hull radius at full density
 const VAPOR_FS=`#version 300 es
 precision highp float;const float VAPK=${VAPOR_K.toFixed(2)};precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
-uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uMa,uDs,uHl,uPr[32];uniform sampler3D uN;
+uniform vec3 uB,uCam,uM0,uSunL,uLight,uAmb;uniform vec2 uFlow;uniform vec4 uSh[3];uniform float uFc,uT,uIn,uV,uFlare,uDs,uHl,uPr[32];uniform sampler3D uN;
 void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;float t1;
  {float a=dot(rd.xz,rd.xz),b=dot(p0.xz,rd.xz),c=dot(p0.xz,p0.xz)-R*R,ts=a>1e-9?(-b+sqrt(max(0.,b*b-a*c)))/a:1e9;
   float ty=rd.y<-1e-6?(-L-p0.y)/rd.y:rd.y>1e-6?-p0.y/rd.y:1e9;t1=max(0.,min(ts,ty));if(uIn>.5)t1=min(t1,length(vL-uCam));}
@@ -2556,23 +2578,35 @@ void main(){float R=uB.x,L=uB.y;vec3 rd=normalize(vL-uCam),p0=uIn>.5?uCam:vL;flo
   float fi=clamp((ta+uHl)/(2.*uHl),0.,1.)*31.;int i0=min(int(fi),30);float rh=mix(uPr[i0],uPr[i0+1],fi-float(i0));
   if(abs(ta)<uHl&&rr<rh)break;   // the hull
   float dens=0.;
-  // (Q647, Caio: "kind of like just a white skirt") the collar was a smooth sheet filled from the hull out to a cone, opaque
-  // at its rim: cloth. It is a cloud now: thickest at the hull and thinning outward to about 2.4 hull radii, building up
-  // aft to the shock's sharp rear edge, torn into wisps that drift aft (more holes toward the outside), and thin enough
-  // that the hull shows through it
-  for(int k=0;k<3;k++){vec4 S=uSh[k];if(S.z<=0.)continue;float z=(S.x-ta)*uDs,zs=S.y*(1.8+5.5*clamp(uMa-.86,0.,.35)),zn=z/zs;
-   if(zn<-.35||zn>1.15)continue;
-   // (Q648, Caio: "it seems to flow upwards. maybe this should be sleeker, rather than more cloud-like") a real one stands
-   // still on the vehicle like a lens cloud on a mountain: the air goes through it, the cloud does not move. So the texture
-   // is fixed to the hull and only shimmers (it drifted, and upstream: the sign was wrong); smooth, with faint streaks
-   // along the flow, few holes; slimmer and longer; and the rear edge eased (it was a cut)
-   float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);if(x>1.35)continue;
-   float n1=texture(uN,vec3(p.x,ta*.2,p.z)/S.y*.1+uT*.05).r,n2=texture(uN,vec3(p.x*2.2,ta*.12+uT*.25*uDs,p.z*2.2)/S.y*.4+.3).r,wisp=.5+.45*(n1-.5)+.2*(n2-.5);   // n2: fine streaks along the flow, creeping aft
-   float fl=.75+.5*texture(uN,vec3(uT*4.,float(k)*.31,.5)).r;   // the whole of it flickering as the shock wanders
-   float front=smoothstep(-.25,.45,zn+.15*(wisp-.5)),rear=1.-smoothstep(.7,1.,zn+.06*(n1-.5));
-   float rad=smoothstep(1.,.3,x+.25*(wisp-.5))*(.45+.55*exp(-2.*max(x,0.)));
-   float holes=.55+.45*smoothstep(.36,.62,wisp+.22*(1.-clamp(x,0.,1.))-.08+.1*(fl-1.));
-   dens+=S.z*front*rear*rad*holes*(.2+.8*smoothstep(0.,.9,zn))*fl;}
+  float lee=clamp(dot(p.xz,uFlow.xy)*5.5/max(rr,.001),-.94,.94);
+  // A flared expansion region attached to the shoulder, terminated by a
+  // narrow recompression front. The whole volume stays in the ship frame.
+  for(int k=0;k<3;k++){
+   vec4 S=uSh[k];if(S.z<=0.)continue;
+   float z=(S.x-ta)*uDs;
+   float zn=z/(S.w*(1.+.27*lee));
+   if(zn<=0.||zn>1.07)continue;
+   float spread=uFlare*(1.+.23*lee);
+   float outboard=(rr-S.y)/S.y;
+   float gap=spread*zn-outboard;
+   if(gap<-.18)continue;
+
+   // Sample the expanding stream at its upstream radius. Small variations
+   // persist along a streamline while fine detail travels aft with the air.
+   vec2 root=p.xz/(S.y*(1.+spread*zn));
+   float bands=texture(uN,vec3(root*.27,float(k)*.31+zn*.016)).r-.5;
+   float fine=texture(uN,vec3(root*.57,zn*.072-uT*.155)).r-.5;
+   float wisps=.65*bands+.35*fine;
+   float front=smoothstep(.0,.22,zn);
+   float side=smoothstep(-.105,.16,gap+.11*wisps);
+   float shock=1.-.036*max(outboard,0.)+.032*bands+.012*fine;
+   float rear=1.-smoothstep(shock-.045,shock+.018,zn);
+   float rim=smoothstep(.12,.93,zn);
+   float veil=.16+.22*rim+.34*exp(-6.*abs(gap-.12));
+   float streaks=max(.12,1.+(1.+.7*rim)*wisps);
+   float density=front*side*rear*veil*streaks*(1.+.34*lee);
+   dens+=S.z*density*(1.-smoothstep(.93,1.,rr/R));
+  }
   if(dens<=0.)continue;
   float sg=dens*uV*VAPK/max(uSh[0].y,.3),a=1.-exp(-sg*ds);   // (PLAYTEST #88) a thin mist (was ×3: near opaque white)
   vec3 nr=vec3(p.x,0.,p.z)/max(rr,1e-3);float l=.5+.5*max(dot(nr,uSunL),0.)+.6*pow(max(dot(rd,uSunL),0.),6.);
@@ -2657,32 +2691,193 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  vec3 c=uAlb*(uLit*ph+.02)*(L/max(1.-T,1e-4));
  float al=1.-T;o=vec4(c*al,al);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
 // explosions: a raymarched fireball that turns into a rising, lit smoke cloud (in air) or flashes and thins out (vacuum).
-// Local frame: y up (radial), origin at the blast; the box proxy (IMP_VS) follows the cloud. uA: age (s), uR: radius (m),
+// Local frame: y up (radial), origin at the blast; the box proxy (BOOM_VS) follows the cloud. uA: age (s), uR: radius (m),
 // uRise: the cloud's centre height (m), uAir: 1 in thick air → 0 in vacuum.
+// Always rasterize the exit face. The eye can move inside the expanding proxy.
+// Fragment depth comes from the first smoke on the ray, so clipping the box itself
+// against the scene (or using log depth on vertices behind the eye) would cut a hole.
+const BOOM_VS=`#version 300 es
+layout(location=0) in vec3 aP;uniform mat4 uVP,uM;uniform vec3 uLo,uHi;out vec3 vL;out float vW;
+void main(){vL=mix(uLo,uHi,aP*.5+.5);gl_Position=uVP*uM*vec4(vL,1.);vW=gl_Position.w;gl_Position.z=0.;}`;
 const BOOM_FS=`#version 300 es
 precision highp float;precision highp sampler3D;in vec3 vL;in float vW;out vec4 o;
-uniform vec3 uLo,uHi,uCam,uSunL,uLight,uAmb;uniform float uFc,uT,uIn,uA,uR,uRise,uAir,uSeed;uniform sampler3D uN;
+uniform vec3 uLo,uHi,uCam,uSunL,uLight,uAmb;uniform float uFc,uA,uR,uRise,uAir,uSeed,uGround;uniform sampler3D uN;
 vec3 heat(float k){return k>.66?mix(vec3(1.,.75,.35),vec3(1.,.95,.8),(k-.66)*3.):k>.33?mix(vec3(1.,.38,.08),vec3(1.,.75,.35),(k-.33)*3.):mix(vec3(.35,.05,.01),vec3(1.,.38,.08),k*3.);}
 void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*iv,tn3=min(ta,tb),tf3=max(ta,tb);
  float tN=max(max(tn3.x,tn3.y),max(tn3.z,0.)),tF=min(min(tf3.x,tf3.y),tf3.z);
- // (VBOX's faces wind outward: outside, its front faces are drawn; inside, its back faces. Either way the march runs
- // over the ray's whole stretch inside the box, from the entry, or the eye)
+ float first=tF;
  vec3 p0=uCam+rd*tN;float t1=max(0.,tF-tN);
  const int N=40;float ds=t1/float(N),j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),st=ds/uR;
  float F=exp(-uA/(.35+.5*uAir)),sm=uAir*(1.-exp(-uA/.6))*(1.-smoothstep(7.,14.,uA))+.35*(1.-uAir)*exp(-uA/.8);
  vec3 C=vec3(0.);float T=1.,L=0.,A=0.;
  for(int i=0;i<N;i++){vec3 p=p0+rd*(ds*(float(i)+j)),q=(p-vec3(0.,uRise,0.))/uR;q.y*=1.+.25*uAir*smoothstep(1.,5.,uA);   // the cloud flattens a little as it rises
   float r=length(q);if(r>1.5)continue;
-  vec3 w=q*1.4+uSeed+vec3(0.,-uT*.25,0.);float n=texture(uN,w*.3).r*.55+texture(uN,w*.85+.4).r*.3+texture(uN,w*2.2+.7).r*.15;   // big billows, then detail
-  float e=r+.85*(n-.5),dens=smoothstep(1.,.6,e);if(dens<.01)continue;
-  float hk=clamp(F*(1.35-1.15*e)*(.6+.8*n),0.,1.);vec3 em=heat(hk)*pow(hk,1.4)*24.*dens;
-  float sg=dens*(sm*5.+F*.7),a=1.-exp(-sg*st);
-  float lt=.35+.65*smoothstep(-.4,.9,dot(normalize(q+vec3(1e-4)),uSunL)+.35*(n-.5));
+  if(p.y < -uGround)continue;
+  // Large lobes roll outward while fine folds climb. Advect with age, including across clock wraps.
+  vec3 w=q+vec3(0.,-.16*uA,0.)+uSeed;
+  float l=texture(uN,w*.108).r,m=texture(uN,w*.29+.4).r,n=texture(uN,w*.79+.7).r;
+  float fold=.57*l+.29*m+.14*n;
+  float e=r+.94*(fold-.5),dens=1.-smoothstep(.68,1.,e);if(dens<.01)continue;
+  first=min(first,tN+ds*(float(i)+j));
+  // Soot collects on the cool outer folds, with isolated hot pockets visible through gaps.
+  float hot=clamp(1.25-1.05*r+1.65*(m-.5)+.85*(n-.5)-.42*uA,0.,1.);
+  float hk=clamp(F*(.12+1.46*hot),0.,1.);
+  vec3 flame=mix(vec3(1.,.068,.004),heat(hk),smoothstep(.56,1.,hk));
+  vec3 em=flame*hk*hk*(7.+42.*exp(-uA*8.))*dens*mix(vec3(1.,.26,.07),vec3(1.),exp(-6.*uA));
+  float sg=dens*(sm*(8.-5.*hot)+F*.76),a=1.-exp(-sg*st);
+  float lt=.14+.86*smoothstep(-.45,.92,dot(normalize(q+vec3(1e-4)),uSunL)+1.2*(m-.5)-.55*(l-.5));
   C+=T*em*st;L+=T*a*lt;A+=T*a;T*=1.-a;if(T<.02)break;}
  vec3 sc=mix(vec3(.07,.065,.06),vec3(.3,.29,.28),smoothstep(1.,6.,uA));   // black soot first, greying as it cools and spreads
  vec3 smk=sc*(uLight*(L/max(A,1e-4))+uAmb*.2)*A;   // sunlit side brighter
  vec3 c=smk+C;
- float al=1.-T;if(al<.003&&max(c.r,max(c.g,c.b))<.003)discard;o=vec4(c,al);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
+ float al=1.-T;if(al<.003&&max(c.r,max(c.g,c.b))<.003)discard;o=vec4(c,al);gl_FragDepth=log2(1.+vW*first/max(length(vL-uCam),1e-5))*uFc*.5;}`;
+// Event geometry, all dimensions in metres. Draw a horizontal patch of foam, the perforated
+// sheet at its leading edge, and ballistic drops. Dry impacts share the particle path.
+const BURST_VS=`#version 300 es
+precision highp float;
+uniform mat4 uVP,uM;uniform vec3 uRight,uUp;
+uniform vec4 uBed; // depth at impact, gradient along X and Z, first bed contact in seconds
+uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uG,uFloor;
+out vec3 vP;out vec2 vUV;out float vW,vFade;
+float rnd(float i){float x=fract((i+uSeed)*.1031);x*=x+33.33;x*=x+x;return fract(x);}
+void main(){
+ int j=gl_VertexID;float t=uA,k=uK,s=sqrt(k);
+ vec2 d=vec2((j==1||j==3)?1.:-1.,j>=2?1.:-1.);
+ vec3 p;vUV=d;vFade=1.;
+ if(uKind==0){
+  float reach=uRad+6.*s*log(1.+t)+2.;
+  p=vec3(d.x*reach,uBed.x < 25. ? .018 : .075,d.y*reach);
+ }else if(uKind==1){
+  float a=float(j/2)*6.2831853/256.,h=float(j%2);
+  float lobe=.5+.22*sin(7.*a+uSeed)+.16*sin(15.*a)+.12*sin(31.*a-uSeed);
+  float r=uRad+t*s*(2.3+1.6*lobe)*(.77+.23*h)*(1.+.65*max(0.,k-1.));
+  float shallow=smoothstep(0.,1.25,uBed.x);
+  float y=t*(s*(3.3+3.7*lobe)*mix(.50,1.,shallow)-.5*uG*t);
+  p=vec3(cos(a)*r,.045+max(0.,y)*h,sin(a)*r);
+  vUV=vec2(lobe,h);vFade=smoothstep(0.,.48,y);
+ }else{
+  float id=float(gl_InstanceID),a=id*2.399963+uSeed;
+  float b=rnd(id*7.),c=rnd(id*13.+21.),f=rnd(id*3.+51.);
+  vec3 dir=vec3(cos(a),0.,sin(a)),up=vec3(0.,1.,0.);
+  float w,streak=0.;vec3 vel=vec3(0.);
+  if(uKind==2){
+   // The smallest beads clear the crown. The rest fall through its lower edge.
+   float vy=(2.5+6.5*b)*s*mix(.57,1.,smoothstep(0.,1.25,uBed.x)),vr=(1.5+5.*c)*s*(1.+.65*max(0.,k-1.));
+   p=dir*(uRad*(.55+.6*f)+t*vr)+up*(.06+t*(vy-.5*uG*t));
+   vel=dir*vr+up*(vy-uG*t);w=(.008+.025*f*f*f)*s;streak=.006;
+   vFade=smoothstep(0.,.18,p.y)*(1.-smoothstep(1.5,2.15,t/s));
+  }else if(uKind==3){
+   float speed=(19.+39.*c)*s,vy=speed*(1.7*b-.72),vr=speed*sqrt(max(0.,1.-vy*vy/(speed*speed)));
+   if(uFloor<2.*k)vy=abs(vy);
+   float drag=exp(-t*.85);
+   p=(dir*vr+up*vy)*((1.-drag)/.85)-up*(.5*uG*t*t);
+   vel=(dir*vr+up*vy)*drag-up*uG*t;
+   w=max((.025+.105*f*f)*s,.0016*length(uM[3].xyz));streak=.022+.031*c;
+   vFade=smoothstep(0.,.2,p.y+uFloor)*(1.-smoothstep(.35+f,1.+1.45*f,t));
+  }else{
+   float phase=t*(.63+.49*b);
+   w=k*(1.4+phase*2.6);
+   p=dir*(k*(2.+(17.+8.*c)*(1.-exp(-phase*2.15))))+up*(.19*w-uFloor);
+   vFade=(1.-smoothstep(.4,3.4,phase))*.66;
+  }
+  vec2 xy=vec2(dot(vel,uRight),dot(vel,uUp));
+  vec2 axis=length(xy)>.001?normalize(xy):vec2(0.,1.);
+  vec2 off=vec2(axis.y,-axis.x)*w*d.x+axis*(w+streak*length(xy))*d.y;
+  p+=uRight*off.x+uUp*off.y;
+ }
+ vP=p;gl_Position=uVP*uM*vec4(p,1.);vW=gl_Position.w;
+ gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+}`;
+const BURST_FS=`#version 300 es
+precision highp float;precision highp sampler3D;
+uniform vec4 uBed; // depth at impact, gradient along X and Z, first bed contact in seconds
+uniform highp int uKind;uniform float uFc,uA,uK,uRad,uSeed,uFloor;
+uniform vec3 uLight;uniform sampler3D uN;
+in vec3 vP;in vec2 vUV;in float vW,vFade;out vec4 o;
+float foam(vec3 p){return dot(vec3(texture(uN,p).r,texture(uN,2.7*p).r,texture(uN,7.2*p).r),vec3(.5,.3,.2));}
+void main(){
+ float t=uA,s=sqrt(uK),a=vFade;vec3 col=uLight;
+ if(uKind==0){
+  float r=length(vP.xz),wave=6.*s*log(1.+t),front=uRad+wave;
+  float localDepth=uBed.x+dot(vP.xz,uBed.yz);
+  if(localDepth<=0.)discard;
+  front-=min(wave*.36,max(0.,uBed.x-localDepth)*2.4);
+  if(r>front+1.5)discard;
+  vec3 q=vec3(vP.xz/(1.+.24*wave),uSeed+.012*t);
+  float n=foam(.15*q),d=r-front+1.3*(n-.5);
+  float width=.24+.12*s+.045*wave;
+  float crest=1.-smoothstep(0.,width,abs(d));
+  float echo=1.-smoothstep(0.,width*.72,abs(d+wave*.29));
+  float froth=(1.-smoothstep(.36,.95,r/front))*(1.-smoothstep(.7,4.,t));
+  float lace=smoothstep(.31,.67,foam(q*.68)+.7*(n-.5));
+  float white=(crest+.49*echo+.8*froth)*(.13+.89*lace);
+  float trough=.42*(1.-smoothstep(0.,width,abs(d-width)));
+  // Slow the shoreward crest, let it gather briefly along the waterline,
+  // then drain. A real bottom strike stirs an ochre patch under the foam.
+  float depth=localDepth,slope=length(uBed.yz);
+  float wet=smoothstep(.001,.004+.42*slope,depth);
+  float shallows=1.-smoothstep(.02,1.3,uBed.x);
+  float wash=(1.-smoothstep(0.,.015+.58*slope,depth))*smoothstep(.01,.06,slope)
+             *smoothstep(-.35,.12,-d)*(1.-smoothstep(.3,2.2,-d));
+  float tau=t-uBed.w;
+  float plume=smoothstep(0.,.28,tau)*(1.-smoothstep(1.1,4.8,tau))*shallows;
+  vec2 drift=uBed.yz/max(.04,slope)*max(tau,0.)*.38;
+  float mudR=uRad+1.7*sqrt(max(0.,tau))*s;
+  float mud=plume*(1.-smoothstep(.24,1.12,length(vP.xz-drift)/mudR+.8*(n-.5)));
+  float alpha=min(.95,(white+trough+wash*lace)*(1.-.38*shallows))*(1.-smoothstep(.65,5.,t))*smoothstep(0.,.09,t);
+  vec3 frothCol=mix(vec3(.018,.08,.12),vec3(.57,.82,.98),(white+wash)/max(.001,white+wash+trough));
+  float sediment=.75*mud*(1.-alpha);
+  col*=(alpha*frothCol+sediment*vec3(.46,.31,.135))/max(.001,alpha+sediment);
+  a=wet*(alpha+sediment);
+ }else if(uKind==1){
+  float h=vUV.y,n=foam(vec3(vP.xz*.24,uSeed+.065*h-.07*t));
+  a*=smoothstep(0.,.015+.35*length(uBed.yz),uBed.x+dot(vP.xz,uBed.yz));
+  a*=smoothstep(.13,.56,n-.29*h)*(1.-smoothstep(.72,1.,h))*.77;
+  col*=mix(vec3(.035,.19,.32),vec3(.78,.95,1.),smoothstep(.36,.74,n+.14*h));
+ }else{
+  float r=length(vUV);if(r>1.)discard;
+  if(uKind==2){a*=1.-smoothstep(.25,1.,r);col*=vec3(.78,.95,1.05);}
+  if(uKind==3){a*=1.-smoothstep(.05,1.,r);col=vec3(20.,5.8,1.1)*(.13+.87*a);}
+  if(uKind==4){
+   float n=foam(vP/(uK*9.)+vec3(uSeed,-t*.064,0.));
+   // Feather over a fraction of the expanding cloud, so the base never cuts a straight line.
+   float base=(vP.y+uFloor)/(uK*(1.4+2.6*t));
+   a*=smoothstep(.01,.39,base)*(1.-smoothstep(.08,.97,r+.67*(n-.5)));
+   col=col*vec3(.64,.48,.33)*(.42+n)+vec3(3.,.82,.15)*exp(-4.*t);
+  }
+ }
+ if(a<.003)discard;o=vec4(col*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;
+}`;
+const PBURST=mkProg(BURST_VS,BURST_FS);
+// One draw per layer, independent of particle count. Translate in double precision before uploading.
+function drawBursts(VP,camW,right,up,now){
+  const u=PBURST.u,low=quality==='low';let active=false;
+  function setup(e,t,k,rad,floor){
+    const v=fromPF(e.b,e.pf,simT),p=add(bodyPos(e.b,simT),v),o=sub(p,camW);
+    if(len(o)>2500*k)return false;
+    if(!active){active=true;gl.useProgram(PBURST.p);gl.bindVertexArray(null);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+      gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0)}
+    const Y=norm(v),X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0])),Z=cross(X,Y),local=d=>[dot(d,X),dot(d,Y),dot(d,Z)],E=lightEnv(p);
+    gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,o));gl.uniform3fv(u.uRight,local(right));gl.uniform3fv(u.uUp,local(up));
+    gl.uniform3fv(u.uLight,E.sky.map((x,i)=>.006+.54*x+.22*E.sun[i]*Math.max(0,dot(Y,SUN))));
+    gl.uniform1f(u.uA,t);gl.uniform1f(u.uK,k);gl.uniform1f(u.uRad,rad);gl.uniform1f(u.uSeed,e.seed);
+    gl.uniform1f(u.uG,e.b.mu/dot(v,v));gl.uniform1f(u.uFloor,floor);return true}
+  function layer(kind,count){gl.uniform1i(u.uKind,kind);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,kind===1?514:4,count)}
+  for(let i=splashes.length-1;i>=0;i--){
+    const e=splashes[i],t=(now-e.t0)/1000;
+    if(t>=5){splashes.splice(i,1);continue}
+    if(t<0||!setup(e,t,e.k,e.radius,0))continue;
+    gl.uniform4f(u.uBed,...e.bed,e.bottom??99);
+    layer(0,1);
+    if(t<1.6*Math.sqrt(e.k))layer(1,1);
+    if(t<2.15*Math.sqrt(e.k))layer(2,Math.floor((low?240:860)*e.k))}
+  for(const e of booms){
+    const t=(now-e.t0)/1000;
+    if(t<0||t>5.5||!setup(e,t,e.size,0,e.ground))continue;
+    if(!e.water&&e.air>.05&&e.ground<2*e.size)layer(4,low?20:38);
+    if(t<2.45)layer(3,Math.floor((low?44:94)*Math.sqrt(e.size)))}
+  if(active){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}}
 // ---- bloom and the composite (aerofx; HDR since Q314, BEAUTY B0.2–0.4): the frame is drawn in linear light into a
 // multisampled RGBA16F target, resolved, and shrunk through ½, ¼, ⅛ and 1/16 resolution (a tent each step, so the chain
 // blurs). No threshold: a small share of every pixel's light spreads (uK), so only what is far brighter than sunlit
@@ -2730,7 +2925,7 @@ void main(){vec2 uv=vNdc*.5+.5;
  float Y=dot(d,vec3(.2126,.7152,.0722));d+=n*uGr*(.35+2.6*Y*(1.-Y));   // film grain: most in the mid-tones
  o=vec4(d,1.);}`;
 // fin-tip vapor (aerofx): ribbons of condensed vortex core trailing from loaded fin tips. Vertices: camera-relative
-// position, the side across the ribbon (−1..1), opacity. Lit like the smoke (sun and sky), white, soft-edged.
+// position, the side across the ribbon (−1..1), opacity, phase at emission and age. Lit like smoke.
 // (Q634) the RCS jet's numbers. T: seconds a pulse stays on screen after its last tick (one 20 ms pulse must be seen);
 // L: metres at 150 N (it goes with √thrust); r0: the bell's exit radius; tan: the width gained per metre (cold gas into
 // vacuum spreads wide); k: the core's optical depth; op: the most a jet may cover of what is behind it; drift: m/s the
@@ -2742,11 +2937,23 @@ function rcsJet(F,age){if(!(age>=0)||age>=RCS_JET.T)return null;const k=1-age/RC
 // its colour: the gas scatters the sun (E = lightEnv, lt = lit(p): 0 in a body's shadow) and the sky's and ground's fill
 function rcsJetCol(E,lt){return E.sun.map((x,i)=>.95*(x*.4*lt+(E.sky[i]+E.gnd[i])*.6)+RCS_JET.dark)}
 const VTR_VS=`#version 300 es
-layout(location=0) in vec3 aP;layout(location=1) in vec2 aS;uniform mat4 uVP;uniform float uFc;out vec2 vS;out float vW;
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aS;uniform mat4 uVP;uniform float uFc;out vec4 vS;out float vW;
 void main(){gl_Position=uVP*vec4(aP,1.);vW=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+gl_Position.w))*uFc-1.)*gl_Position.w;vS=aS;}`;
 const VTR_FS=`#version 300 es
-precision highp float;in vec2 vS;in float vW;out vec4 o;uniform vec3 uLight,uAmb;uniform float uFc;
-void main(){float e=1.-vS.x*vS.x,a=vS.y*e*e;if(a<.004)discard;vec3 c=vec3(.95,.96,.98)*(uLight*1.1+uAmb*.6);
+precision highp float;in vec4 vS;in float vW;out vec4 o;uniform vec3 uLight,uAmb;uniform float uFc,uFlow;
+void main(){float e=1.-vS.x*vS.x,a=vS.y*e*e;
+ if(uFlow>.5){
+  // A close flight camera only sees the first few hundredths of a
+  // second. Let the core loosen there, with the fine wisps moving aft.
+  float z=vS.z,t=vS.w,roll=z*.72-t*129.,spread=smoothstep(.002,.046,t);
+  float rip=.64*sin(roll+sin(z*.37))+.36*sin(2.3*roll+.7*sin(z*.51));
+  float x=vS.x-.24*rip*spread;
+  float core=exp(-22.*x*x),veil=exp(-4.5*x*x);
+  float line=exp(-42.*pow(abs(x-.4*sin(roll)),2.));
+  float breakup=mix(1.,.35+.65*smoothstep(-.9,.55,rip),spread);
+  a=vS.y*(.54*core+.4*veil+.2*line)*breakup*exp(-12.*t)*(1.-smoothstep(.7,1.,abs(vS.x)));
+ }
+ if(a<.004)discard;vec3 c=vec3(.95,.96,.98)*(uLight*1.1+uAmb*.6);
  o=vec4(c*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;}`;
 // ---- (Q634) an RCS jet: cold gas leaving a nozzle into vacuum. No flame: the gas (and what condenses in it) only
 // scatters the light that falls on it, so it is white in the sun and next to nothing in shadow. Drawn in a box along the
@@ -2772,7 +2979,7 @@ void main(){vec3 rd=normalize(vL-uCam),iv=1./rd,ta=(uLo-uCam)*iv,tb=(uHi-uCam)*i
  float ph=1.+.5*pow(max(dot(rd,uSunL),0.),6.);   // a little brighter looking up-sun through it (droplets scatter forward)
  o=vec4(uCol*ph*al,al);gl_FragDepth=log2(1.+vW*clamp(ts,a,b)/length(vL-uCam))*uFc*.5;}`;
 const PJET=mkProg(IMP_VS,JET_FS);
-const PSKY=mkProg(QUAD_VS,SKY_FS),PMESH=mkProg(MESH_VS,MESH_FS),PLINE=mkProg(LINE_VS,LINE_FS),PPLUME=mkProg(PLUME_VS,PLUME_FS),PSMOKE=mkProg(SMOKE_VS,SMOKE_FS);const PPLASMA=mkProg(PLASMA_VS,PLASMA_FS);const PIMP=mkProg(IMP_VS,IMP_FS);const PVTR=mkProg(VTR_VS,VTR_FS);const PBLM=mkProg(QUAD_VS,BLOOM_FS),PCOMP=mkProg(QUAD_VS,COMP_FS);const PBOOM=mkProg(IMP_VS,BOOM_FS);const PDUST=mkProg(IMP_VS,DUST_FS);const PCOV=mkProg(QUAD_VS,COV_FS);const PPOOL=mkProg(POOL_VS,POOL_FS);const PVAPOR=mkProg(PLASMA_VS,VAPOR_FS);
+const PSKY=mkProg(QUAD_VS,SKY_FS),PMESH=mkProg(MESH_VS,MESH_FS),PLINE=mkProg(LINE_VS,LINE_FS),PPLUME=mkProg(PLUME_VS,PLUME_FS),PSMOKE=mkProg(SMOKE_VS,SMOKE_FS);const PPLASMA=mkProg(PLASMA_VS,PLASMA_FS);const PIMP=mkProg(IMP_VS,IMP_FS);const PVTR=mkProg(VTR_VS,VTR_FS);const PBLM=mkProg(QUAD_VS,BLOOM_FS),PCOMP=mkProg(QUAD_VS,COMP_FS);const PBOOM=mkProg(BOOM_VS,BOOM_FS);const PDUST=mkProg(IMP_VS,DUST_FS);const PCOV=mkProg(QUAD_VS,COV_FS);const PPOOL=mkProg(POOL_VS,POOL_FS);const PVAPOR=mkProg(PLASMA_VS,VAPOR_FS);
 // ---- (Q316, BEAUTY B1.3) the ship's own shadows, High only (SHIP_SHADOW; Low: off). One depth map from the light,
 // fitted to the ship: boosters shade the core, fins the skirt, a wide stage the narrow one under it. The ship (and what
 // is docked to it) is drawn once more with MESH_VS's moving parts (PSSM: the same vertex shader without the log depth,
@@ -2816,6 +3023,39 @@ function shipShadow(list,L,k=1){const T=ssmTarget(SSM_N),F=shadowFit(list.map(x=
 // light, and earthshine: the light of Tellus's lit face, by its phase seen from the ground.
 const MOON_FS=SKY_FS.slice(0,SKY_FS.lastIndexOf('void main(){'))+`
 uniform vec3 uNc,uNdet,uNalb;uniform float uNcc,uNR,uSel,uNs,uNdt,uNa,uSelSh;uniform vec2 uNrot;uniform vec4 uNoct;
+uniform int uMarkCount;
+uniform vec4 uSelMark[16]; // body-fixed offset from camera, signed radius
+uniform float uSweep[16];
+// Work in metres at the moon pass's terrain hit. This keeps prints on the
+// relief, under rocks, and in the same light and shadow as the surrounding soil.
+float selSoil(vec3 hit,vec3 up,vec3 sun,float pixel,float noise){
+ float wash=0.,printShade=0.,lip=0.;
+ for(int i=0;i<16;i++){
+  if(i>=uMarkCount)break;
+  vec4 m=uSelMark[i];vec3 diff=hit-m.xyz;
+  vec3 q=diff-up*dot(diff,up);
+  float r=length(q),w=max(.006,pixel*.65);
+  if(m.w<0.){
+   if(r>.34+w)continue;
+   float fade=1.-smoothstep(.08,.27,pixel);
+   float edge=r+.014*(noise-.5),rim=1.-smoothstep(.008,.035+w,abs(edge-.215));
+   float shade=1.-smoothstep(.18-w,.21+w,edge);
+   printShade=max(printShade,fade*(.55*shade+.24*rim));
+   lip=max(lip,fade*rim*max(0.,dot(q,sun)/.21)*.65);
+  }else if(r<m.w*1.28){
+   // Radial streaks stay fixed in the soil as the light moves. Fade fine
+   // patches with the pixel footprint, particularly near the nozzle axis.
+   vec3 ray=q/max(.085,r);
+   float detail=1.-smoothstep(.018,.09,pixel);
+   float bands=detail*(.31*(vn(ray*5.+q*.4)-.5)+.24*(vn(ray*14.+q*.8)-.5));
+   float grit=detail*(vn(q*8.)-.5);
+   float x=r/m.w,edge=clamp(.93+bands+.18*grit+.2*(noise-.5),.5,1.26);
+   float k=.42+.44*bands*smoothstep(.03,.21,x)+.13*grit;
+   wash=max(wash,uSweep[i]*(1.-smoothstep(.09,edge,x))*k);
+  }
+ }
+ return (1.-wash)*(1.-printShade)+lip;
+}
 const float CM=-.0022;   // cratG()'s mean
 uniform sampler2D uDust,uBasin;
 vec4 regolithPits(vec3 p,vec3 up,float fw){
@@ -2963,6 +3203,8 @@ void main(){
    lunarSoil(nb,MB(d*tN)+uNdet,hS,fwm,mare,cg4.yzw,nr,alb);
    slope=0.;  // the fine impacts are already in the new normal
   }
+  // Impressions shade the finished regolith, including fresh ejecta.
+  if(uMarkCount>0&&fwm<.4)alb*=mix(selSoil(MB(d*tN),nb,MB(uSun),fwm,det),1.,smoothstep(.14,.4,fwm));
  }
  else alb=uNalb*(.75+.5*fbmF(n*2.5,w*2.5)-.3*smoothstep(.45,.7,fbmF(n*1.2+7.,w*1.2))+.12*cr+.25*fade*(det-.5));
  float e=dot(n,uSun),mu0=clamp(e+slope*sqrt(max(1.-e*e,0.))*.8*smoothstep(-.12,.05,e),0.,1.6);   // past the terminator only the rims catch the sun
@@ -3243,6 +3485,28 @@ function selUniforms(u,camW,noCache){const on=!!selTex();gl.uniform1f(u.uSelOn,o
 addEventListener('load',()=>{if(window.requestIdleCallback)requestIdleCallback(selBake,{timeout:10000});else setTimeout(selBake,3000)});
 const SEL_FINE=[12.6*3**5,3,.45,2],SEL_FINE_A=.45**5;   // (Q91) the moon pass's crater octaves past Selene's finest band (82 m): 8–63 m, shading only
 let SEL_SH=1;   // (G4) Selene's cast shadows on (0: off, for A/B timing: terrain-probe.js)
+let SEL_MARKS_FX=true;
+function selMarkUniforms(u,C){
+  let count=0;
+  const marks=HOOK.selReplayMarks||PROG.selMarks;
+  if(SEL_MARKS_FX&&marks?.length&&len(C)<SELENE.R+bodyTop(SELENE)+220){
+    const eye=toPF(SELENE,mul(C,-1),simT),near=[];
+    for(const m of marks){
+      const v=sub(m.p,eye),d=dot(v,v);
+      if(d<220*220)near.push({m,v,d})
+    }
+    near.sort((a,b)=>a.d-b.d);
+    count=Math.min(near.length,16);
+    if(count){
+      const data=new Float32Array(4*count),strength=new Float32Array(count);
+      for(let i=0;i<count;i++){
+        const {m,v}=near[i];data.set([...v,m.r||-1],4*i);strength[i]=m.k
+      }
+      gl.uniform4fv(u['uSelMark[0]'],data);gl.uniform1fv(u['uSweep[0]'],strength)
+    }
+  }
+  gl.uniform1i(u.uMarkCount,count)
+}
 function drawMoons(camW,R,U,Fw,tanX,tanY){const u=PMOON.u;let on=false;
   for(const b of BODIES){if(!b.parent)continue;const C=sub(bodyPos(b,simT),camW),dc=len(C),sel=b===SELENE,rel=sel&&!!selTex();if(dc<b.R&&!rel)continue;
     if(!on){on=true;gl.useProgram(PMOON.p);gl.uniform3fv(u.uR,R);gl.uniform3fv(u.uU,U);gl.uniform3fv(u.uF,Fw);gl.uniform3fv(u.uSun,SUN);gl.uniform2f(u.uTan,tanX,tanY);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uPix,2*tanY/H);
@@ -3255,6 +3519,7 @@ function drawMoons(camW,R,U,Fw,tanX,tanY){const u=PMOON.u;let on=false;
     const th=b.lock||sel?bodyTheta(b,simT):0,mo=MOON_OCT.get(b)||MOON_OCT.get(NYX);
     gl.uniform3fv(u.uNc,C);gl.uniform1f(u.uNcc,(dc-b.R)*(dc+b.R));gl.uniform1f(u.uNR,b.R);gl.uniform3fv(u.uNalb,b.alb||[.15,.15,.15]);gl.uniform1f(u.uSel,sel?1:0);
     gl.uniform2f(u.uNrot,Math.cos(th),Math.sin(th));gl.uniform4fv(u.uNoct,rel?SEL_FINE:mo.oct);gl.uniform1f(u.uNa,rel?SEL_FINE_A:1);gl.uniform1f(u.uSelSh,SEL_SH);gl.uniform1f(u.uNs,mo.ns);gl.uniform1f(u.uNdt,GR_DT/(b.mu/(b.R*b.R)));
+    if(sel)selMarkUniforms(u,C);
     gl.uniform3fv(u.uNdet,rotY(mul(C,-1),-th).map(x=>x-Math.round(x/1000)*1000));
     // Selene: added where the sky pass found it (its alpha), depth untouched; Nyx: opaque, depth-tested
     if(sel){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.DST_ALPHA,gl.ONE,gl.ZERO,gl.ONE);gl.depthFunc(gl.ALWAYS);gl.depthMask(false)}
@@ -3909,6 +4174,7 @@ function marksTick(){const dt=markT==null||simT<markT?0:Math.min(simT-markT,5);m
   iceTick(dt,pad,pr);   // (Q639) ice off the tanks at liftoff, vapor from them on the pad
   ventTick(dt);   // (Q294) broken tanks venting
   if(S.wet&&!S.mkSplash){S.mkSplash=true;splashFx(S)}   // (Q267) the moment it hits the sea
+  if(S.wet&&S.mkSplash)splashContact(S);
   if(S.landed&&S.water)surfFx(S,b,S.r,S.q,S.yTop-S.yBot,S.radius||1,dt);   // (Q335) afloat: the waterline laps
   for(const e of eng){const top=e.y0+e.h;markOf(e).soot=Math.min(1,markOf(e).soot+dt*base/60);
     for(const p of S.parts){const dy=p.y0-top;if(!p.on||p===e||dy<-.01||dy>3||Math.abs(p.pos[0]-e.pos[0])>.05||Math.abs(p.pos[2]-e.pos[2])>.05)continue;
@@ -4186,29 +4452,51 @@ function finTips(s){const out=[];for(const p of s.parts){if(!p.on)continue;const
     if(k==='fins'){const sp=p.d.span,r=(p.d.r||R0)+sp;for(let i=0;i<4;i++){const a=i*Math.PI/2;out.push({key:p,i,pos:[p.pos[0]+r*Math.cos(a),p.y0+p.d.chord*.12,p.pos[2]+r*Math.sin(a)],nrm:[-Math.sin(a),0,Math.cos(a)]})}}
     else if(k==='rfin'){const a=p.phi||0,sp=p.d.span;out.push({key:p,i:0,pos:[p.pos[0]+sp*Math.cos(a),p.y0+p.h*.12,p.pos[2]+sp*Math.sin(a)],nrm:[-Math.sin(a),0,Math.cos(a)]})}}
   return out}
-function finTipTick(){if(!FINTIP_FX||mode!=='flight'||!S||!S.alive||S.body!==TELLUS){FTR.clear();return}
+// Local incidence as in the fin plates in aero(): steering, translation
+// and angular motion can load just one pair, even with the nose on course.
+function tipFlow(f,vb,wb,cm,env,q){
+  const dl=f.key.fd?.[f.i]||0,c=Math.cos(dl),n=[f.nrm[0]*c,-Math.sin(dl),f.nrm[2]*c];
+  const v=add(vb,cross(wb,sub(f.pos,cm))),sa=clamp(dot(n,v)/Math.max(1,len(v)),-1,1);
+  const aoa=Math.asin(Math.abs(sa)),base=env*sstep(.06,.2,aoa)*sstep(3e3,15e3,q);
+  return {I:base,drift:mul(n,Math.sign(sa)*Math.min(5,Math.abs(sa)*23))}
+}
+let tipShip=null,tipTime=-Infinity;
+function finTipTick(){
+  if(tipShip!==S||simT<tipTime||simT-tipTime>.24)FTR.clear();
+  tipShip=S;tipTime=simT;
+  if(!FINTIP_FX||mode!=='flight'||!S||!S.alive||S.body!==TELLUS){FTR.clear();return}
   const h=len(S.r)-TELLUS.R,M=S.mach||0,va=sub(S.v,surfVel(TELLUS,S.r)),sp=len(va);
   for(const[k,t]of FTR){while(t.pts.length&&simT-t.pts[0].t>1.4)t.pts.shift();if(!t.pts.length)FTR.delete(k)}
   if(sp<30)return;const vb=qrot(qconj(S.q),mul(va,1/sp)),cr=[vb[0],0,vb[2]],cl=len(cr),aoa=Math.asin(Math.min(1,cl));
   const env=(1-sstep(5000,11000,h))*(1-sstep(1.3,1.8,M))*sstep(.25,.5,M),base=env*sstep(.06,.2,aoa)*sstep(3e3,15e3,S.qdyn||0);   // (Q647) from 3.5° off the flow (was 1°: two white wires beside the flame on any climb)
-  for(const f of finTips(S)){const key=f.key.i*8+f.i,load=cl>1e-6?Math.abs(dot(f.nrm,cr))/cl:0,I=base*load;
+  const vel=mul(vb,sp),wb=qrot(qconj(S.q),S.w);
+  for(const f of finTips(S)){const key=f.key.i*8+f.i,load=cl>1e-6?Math.abs(dot(f.nrm,cr))/cl:0;
+    const {I,drift}=AERO_FLOW_FX?tipFlow(f,vel,wb,S.cm,env,S.qdyn||0):{I:base*load};
     let t=FTR.get(key);const pw=add(S.r,qrot(S.q,sub(f.pos,S.cm)));
     if(!t){if(I<.02)continue;t={pts:[]};FTR.set(key,t)}const last=t.pts[t.pts.length-1];
-    if(last&&simT-last.t<1e-4)continue;if(last&&simT<last.t){t.pts.length=0}
-    t.pts.push({pf:toPF(TELLUS,pw,simT),t:simT,I})}}
+    if(last&&simT-last.t<1e-4)continue;
+    if(I<.002&&last?.I<.002)continue;
+    t.pts.push({pf:toPF(TELLUS,pw,simT),t:simT,I,seed:key*2.71,drift:drift&&toPF(TELLUS,qrot(S.q,drift),simT)})}}
 function drawFinTips(VP,camW,R,U){if(!FTR.size)return;const th=bodyTheta(TELLUS,simT),c=Math.cos(th),sn=Math.sin(th),v=[];
   for(const t of FTR.values()){const P=t.pts;if(P.length<2)continue;
-    const W=P.map(q=>{const x=q.pf[0],y=q.pf[1],z=q.pf[2];return[c*x+sn*z-camW[0],y-camW[1],-sn*x+c*z-camW[2]]});
-    for(let i=0;i<P.length-1;i++){const a=W[i],b=W[i+1],d=sub(b,a);const ln=len(d);if(ln<1e-4)continue;
-      const mid=mul(add(a,b),.5),side=norm(cross(d,mid)),age0=simT-P[i].t,age1=simT-P[i+1].t;
+    const W=P.map(q=>{const a=simT-q.t,p=q.drift?madd(q.pf,q.drift,a/(1.+a)):q.pf;
+      const x=p[0],y=p[1],z=p[2];return[c*x+sn*z-camW[0],y-camW[1],-sn*x+c*z-camW[2]]});
+    // Share both edges across segments. Otherwise a turn opens cracks where
+    // adjacent strips face the camera at slightly different angles.
+    const sides=W.map((a,i)=>norm(cross(sub(W[Math.min(i+1,W.length-1)],W[Math.max(i-1,0)]),a)));
+    for(let i=0;i<P.length-1;i++){const a=W[i],b=W[i+1],d=sub(b,a);const ln=len(d);if(ln<1e-4||P[i+1].t-P[i].t>.24)continue;
+      const age0=simT-P[i].t,age1=simT-P[i+1].t;
       const w0=.15+1.1*Math.sqrt(age0),w1=.15+1.1*Math.sqrt(age1),al0=Math.min(.4,P[i].I*.7)*Math.exp(-age0/.4),al1=Math.min(.4,P[i+1].I*.7)*Math.exp(-age1/.4);   // (Q647) half as opaque, gone sooner
-      const A0=madd(a,side,-w0),A1=madd(a,side,w0),B0=madd(b,side,-w1),B1=madd(b,side,w1);
-      v.push(...A0,-1,al0,...A1,1,al0,...B1,1,al1,...A0,-1,al0,...B1,1,al1,...B0,-1,al1)}}
-  const n=v.length/5;if(!n)return;
+      const h0=w0*(AERO_FLOW_FX?1+.58*sstep(.002,.045,age0):1),h1=w1*(AERO_FLOW_FX?1+.58*sstep(.002,.045,age1):1);
+      const A0=madd(a,sides[i],-h0),A1=madd(a,sides[i],h0),B0=madd(b,sides[i+1],-h1),B1=madd(b,sides[i+1],h1);
+      const z0=P[i].t%10000*15+P[i].seed,z1=z0+(P[i+1].t-P[i].t)*15;
+      v.push(...A0,-1,al0,z0,age0,...A1,1,al0,z0,age0,...B1,1,al1,z1,age1,
+             ...A0,-1,al0,z0,age0,...B1,1,al1,z1,age1,...B0,-1,al1,z1,age1)}}
+  const n=v.length/7;if(!n)return;
   if(!FTV.vao){FTV.vao=gl.createVertexArray();FTV.buf=gl.createBuffer();gl.bindVertexArray(FTV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FTV.buf);
-    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12)}
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12)}
   gl.bindVertexArray(FTV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,FTV.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);
-  const E=lightEnv(camW),u=PVTR.u;gl.useProgram(PVTR.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
+  const E=lightEnv(camW),u=PVTR.u;gl.useProgram(PVTR.p);gl.uniform1f(u.uFlow,AERO_FLOW_FX?1:0);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
   gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,n);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(PMESH.p)}
 // the glow's heat level: the stagnation flux, faded in by airspeed around PLASMA_V (terrain's blackout threshold, Q17).
@@ -4285,8 +4573,8 @@ function drawPlumePool(VP){const g=PLT.g;if(!g)return;const u=PPOOL.u,F=g.F,Rp=M
 // an explosion's flash, as the scene's point light (PLT) while it outshines the plumes: decays over ~0.3 s, then the
 // fireball's glow lingers dimmer for ~1 s
 function boomLight(camW){const now=fxNow();let best=null,bk=0;
-  for(const bm of booms){const a=(now-bm.t0)/1000;if(a<0||a>2)continue;const k=bm.sz*(900*Math.exp(-a/.12)+120*Math.exp(-a/.8));if(k>bk){bk=k;best=[bm,a]}}
-  if(!best||bk<PLT.c[0]+PLT.c[1]+PLT.c[2]+PLT.c2[0]+PLT.c2[1]+PLT.c2[2])return;PLT.c2.fill(0);const[bm,a]=best,ps=fromPF(bm.b,bm.pf,simT),P=sub(add(bodyPos(bm.b,simT),ps),camW),R0=bm.sz*(2+6*Math.sqrt(a));
+  for(const bm of booms){const a=(now-bm.t0)/1000;if(a<0||a>2)continue;const k=bm.size*(900*Math.exp(-a/.12)+120*Math.exp(-a/.8));if(k>bk){bk=k;best=[bm,a]}}
+  if(!best||bk<PLT.c[0]+PLT.c[1]+PLT.c[2]+PLT.c2[0]+PLT.c2[1]+PLT.c2[2])return;PLT.c2.fill(0);const[bm,a]=best,ps=fromPF(bm.b,bm.pf,simT),P=sub(add(bodyPos(bm.b,simT),ps),camW),R0=bm.size*(2+6*Math.sqrt(a));
   PLT.p.set([P[0],P[1],P[2],R0]);PLT.c.set([bk,bk*.62,bk*.3]);
   if(bm.b===TELLUS){const Y=norm(ps),g=groundR(TELLUS,toPF(TELLUS,ps,simT)),h=len(ps)-g;
     if(h>-1&&h<80){const X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0]));PLT.g={F:{X,Y,Z:cross(X,Y)},h:Math.max(h,R0*.5),foot:sub(P,mul(Y,h))}}}}
@@ -4494,6 +4782,119 @@ let IMPACT_FX=true;   // false hides the plume's ground impingement volume (GPU 
 const CUBE=(()=>{const a=[];box(a,[0,0,0],1,1,1,[1,1,1]);return makeMesh(a)})();
 // one volume for all the engines whose jets reach the ground (up to 4 impact points; the strongest engine's propellant).
 // Drawing one per engine overdrew the whole flame channel once per engine: ~6 ms for the Heavy's three on the pad.
+// Selene: the ground throws material, then the grains fly free even if the nozzle moves or shuts off.
+// Keep short batches of launches in the rotating surface frame. No simulation or save state.
+let SEL_DUST_FX=true,selDust=null;
+function selDustStep(s,d){
+  const b=SELENE,t=simT;
+  if(!s.alive||s.body!==b||len(s.r)-b.R>bodyTop(b)+s.len+90)return null;
+  if(!d||d.ship!==s||t<d.t||t-d.t>1.6)d={ship:s,t:-Infinity,launches:[],last:new Map(),feet:new Set(),burn:new Map()};
+  if(t===d.t)return d;
+  d.t=t;
+  const a=d.launches;
+  while(a.length&&t-a[0].t>=1.6)a.shift();
+  function emit(pf,k,kind,spread=0,drift=null){
+    if(a.length>=64)a.shift();
+    a.push({pf:mul(norm(pf),groundR(b,pf)),n:toPF(b,groundNormal(b,pf),t),t,k,kind,spread,drift,seed:(t*731+13*a.length)%997})
+  }
+  // Springs can remain compressed for the first few steps of takeoff.
+  // Those feet have already touched down.
+  if(s.landed){
+    if(!d.feet.size)for(const f of footPoints(s))if(f.p.d.kind==='leg')d.feet.add(f.p)
+  }else if(s.inContact&&!s.roused){
+    for(const f of footPoints(s))if(f.a&&f.p.d.kind==='leg'&&!d.feet.has(f.p)){
+      d.feet.add(f.p);emit(f.a,clamp(s.touchV*.85,.08,1.3),2)}
+  }else d.feet.clear();
+  function jet(id,at,axis,power,reach,kind){
+    if(t-(d.last.get(id)??-Infinity)<(kind ? .119 : .059))return;
+    const r=add(s.r,qrot(s.q,sub(at,s.cm))),dir=qrot(s.q,axis),down=-dot(norm(r),dir);
+    if(down<.2)return;
+    const dist=aglAt(b,r,t)/down;if(dist<0||dist>=reach)return;
+    const k=Math.min(1.6,power*down*sstep(reach,0,dist)**2);
+    if(k<.015)return;
+    d.last.set(id,t);
+    const pf=toPF(b,madd(r,dir,dist),t);
+    if(kind){emit(pf,k,kind);return}
+    // Keep the existing ballistic spray. A low start briefly strips the loose
+    // surface layer. At height the jet reaches a wider, less concentrated area.
+    if(!d.burn.has(id))d.burn.set(id,t);
+    const kick=sstep(.19,0,t-d.burn.get(id))*sstep(3,.25,dist);
+    const slip=sub(s.v,surfVel(b,s.r)),lateral=madd(slip,norm(r),-dot(slip,norm(r)));
+    const drift=toPF(b,sub(mul(dir,1.35),mul(lateral,.11)),t);
+    emit(pf,Math.min(1.6,k*(1+.42*kick)),0,Math.min(1,dist/12),drift)
+  }
+  if(!s.throttle)d.burn.clear();
+  if(s.throttle>0)for(const e of activeEngines(s)){
+    const {ex,qt}=plumeFrame(e),v=[0,-1,0];
+    jet(e,ex,qt?qrot(qt,v):v,Math.sqrt(e.d.thrust*s.throttle/5),Math.min(85,15+40*e.d.exit),0)}
+  if(!s.landed&&s.rcsJ)for(const j of s.rcsShots||[]){
+    const z=s.rcsJ.N[j];if(z)jet(j,z.at,mul(z.d,-1),.72*Math.sqrt(z.F/150),5,1)}
+  return d
+}
+const PSEL_DUST=mkProg(`#version 300 es
+precision highp float;
+uniform mat4 uVP;
+uniform vec4 uStart[64],uNormal[64],uParams[64];
+uniform vec3 uRight,uUp,uLight;
+uniform float uFc,uG;
+out vec2 uv;out vec4 col;out float vW;
+float rnd(float p){vec3 q=fract(p*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){
+  int i=gl_InstanceID/160,j=gl_InstanceID%160;
+  vec4 o=uStart[i],n=uNormal[i],p=uParams[i];
+  float h=float(j)+p.x, k=n.w, age=o.w, smallJet=step(.5,p.y), foot=step(1.5,p.y);
+  vec3 Y=n.xyz,X=normalize(cross(Y,abs(Y.y)<.9?vec3(0,1,0):vec3(1,0,0))),Z=cross(X,Y);
+  float a=6.283185*rnd(h);
+  vec3 radial=cos(a)*X+sin(a)*Z;
+  vec3 drift=p.z*X+p.w*Z;
+  vec3 dir=radial+drift*min(1.,.7/max(.001,length(drift)));
+  float speed=mix(5.,24.,rnd(h+33.7))*mix(1.,.21,smallJet)*mix(1.,.56,foot)*sqrt(k);
+  float vz=mix(.32,1.25,rnd(h+74.2))*mix(1.,.72,smallJet)*min(1.,sqrt(k)+.12);
+  float t=age+.027*rnd(h+2.7),life=2.*vz/uG,phase=t/life;
+  if(phase>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float spread=fract(p.y)*2.;
+  float r=t*speed+.06;
+  vec3 center=o.xyz+radial*(spread*5.*sqrt(rnd(h+41.5)))+dir*r+Y*(.035+t*(vz-.5*uG*t));
+  vec3 vel=dir*speed+Y*(vz-uG*t);
+  // Project the velocity into the camera plane so a streak shortens when seen end-on.
+  vec2 v=vec2(dot(vel,uRight),dot(vel,uUp)),along=v/max(length(v),.001);
+  uv=vec2((gl_VertexID&1)*2-1,(gl_VertexID>>1)*2-1);
+  float fine=step(85.,float(j)), scale=mix(1.,.55,smallJet);
+  float width=mix(.085*scale+.032*r,.012*scale+.0016*r,fine)*(.65+.7*rnd(h+81.));
+  float span=width+length(v)*mix(.052+.07*t,.012,fine);
+  vec2 off=along*uv.x*span+vec2(-along.y,along.x)*uv.y*width;
+  gl_Position=uVP*vec4(center+uRight*off.x+uUp*off.y,1.);
+  vW=gl_Position.w;gl_Position.z=(log2(max(1e-6,1.+vW))*uFc-1.)*vW;
+  float alpha=mix(.20,.55,fine)*min(1.55,k*(1.+.62*smallJet+.36*foot))*(1.-smoothstep(.55,1.,phase))/(1.+.21*r);
+  col=vec4(uLight*mix(.30,1.27,rnd(h+48.))*mix(1.,1.5,fine),alpha);
+}`,`#version 300 es
+precision highp float;
+in vec2 uv;in vec4 col;in float vW;
+uniform float uFc;
+out vec4 frag;
+void main(){
+  float w=max(0.,1.-dot(uv,uv)),a=col.a*w*w;
+  frag=vec4(col.rgb*a,a);gl_FragDepth=log2(1.+vW)*uFc*.5;
+}`);
+function drawSelDust(d,VP,camW,right,up,lit){
+  if(!d||!d.launches.length)return;
+  const b=SELENE,base=sub(bodyPos(b,simT),camW),m=d.launches.length,u=PSEL_DUST.u,
+    start=new Float32Array(m*4),normal=new Float32Array(m*4),params=new Float32Array(m*4);
+  for(let i=0;i<m;i++){
+    const a=d.launches[i];
+    start.set([...add(base,fromPF(b,a.pf,simT)),simT-a.t],4*i);
+    const y=fromPF(b,a.n,simT),x=norm(cross(y,Math.abs(y[1])<.9?[0,1,0]:[1,0,0]));
+    const drift=a.drift?fromPF(b,a.drift,simT):[0,0,0];
+    normal.set([...y,a.k],4*i);params.set([a.seed,a.kind+.49*a.spread,dot(drift,x),dot(drift,cross(x,y))],4*i)}
+  const p=add(bodyPos(b,simT),S.r),E=lightEnv(p),sun=lit(p)*sstep(-.04,.25,dot(norm(S.r),SUN));
+  gl.useProgram(PSEL_DUST.p);gl.bindVertexArray(null);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uG,b.mu/(b.R*b.R));
+  gl.uniform3fv(u.uRight,right);gl.uniform3fv(u.uUp,up);
+  gl.uniform3fv(u.uLight,E.sun.map((x,i)=>(x*.17*sun+.35*E.sky[i])*[1,.96,.89][i]));
+  gl.uniform4fv(u['uStart[0]'],start);gl.uniform4fv(u['uNormal[0]'],normal);gl.uniform4fv(u['uParams[0]'],params);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m*160);
+  gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)
+}
 // landing dust (airless bodies): one volume for the strongest jet. It starts ~30–40 m up (more for bigger nozzles) and
 // thickens as the nozzle comes down; the cleared patch under the nozzle widens as it gets close.
 function drawDust(G,hits,VP){let h=null,best=0;for(const x of hits){const k=x.thr*(x.re/.25)**2*sstep(30+40*x.re,2,x.sg);if(k>best){best=k;h=x}}if(!h||best<.01)return;

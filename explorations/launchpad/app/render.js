@@ -83,7 +83,9 @@ function render(){spoolFrame();
     const off=[Math.cos(cam.mPitch)*Math.sin(cam.mYaw),Math.sin(cam.mPitch),Math.cos(cam.mPitch)*Math.cos(cam.mYaw)];
     camW=madd(foc,off,cam.mDist);Fw=mul(off,-1);R=norm(cross(Fw,[0,1,0]));U=cross(R,Fw);fov=0.9}
   else{
-    let tgt;const CB=mode==='drive'&&RV?RV.body:mode==='flight'&&RVA?RVA.body:S.body;if(mode==='drive'&&RV)tgt=rvWorld(RV);else if(mode==='flight'&&RVA)tgt=rvPoseW(RVA).p;else if(S.alive){tgt=shipWorld();if(mode==='flight')tgt=add(tgt,camLag())}else{const bm=booms[0];tgt=bm?add(bodyPos(bm.b,simT),fromPF(bm.b,bm.pf,simT)):shipWorld()}
+    let tgt;const CB=mode==='drive'&&RV?RV.body:mode==='flight'&&RVA?RVA.body:S.body;if(mode==='drive'&&RV)tgt=rvWorld(RV);else if(mode==='flight'&&RVA)tgt=rvPoseW(RVA).p;else if(S.alive){tgt=shipWorld();if(mode==='flight')tgt=add(tgt,camLag())}else{const bm=booms.find(e=>e.own)||booms[0];tgt=bm?add(bodyPos(bm.b,simT),fromPF(bm.b,bm.pf,simT)):shipWorld()}
+    if(HOOK.aeroFocus&&mode==='flight')tgt=madd(tgt,qrot(S.q,[0,1,0]),HOOK.aeroFocus);
+    if(HOOK.selSite&&mode==='flight'&&CB===SELENE)tgt=add(bodyPos(CB,simT),fromPF(CB,HOOK.selSite,simT));
     if(mode==='editor'&&!HOOK.edStill)cam.yaw+=0.002;
     const f=localFrame(sub(tgt,bodyPos(CB,simT)));if(mode==='editor'&&cam.edY)tgt=madd(tgt,f.up,cam.edY);
     const cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),off=add(add(mul(f.n,-cp*Math.cos(cam.yaw)),mul(f.e,cp*Math.sin(cam.yaw))),mul(f.up,sp));
@@ -334,7 +336,7 @@ function render(){spoolFrame();
       gl.uniform3fv(pu.uSunL,qrot(qconj(Q),SUN));gl.uniform3fv(pu.uSunC,PSUN);   // (Q319) sunlight on the exhaust, plume-local
       gl.uniform4f(pu.uS,n,tn,sstep(.02,.25,pa)*sstep(8,2,n),pa);const tt=simT*7+e.i*1.7;gl.uniform1f(pu.uI,plumeGain(thr)*(.94+.03*Math.sin(tt*9.1)+.03*Math.sin(tt*23.7)));gl.uniform1f(pu.uOp,P.op);gl.uniform1f(pu.uPf,P.pf||0);gl.uniform1f(pu.uLn,P.len||1);gl.uniform1f(pu.uLm,P.lum||1);gl.uniform2f(pu.uSc,P.sc??1,P.hot||0);gl.drawArrays(gl.TRIANGLES,0,PLUME.n);
       if(S.body.atm)hazeAdd(VP,o,qrot(Q,[0,-1,0]),L,e.d.exit,R,thr*Math.min(1,pa*3),W/H,tanY)}   // (Q319) heat haze in air
-    if(hits.length&&IMPACT_FX){if(S.body.atm)drawImpact(GF,hits,VP);else drawDust(GF,hits,VP)}
+    if(hits.length&&IMPACT_FX){if(S.body.atm)drawImpact(GF,hits,VP);else if(S.body!==SELENE||!SEL_DUST_FX)drawDust(GF,hits,VP)}
     gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}
   // fin-tip vapor after the plumes: the trails don't write depth, so drawn before they'd vanish behind the exhaust even
   // where they're in front of it (they run beside it, a fin span out)
@@ -357,20 +359,22 @@ function render(){spoolFrame();
       gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,O));gl.uniform3fv(u.uLo,lo);gl.uniform3fv(u.uHi,hi);gl.uniform3fv(u.uCam,cl);gl.uniform3f(u.uSunL,dot(SUN,X),dot(SUN,Y),dot(SUN,Z));
       gl.uniform4f(u.uJ,jt.L,jt.a,jt.gone,RCS_JET.op);gl.cullFace(inside?gl.FRONT:gl.BACK);gl.drawArrays(gl.TRIANGLES,0,VBOX.n)}
     if(on){gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}}
+  selDust=near&&mode==='flight'&&SEL_DUST_FX&&IMPACT_FX?selDustStep(S,selDust):null;
+  drawSelDust(selDust,VP,camW,R,U,lit);
   const nowMs=fxNow();   // the effects clock (Q393: stops with the pause); reference views pin it (HOOK.fxT, Q312)
-  profMark('booms');if(booms.length){const u=PBOOM.u,E=lightEnv(camW);gl.useProgram(PBOOM.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);gl.uniform1f(u.uT,nowMs/1000%1000);
+  profMark('booms');if(near&&mode==='flight'&&(splashes.length||booms.length))drawBursts(VP,camW,R,U,nowMs);
+  if(booms.length){const u=PBOOM.u,E=lightEnv(camW);gl.useProgram(PBOOM.p);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uFc,FC);
     gl.uniform3fv(u.uLight,E.sun.map(x=>x*.45));gl.uniform3fv(u.uAmb,E.sky.map((x,i)=>x+E.gnd[i]));
     gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_3D,PNOISE);gl.uniform1i(u.uN,7);gl.activeTexture(gl.TEXTURE0);
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.CULL_FACE);gl.bindVertexArray(VBOX.vao);
     for(let i=booms.length-1;i>=0;i--){const bm=booms[i],a=(nowMs-bm.t0)/1000,life=bm.air>.05?14:3;if(a>life){if(S.alive||a>60)booms.splice(i,1);continue}
       const ps=fromPF(bm.b,bm.pf,simT),p=add(bodyPos(bm.b,simT),ps),Y=norm(ps),X=norm(cross(Y,Math.abs(Y[1])<.9?[0,1,0]:[1,0,0])),Z=cross(X,Y),
-        R=bm.sz*(2+12*Math.sqrt(Math.min(a,1.2)))*(1.4-.4*bm.air)+bm.sz*2.5*bm.air*Math.max(0,a-1.2),rise=bm.air*bm.sz*3.5*Math.pow(a,1.2),
-        lo=[-1.6*R,rise-1.6*R,-1.6*R],hi=[1.6*R,rise+1.6*R,1.6*R],O=sub(p,camW),cl=[-dot(O,X),-dot(O,Y),-dot(O,Z)],
-        inside=cl[0]>lo[0]&&cl[0]<hi[0]&&cl[1]>lo[1]&&cl[1]<hi[1]&&cl[2]>lo[2]&&cl[2]<hi[2];
-      gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,O));gl.uniform3fv(u.uLo,lo);gl.uniform3fv(u.uHi,hi);gl.uniform3fv(u.uCam,cl);gl.uniform1f(u.uIn,inside?1:0);
-      gl.uniform3f(u.uSunL,dot(SUN,X),dot(SUN,Y),dot(SUN,Z));gl.uniform1f(u.uA,a);gl.uniform1f(u.uR,R);gl.uniform1f(u.uRise,rise);gl.uniform1f(u.uAir,bm.air);gl.uniform1f(u.uSeed,bm.seed);
-      gl.cullFace(inside?gl.FRONT:gl.BACK);gl.drawArrays(gl.TRIANGLES,0,VBOX.n)}
-    gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}
+        R=bm.size*(2+12*Math.sqrt(Math.min(a,1.2)))*(1.4-.4*bm.air)+bm.size*2.5*bm.air*Math.max(0,a-1.2),rise=bm.air*bm.size*3.5*Math.pow(a,1.2),
+        lo=[-1.6*R,rise-1.6*R,-1.6*R],hi=[1.6*R,rise+1.6*R,1.6*R],O=sub(p,camW),cl=[-dot(O,X),-dot(O,Y),-dot(O,Z)];
+      gl.uniformMatrix4fv(u.uM,false,mat4(X,Y,Z,O));gl.uniform3fv(u.uLo,lo);gl.uniform3fv(u.uHi,hi);gl.uniform3fv(u.uCam,cl);
+      gl.uniform3f(u.uSunL,dot(SUN,X),dot(SUN,Y),dot(SUN,Z));gl.uniform1f(u.uA,a);gl.uniform1f(u.uR,R);gl.uniform1f(u.uRise,rise);gl.uniform1f(u.uAir,bm.air);gl.uniform1f(u.uSeed,bm.seed);gl.uniform1f(u.uGround,bm.ground);
+      gl.cullFace(gl.FRONT);gl.drawArrays(gl.TRIANGLES,0,VBOX.n)}
+    gl.cullFace(gl.BACK);gl.disable(gl.CULL_FACE);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PMESH.p)}
   gl.disable(gl.BLEND);gl.depthMask(true);
   profMark('bloom');bloomEnd();profMark(null);
   // ---- 2D overlay

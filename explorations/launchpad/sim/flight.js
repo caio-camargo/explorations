@@ -109,8 +109,35 @@ function touchdown(s){const b=s.body,pfC=toPF(b,s.r,simT),vS=sub(s.v,surfVel(b,s
   const among=hit?`, among ${su.id===8||su.id===5||su.id===3?'trees':'boulders'}`:'';
   if(vE>=lim){s.crashSpeed=sp;lose(s,`destroyed: hit ${b.name} (${su.name}) at ${sp.toFixed(0)} m/s${among}, over the ${lim.toFixed(0)} m/s it can take`,3);return false}
   return true}
+// Visual history in Selene-fixed metres. A zero radius is a footpad. Repeated
+// contact on the same spot strengthens one patch instead of saving every step.
+function selImprint(pf,radius,amount){
+  const marks=PROG.selMarks||(PROG.selMarks=[]);
+  for(let i=marks.length-1;i>=0;i--){
+    const m=marks[i];
+    if(!!m.r!==!!radius||len(sub(m.p,pf))>(radius ? .4*radius:.12))continue;
+    if(radius){m.k=Math.min(1,m.k+amount);m.r=Math.max(m.r,radius)}
+    return
+  }
+  marks.push({p:pf.slice(),r:radius,k:Math.min(1,amount)});
+  if(marks.length>96)marks.shift()
+}
+// A short, close burn brushes the regolith. Use the actual thrust axis even when
+// graphics are off. Skip distant exhaust that lifts only loose grains.
+function selBrush(s,dt){
+  for(const e of activeEngines(s)){
+    const origin=add(s.r,qrot(s.q,sub(thrustPt(e),s.cm))),
+      dir=qrot(s.q,mul(norm(add(tdirOf(e),e.gv||[0,0,0])),-1)),down=-dot(norm(origin),dir);
+    if(down<.35)continue;
+    const travel=aglAt(SELENE,origin,simT)/down,h=travel-.8*e.h;
+    if(h<-.1||h>=4)continue;
+    const power=Math.sqrt(s.throttle*e.d.thrust/5)*down*sstep(4,.2,h);
+    if(power>.1)selImprint(toPF(SELENE,madd(origin,dir,travel),simT),clamp(1.4+power,1.5,4.5),power*dt*.85)
+  }
+}
 function groundContact(s,dt){const b=s.body;
   if(s.landed||!s.alive||len(s.r)-b.R>bodyTop(b)+s.len+50||aglAt(b,s.r,simT)>s.len+20){s.inContact=false;if(!s.landed)s.roused=null;return}   // well clear: an ordinary flight again (Q545)
+  if(b===SELENE&&s===S&&s.thrust>0&&aglAt(b,s.r,simT)<s.len+5)selBrush(s,dt);
   let pts=s.wet?footPoints(s).concat(seaPts(s).hull):footPoints(s),n=pts.length;const hits=s.roused?new Map():null;
   // (Q545) woken on the ground: the hull's points near the ground join the feet; n counts the ones touching, generously
   // (sloped ground), since each point's gains are capped as one of n sharing the craft's effective mass
@@ -136,7 +163,11 @@ function groundContact(s,dt){const b=s.body;
     // friction (vehicle, Q31): a tangential spring to where the point first touched (stiction: it holds on a slope instead of
     // creeping, which a velocity-only cap can't do), plus a damper; both capped by the point's effective mass along the slip,
     // rotation included. Past μ·Fn the point slides and its anchor follows, so a slide is Coulomb as before.
-    if(!fp.a)fp.a=pf;let d=sub(P,fromPF(b,fp.a,simT));d=sub(d,mul(nW,dot(d,nW)));const dl=len(d),vtl=len(vt);
+    if(!fp.a){
+      fp.a=pf;
+      if(b===SELENE&&s===S&&fp.p.d.kind==='leg'&&!fp.hull)selImprint(pf,0,1)
+    }
+    let d=sub(P,fromPF(b,fp.a,simT));d=sub(d,mul(nW,dot(d,nW)));const dl=len(d),vtl=len(vt);
     const u=dl>1e-9?mul(d,1/dl):vtl>1e-9?mul(vt,1/vtl):null;
     if(u){const cc=cross(rb,qrot(qi,u)),mT=1/(n*(1/s.mass+cc[0]*cc[0]/s.I[0]+cc[1]*cc[1]/s.I[1]+cc[2]*cc[2]/s.I[2])),kt=Math.min(k,0.25*mT/(dt*dt)),ct=Math.min(c,0.5*mT/dt);
       let Ft=add(mul(d,-kt),mul(vt,-ct));const fl=len(Ft),cap=su.mu*Fn;

@@ -8,6 +8,10 @@ window.refView = async (n) => {
   if (window.simulate0) window.simulate = window.simulate0; else window.simulate0 = window.simulate;   // undo an ignition view's freeze
   if (typeof CLOUD_DT !== 'undefined') CLOUD_DT = 0;
   if (typeof CITY_ERA !== 'undefined') CITY_ERA = null;   // (Q394) cities at the program's date again; 300–312 pin an era
+  // A preceding flight (e.g. 537) advances the orbital epoch. Pin
+  // Selene's rotation for these stills so both presets find the same
+  // flat mare, even after a launch moves the calendar forward.
+  if ((n >= 320 && n <= 323) || (n >= 528 && n <= 534)) ORB_T0 = 0;
   // (Q313) the drawn weather is pinned to one moment (program time REF_WX) at capture: the sky pass is most of the frame
   // and its cost follows the cloud cover, which otherwise moved with each view's sim time and each run's day (the same
   // view measured 6 and 17 ms). 80–83 pick their own moment (wx below) and keep it. (Q421) The pin is a program time,
@@ -18,6 +22,8 @@ window.refView = async (n) => {
   // (Q312) reference views stand on the pad, as they were tuned: the Assembly's model desk (v1.115) only in view 152;
   // the effects clock runs (90–93 pin it), and the overlay (labels such as "impact · 9 m") shows again until bare()
   if (typeof DESK_FX !== 'undefined') DESK_FX = n === 152;
+  HOOK.aeroFocus = 0;
+  HOOK.selSite = HOOK.selReplayMarks = null;
   HOOK.fxT = null; ov.style.visibility = '';
   const settle = () => new Promise(r => setTimeout(r, 150));
   // the budget gate refuses expensive designs on a fresh program: reference views are screenshots, so fund them
@@ -261,6 +267,166 @@ window.refView = async (n) => {
     cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; render(); window.simulate = () => {}; await settle(); bare();
     return 'Selene, nozzle ' + (len(S.r) - groundR(SELENE, toPF(SELENE, S.r, simT)) + S.yBot).toFixed(1) + ' m up, alive ' + S.alive;
   }
+  // These captures need a powered flight even in a career where
+  // this engine would fail its first ignition. Restore the tester
+  // flag immediately so later flights use their own reliability.
+  function stageReference(){
+    const previous=TEST.nofail;
+    try{TEST.nofail=true;stage(S)}finally{TEST.nofail=previous}
+  }
+  if (n >= 535 && n <= 537) {
+    // Reuse the real ascent from views 50 and 54. The third view prescribes
+    // the attitude over the Orbiter track to isolate incidence at the shoulder.
+    const sweep=n===537,heavy=n===536,design=heavy?'Heavy':'Orbiter';
+    stackDef=structuredClone(PRESETS[design]);editorChanged();document.getElementById('launch').click();
+    S.throttle=1;stageReference();window.simulate=()=>{};
+    const frames=[],eng=activeEngines(S),keys=['r','v','w','q','cm','mach','qdyn','aoa','throttle','mass','thrust','yTop','yBot'];
+    while(S.alive&&simT<100&&S.mach<1.33){
+      INP.pitch=simT>=8&&simT<8.8?1:0;
+      if(simT>9.8)S.sasMode='pro';
+      advPhys(S);
+      if(S.mach<.77)continue;
+      const pose={};
+      for(const k of keys)pose[k]=Array.isArray(S[k])?S[k].slice():S[k];
+      const v=norm(sub(S.v,surfVel(TELLUS,S.r))),f=localFrame(S.r);
+      if(sweep){
+        const ramp=m=>sstep(.82,.96,m)-2*sstep(1.01,1.14,m)+sstep(1.18,1.3,m);
+        const a=.245*ramp(S.mach),Z=norm(cross(f.n,v)),Y=norm(madd(v,norm(cross(v,Z)),Math.tan(a)));
+        pose.q=qFromBasis(cross(Y,Z),Y,Z);pose.aoa=Math.abs(a);
+        const prev=frames.at(-1);
+        pose.w=prev?mul(cross(qrot(prev.pose.q,[0,1,0]),Y),1/DT):[0,0,0];
+      }
+      frames.push({t:simT,pose,gv:eng.map(e=>sweep ? [0,0,0]:e.gv?.slice())})
+    }
+    INP.pitch=0;
+    function restore(frame){
+      Object.assign(S,frame.pose);simT=markT=frame.t;HOOK.fxT=1000*simT;
+      eng.forEach((e,i)=>{e.gv=frame.gv[i];SPOOL.set(e,{t:simT,k:1,tg:1,ig:-1e9,off:-1e9})})
+    }
+    // Record both wakes at the same physics ticks. Scrubbing forward or
+    // backward and switching sides must never connect two different flights.
+    const previous=AERO_FLOW_FX;
+    for(const variant of [0,1]){
+      FTR.clear();AERO_FLOW_FX=!!variant;
+      for(const frame of frames){
+        restore(frame);finTipTick();
+        frame[variant]=Array.from(FTR,([k,t])=>[k,t.pts.slice()])
+      }
+    }
+    AERO_FLOW_FX=previous;
+    const first=frames.findIndex(f=>f.pose.mach>=.81);
+    window.aeroSpan=(frames.length-1-first)*DT;
+    window.aeroSeek=(seconds,angle=0,updated=true)=>{
+      const frame=frames[clamp(first+Math.round(seconds/DT),0,frames.length-1)];
+      restore(frame);AERO_FLOW_FX=updated;FTR.clear();tipTime=simT;tipShip=S;
+      for(const [k,pts] of frame[+updated])FTR.set(k,{pts:pts.slice()});
+      cam.yaw=[heavy ? .25:1.06,heavy ? .28:1.3,.42,2.55][angle];
+      cam.pitch=[-.22,-.52,-.32,-.82][angle];
+      cam.dist=[heavy?25:24,heavy?10.5:7.4,heavy?16:14,heavy?25:22][angle];
+      HOOK.aeroFocus=[0,S.yTop-2.5,S.yBot+1.4,-1][angle];
+      return frame
+    };
+    window.aeroPeak=(frames.findIndex(f=>f.pose.mach>=1)-first)*DT;
+    aeroSeek(window.aeroPeak,n===536?0:1);render();await settle();bare();
+    return design+' · '+(sweep?'incidence sweep':'ascent')+' · M '+S.mach.toFixed(2)
+  }
+  if (n >= 528 && n <= 534) {
+    const jetsOnly=n===531,depart=n>=532,skim=n===533;
+    // Record a powered approach, cold-gas pulse and four sprung contacts at the simulation timestep.
+    const des=toV2(['pod','t1','wren']),tank=des.root.c.find(p=>p.k==='t1');
+    tank.c.push({k:'gas',at:{y:.72,a:Math.PI/4,n:2,cy:.5},c:[]},{k:'leg',at:{y:.3,a:Math.PI/4,n:4,cy:.5},c:[]},{k:'rcs',at:{y:.65,a:0,n:4,cy:.5},c:[]});
+    stackDef=des; editorChanged();document.getElementById('launch').click();window.simulate=()=>{};
+    S.landed=false;S.mkLift=true;stageReference();for(const p of S.parts)if(p.d.kind==='leg'){p.dep=true;p.depT=-10}S.foot=null;HOOK.rebuild();
+    S.body=SELENE;const sn=norm(SUN),w0=norm(cross(sn,[0,1,0])),w1=cross(sn,w0);
+    let u;for(let a=0;a<6.284;a+=.003){
+      u=norm(add(mul(sn,.45),mul(add(mul(w0,Math.cos(a)),mul(w1,Math.sin(a))),Math.sqrt(1-.45*.45))));
+      const pf=toPF(SELENE,u,simT);if(selMare(pf)>.8&&terrainSlope(SELENE,pf)<.007)break
+    }
+    const X=norm(cross(u,[0,0,1])),bottom=footPoints(S)[0].pt[1];
+    S.r=mul(u,groundR(SELENE,toPF(SELENE,u,simT))+S.cm[1]-bottom+(jetsOnly ? .69 : 6));S.q=qFromBasis(X,u,cross(X,u));
+    S.w=[0,bodyOmega(SELENE),0];S.v=madd(surfVel(SELENE,S.r),u,jetsOnly?0:-2.3);S.sas=false;S.rcs=true;
+    const frames=[],engine=activeEngines(S)[0];let cut=jetsOnly,d=null;
+    const saved=PROG.selMarks;PROG.selMarks=[];
+    let site;
+    try{for(let i=0;i<=(depart?850:425);i++){
+      const gap=aglAt(SELENE,S.r,simT)+bottom-S.cm[1],vy=dot(S.v,u);
+      const dt=(i-425)*DT;
+      if(depart&&dt>=0){
+        if(!site)site=toPF(SELENE,S.r,simT);
+        const pitch=skim ? .6*sstep(1.25,2.2,dt)*sstep(5.8,4.5,dt):0;
+        S.rcs=false;S.sas=true;S.sasMode='stab';S.hold=norm(madd(u,X,Math.tan(pitch)));
+        const target=skim?1.45*sstep(3,1.25,dt)+3*sstep(5,6.5,dt):3.8;
+        S.throttle=dt<.6?0:clamp(S.mass*(1.62+clamp(2.3*(target-vy),-1.3,2.4))/(18000*Math.max(.6,dot(qrot(S.q,[0,1,0]),u))),0,1);
+      }else{
+        if(gap<.24||S.inContact)cut=true;
+        S.throttle=cut?0:clamp(S.mass*(1.62+4*(-Math.sqrt(.075+.82*Math.max(0,gap))-vy))/18000,0,1);
+        INP.ty=(jetsOnly ? i>=6&&i<42 : gap<.45&&!S.inContact&&!S.landed)?1:0;
+      }
+      d=selDustStep(S,d);
+      if(depart&&dt<0){physStep(S,DT);continue}
+      const pose={};
+      for(const key of ['r','q','v','w','cm','rcsShots','landed','inContact','throttle','touchV','touchT','mass','thrust'])
+        pose[key]=Array.isArray(S[key])?S[key].slice():S[key];
+      frames.push({pose,t:simT,gap,launches:d.launches.slice(),gv:engine.gv?.slice(),
+        marks:PROG.selMarks.map(m=>({...m})),speed:len(sub(S.v,surfVel(SELENE,S.r)))});
+      physStep(S,DT)
+    }}finally{INP.ty=0;if(saved)PROG.selMarks=saved;else delete PROG.selMarks}
+    window.seleneSeek=(seconds,angle=0)=>{
+      const f=frames[clamp(Math.round(seconds/DT),0,frames.length-1)];
+      Object.assign(S,f.pose);engine.gv=f.gv;simT=markT=f.t;HOOK.fxT=simT*1000;
+      for(const j in rcsSeen)delete rcsSeen[j];
+      SPOOL.set(engine,{t:simT,k:S.throttle,tg:S.throttle,ig:-1e9,off:-1e9});
+      selDust={...d,t:simT,launches:f.launches};
+      HOOK.selReplayMarks=f.marks;
+      HOOK.selSite=angle===3?site:null;
+      if(depart){
+        cam.yaw=[2.91,.34,-.88,2.45][angle];cam.pitch=[.28,1.36,.02,1.05][angle];
+        cam.dist=[10+Math.max(0,f.gap)*1.6,13+Math.max(0,f.gap),8+1.6*Math.max(0,f.gap),9][angle];
+        return f
+      }
+      cam.yaw=[2.91,.34,-.88][angle];cam.pitch=[.23,1.21,-.087][angle];
+      cam.dist=[9.5+1.65*Math.max(0,f.gap),11+Math.max(0,f.gap),7.6+2*Math.max(0,f.gap)][angle];
+      return f
+    };
+    seleneSeek([3.28,4.06,4.42,.78,1.6,4.9,6.8][n-528],[0,1,2,1,0,1,3][n-528]);render();await settle();bare();
+    return 'Selene landing · '+[ 'main engine','cold gas','feet','cold gas only','liftoff','low pass','launch site' ][n-528]
+  }
+  // 520–527: the actual contact verdict over land and water. Pin both clocks after
+  // the hit so a slow capture still sees the crown, the cooling folds or the foam.
+  if (n >= 520 && n <= 527) {
+    const sea = n >= 522, safe = sea && n !== 525, age = [.32, 1.45, .34, .85, 2.25, .48, 1.9, 2][n - 520];
+    stackDef = safe ? ['chute', 'crew', 'shield'] : ['pod', 't2', 'petrel'];
+    editorChanged(); document.getElementById('launch').click(); window.simulate = () => {};
+    const b = TELLUS;
+    let u;
+    for (let j = 0; j < 1000; j++) {
+      u = norm([Math.cos(j * .019), .24, Math.sin(j * .019)]);
+      const h = bodyH(b, toPF(b, mul(u, b.R), simT));
+      if (dot(u, SUN) > .46 && (sea ? h < -200 : h > 80 && h < 420)) break;
+    }
+    // Two real Tellus beaches. Move seaward from the zero contour along the local slope.
+    const shore = n >= 526;
+    if (shore) {
+      const [edge, uphill, metres] = n === 526
+        ? [[.8170676868306949,.5734623443633284,-.05950911471743755],[-.1733313265,.1458886504,-.9739983331],1.7]
+        : [[.7534651179939977,.5734623443633283,-.3216073002336957],[-.1459972038,.6228613499,.7685886775],2.8];
+      u = fromPF(b, norm(madd(mul(edge, b.R), uphill, -metres)), simT);
+    }
+    const f = localFrame(u);
+    S.landed = false; S.mkLift = true; S.sas = false; S.q = qFromBasis(norm(cross(u, f.n)), u, f.n);
+    S.r = mul(u, groundR(b, toPF(b, mul(u, b.R), simT)) - S.yBot + .4);
+    S.v = madd(surfVel(b, S.r), u, safe ? -7 : -85); S.w = [0, b.rot, 0];
+    markT = simT;
+    for (let i = 0; i < 60 && S.alive && !S.wet; i++) physStep(S, DT);
+    marksTick();
+    for (const e of [...booms, ...splashes]) e.seed = 12.25;
+    HOOK.fxT = fxNow() + age * 1000;
+    if (S.alive) for (let i = 0; i < Math.round(age / DT) && S.alive; i++) { physStep(S, DT); splashContact(S) }
+    cam.yaw = shore ? .25 : .78; cam.pitch = shore ? .95 : safe ? .46 : .22;
+    cam.dist = shore ? 13 : safe ? 12 : sea ? 46 : 74;
+    render(); await settle(); bare();
+    return {age, alive:S.alive, sea:seaAt(b,toPF(b,S.r,simT)), speed:S.touchV, fire:booms.length, spray:splashes.length, gl:gl.getError()};
+  }
   // 90–93: explosions. A rocket destroyed at alt m (HOOK.boom at the ship, size sz), seen age s later (the boom clock is
   // wall time, so the view backdates the boom instead of waiting): [design, alt, sz, age, yaw, pitch, dist, night]
   const ex = { 90: ['Orbiter', 2000, 3, 0.15, 1.75, 0.05, 90], 91: ['Orbiter', 2000, 3, 1.2, 1.75, 0.05, 110], 92: ['Orbiter', 2000, 3, 6, 1.75, -0.25, 220],
@@ -276,7 +442,7 @@ window.refView = async (n) => {
     booms.length = 0; HOOK.boom(S.body, S.r, simT, sz); S.alive = false; S.throttle = 0;
     // (Q312) the boom's clock is pinned at age s: render.js and boomLight read HOOK.fxT, so the fireball is still there
     // however long the capture takes (before, a 0.1 s fireball had burned out by the screenshot)
-    window.simulate = () => {}; const b = booms[booms.length - 1]; HOOK.fxT = b.t0 + age * 1000;
+    window.simulate = () => {}; const b = booms[booms.length - 1]; b.seed = 12.25; HOOK.fxT = b.t0 + age * 1000;
     render(); await settle(); bare();
     return 'boom at ' + ((len(S.r) - TELLUS.R) / 1000).toFixed(2) + ' km, age ' + age + ' s, air ' + b.air.toFixed(2);
   }

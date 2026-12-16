@@ -524,16 +524,15 @@
     shader && wired && brown && fwd > 10 && trail, `shader ${shader} · wired ${wired} · hypergolic puff ${brown} (so ${so}) · forward/back scattering ${fwd.toFixed(0)}× · contrail ${trail}`);
 }
 
-// aerofx-14. The air and the wake (look & sound effects beat, BEAUTY Q320 B3.1–3.2, B4.3–4.4). Vapor collars are stacked
-// thin rings with sharp trailing edges that flicker; the camera buffets through max-q (worst near Mach 1) and rumbles in
+// aerofx-14. The air and the wake (look & sound effects beat, BEAUTY Q320 B3.1–3.2, B4.3–4.4). Vapor collars expand
+// from the shoulder and clear at the shock, the camera buffets through max-q (worst near Mach 1) and rumbles in
 // re-entry, deterministic on sim time and off in the map; the ship sheds sparks of ablator from its hot face; the plasma
 // wake flickers in ragged streamers and its light flickers with it.
 {
   const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
   const vfs = page.slice(page.indexOf('const VAPOR_FS=`'), page.indexOf('`;', page.indexOf('const VAPOR_FS=`')));
-  // (PLAYTEST #88) the rings read as separate bands: now one streaked sheet hugging the hull, flickering as a whole, a thin
-  // mist, from the strongest shoulder only
-  const rings = !/fract\(rn\)/.test(vfs) && /holes\*\(\.2\+\.8\*smoothstep\(0\.,\.9,zn\)\)\*fl;\}/.test(vfs) && /dens\*uV\*VAPK\/max/.test(vfs) && /x\[2\]>=\.9\*a\[0\]\[2\]/.test(page);
+  // One continuous volume from the strongest shoulder, with a soft edge.
+  const rings=!vfs.includes('fract(rn)')&&vfs.includes('front*side*rear')&&vfs.includes('dens*uV*VAPK/max')&&page.includes('x[2]>=.9*a[0][2]');
   const cs = page.match(/const SHK=\{[^\n]*\nfunction camShake\(\)\{[\s\S]*?\n  return\[[^\n]*\]\}/), env = { SHAKE_FX: true, SHAKE_LV: 1, mode: 'flight', view: 'ship', simT: 12.3,
     sstep: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), plasmaHeat: () => 0 };
   const shake = cs && (S => new Function(...Object.keys(env), 'S', cs[0] + ';return camShake()')(...Object.values(env), S));
@@ -541,7 +540,7 @@
   const calm = shake && shake(ship(.3, 2e3)), maxq = shake && shake(ship(1, 32e3)), sup = shake && shake(ship(2, 32e3)), again = shake && shake(ship(1, 32e3));
   const wired = /const sh=camShake\(\);if\(sh\)\{Fw=norm\(add\(Fw/.test(page) && /SPK\.n\+=dt\*kH\*\(abl\?45:12\)/.test(page) && /fxPuff\(madd\(S\.r,u,S\.radius\*\.8\)/.test(page)
     && /PLT\.c\.set\(c\.map\(x=>x\*K\*fl\)\)/.test(page) && /xe\/\(uEp\*3\.\)-uT\*11\./.test(page);
-  check('the air and the wake: one thin flickering vapor collar per stack (PLAYTEST #88); a max-q buffet worst near Mach 1, none in calm air, repeatable; ship sparks, a ragged wake and a flickering plasma light',
+  check('the air and the wake: one continuous vapor collar per stack (PLAYTEST #88); a max-q buffet worst near Mach 1, none in calm air, repeatable; ship sparks, a ragged wake and a flickering plasma light',
     rings && wired && calm === null && amp(maxq) > 0 && amp(maxq) < 0.01 && Math.abs(amp(maxq) - amp(again)) < 1e-12 && amp(maxq) > amp(sup),
     `rings ${rings} · wired ${wired} · shake: calm ${calm} · max-q at M 1 ${amp(maxq).toFixed(4)} rad · at M 2 ${amp(sup).toFixed(4)} rad`);
 }
@@ -563,15 +562,121 @@
     sim && page2 && !!crack, `sim ${sim} · page ${page2} · a broadside Orbiter cracked at ${crack || 'nothing'}`);
 }
 
-// aerofx-16. A splash at splashdown (look & sound effects beat, QUEUE Q267, PLAYTEST #67): the moment the craft hits the
-// sea (s.wet), once, spray thrown up and out and a ring racing across the surface, scaled by touchdown speed and mass.
+// aerofx-16. Exercise the actual page hooks, contact rules and cleanup on a crew capsule.
 {
-  const H = html.replace(/\r\n/g, '\n'), page = H.slice(H.indexOf('// ==== SIM END'));
-  const fn = page.match(/function splashFx\(s\)\{[\s\S]*?\/\/ the ring/);
-  const once = /if\(S\.wet&&!S\.mkSplash\)\{S\.mkSplash=true;splashFx\(S\)\}/.test(page);
-  const scaled = fn && /k=clamp\(\(s\.touchV\|\|5\)\/8\*Math\.sqrt\(s\.mass\/3000\),\.3,2\.5\)/.test(fn[0]) && /i<90\+110\*k/.test(fn[0]) && /fxPuff\(madd\(madd\(P,h,r0\),up,\.2\)/.test(fn[0]);
-  const wetSet = /if\(!s\.wet\)\{if\(!touchdown\(s\)\)return;s\.wet=true;/.test(src);
-  check('splashdown: spray and a racing ring once, when the sim sets s.wet, scaled by speed and mass', once && scaled && wetSet, `once ${once} · scaled ${!!scaled} · sim sets s.wet ${wetSet}`);
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot({ renderEvery: 1 });
+  H.run('ttlFound()'); H.click({go:'assembly'});
+  const got = JSON.parse(H.run(`(()=>{
+    const b=TELLUS;
+    function drop(sea,speed) {
+      stackDef=['chute','crew','shield'];resetShip();mode='flight';S.landed=false;S.sas=false;
+      let u;
+      for(let i=0;i<800;i++){
+        u=norm([Math.cos(i*.016),.24,Math.sin(i*.016)]);
+        const h=bodyH(b,toPF(b,mul(u,b.R),simT));
+        if(sea?h < -200:h>80&&h<420)break;
+      }
+      const f=localFrame(u);
+      S.q=qFromBasis(norm(cross(u,f.n)),u,f.n);
+      S.r=mul(u,groundR(b,toPF(b,mul(u,b.R),simT))-S.yBot+.4);
+      S.v=madd(surfVel(b,S.r),u,-speed);S.w=[0,b.rot,0];markT=simT;
+      for(let i=0;i<60&&S.alive&&!S.wet;i++)physStep(S,DT);
+      marksTick();simT+=DT;marksTick();
+      return [S.alive,splashes.length,booms.length,splashes[0]?.k,booms[0]?.size,booms[0]?.water];
+    }
+    const soft=drop(true,4),fast=drop(true,8),sea=drop(true,40),land=drop(false,85);
+    const site=land[4];S.mass*=8;HOOK.boom(b,S.r,simT,3);
+    const bigger=booms.at(-1).size>site;
+    for(let i=0;i<16;i++)waterImpact(b,S.r,1,1);
+    const draw=t=>{drawBursts(null,shipWorld(),[1,0,0],[0,1,0],splashes[0].t0+t);return splashes.length};
+    return JSON.stringify({soft,fast,sea,land,bigger,counts:[draw(0),draw(2000),draw(5000)]});
+  })()`));
+  const {soft,fast,sea,land,bigger,counts}=got;
+  check('splashdown throws water once, a fatal sea hit also explodes, a dry crash only explodes, bursts scale and expire',
+    !H.errs.length && soft[0] && fast[0] && soft[1]===1 && fast[1]===1 && !soft[2] && !fast[2] && fast[3]>soft[3] &&
+    !sea[0] && sea[1]===1 && sea[2]===1 && sea[5] && !land[0] && !land[1] && land[2]===1 && !land[5] &&
+    bigger && counts.join() === '12,12,0', JSON.stringify([got,H.errs.slice(0,2)]));
+  // Run both shoreline views in the headless page. The skin of water and the
+  // deeper drop both reach the bottom. A normal splash never starts the silt.
+  const views = readFileSync(new URL('./views.js', import.meta.url), 'utf8');
+  H.run(views.replace('new Promise(r => setTimeout(r, 150))', 'Promise.resolve()'));
+  const impacts=[];
+  for (const id of [522,526,527]) {
+    await H.run('window.refView('+id+')');
+    impacts.push(JSON.parse(H.run(`(()=>{
+      const e=splashes[0], [depth,x,z]=e.bed;
+      return JSON.stringify({depth,shore:depth/Math.hypot(x,z),bottom:e.bottom,count:splashes.length});
+    })()`)));
+  }
+  const [open,thin,deeper]=impacts;
+  check('the splash samples both beach slopes and stirs sediment once the hull touches bottom',
+    !H.errs.length && impacts.every(x=>x.count===1) && open.bottom===null && open.depth>200 &&
+    Math.abs(thin.shore-1.7)<.05 && thin.bottom===0 && Math.abs(deeper.shore-2.8)<.05 &&
+    deeper.bottom>0 && deeper.bottom<.1, JSON.stringify(impacts));
+  // Repeating the Mach sweep before the landing took the second
+  // preset to day 88, where the flat-site search missed the mare.
+  // The second flight in world 33 also rolls an ignition failure.
+  H.run('ORB_T0=88*DAY_S; PROG.flights=1; PROG.wseed=33; TEST.nofail=false');
+  await H.run('window.refView(528)');
+  check('Lunar reference landings keep their flat site after a previous flight advances the calendar',
+    H.run('!TEST.nofail && ORB_T0===0 && terrainSlope(SELENE,toPF(SELENE,S.r,simT))<.007'));
+  const landing=JSON.parse(H.run(`(()=>{
+    const at=t=>{
+      window.seleneSeek(t);
+      const before=selDust.launches.length;
+      render();render();
+      const a=selDust.launches,rcs=a.filter(x=>x.kind===1);
+      return {stable:a.length===before,main:a.filter(x=>!x.kind).length,
+        jets:new Set(rcs.map(x=>x.pf.map(Math.round).join())).size,feet:a.filter(x=>x.kind===2).length,
+        v:S.touchV,throttle:S.throttle,landed:S.landed,finite:a.every(x=>[...x.pf,...x.n,x.k].every(Number.isFinite))}
+    };
+    const burn=at(3.28),pulse=at(4.06),feet=at(4.42),rest=at(8.5);
+    window.seleneSeek(3.28);
+    const old=S.r;S.r=madd(old,norm(old),100);
+    const high=selDustStep(S,null)?.launches.length||0;S.r=old;
+    const rewind=selDustStep(S,selDust).launches.length;
+    return JSON.stringify({burn,pulse,feet,rest,high,rewind})
+  })()`));
+  const {burn,pulse,feet,rest,high,rewind}=landing;
+  check('Selene dust follows the engine, persists at cutoff, fans under four jets, kicks once per foot and clears',
+    !H.errs.length && [burn,pulse,feet,rest].every(f=>f.stable&&f.finite) && burn.main>0 && !burn.jets &&
+    !pulse.throttle && pulse.main>0 && pulse.jets>=4 && !pulse.feet && feet.feet===4 && feet.v>0 && feet.v<1.5 &&
+    rest.landed && !rest.main && !rest.jets && !rest.feet && !high && rewind===burn.main,JSON.stringify(landing));
+  await H.run('window.refView(531)');
+  const jets=JSON.parse(H.run(`(()=>{
+    const f=window.seleneSeek(.78),d=selDustStep(S,null),a=d.launches;
+    S.rcsShots=S.rcsJ.N.map((z,j)=>z.d[1]<=0?j:-1).filter(j=>j>=0);
+    const away=selDustStep(S,null).launches.length;
+    return JSON.stringify([f.pose.throttle,a.length,a.every(x=>x.kind===1),away])
+  })()`));
+  check('only downward jets loft dust in the engine-off drop',jets.join()==='0,4,true,0',JSON.stringify(jets));
+  await H.run('window.refView(532)');
+  const lift=JSON.parse(H.run(`(()=>{
+    const start=window.seleneSeek(0),kick=window.seleneSeek(.8),high=window.seleneSeek(4),end=window.seleneSeek(8.5,3);
+    const isolated=!PROG.selMarks;
+    PROG.selMarks=end.marks;HOOK.selReplayMarks=null;
+    const saved=progJSON(),err=progLoad(saved,HOME);
+    render();
+    const roundTrip=!err&&JSON.stringify(PROG.selMarks)===JSON.stringify(end.marks);
+    const feet=end.marks.filter(m=>!m.r);
+    for(let i=0;i<105;i++)selImprint([i*10,0,SELENE.R],0,1);
+    const capped=PROG.selMarks.length===96;
+    delete PROG.selMarks;
+    return JSON.stringify({isolated,roundTrip,capped,feet:feet.length,wash:end.marks.some(m=>m.r>1&&m.k>.5),
+      parked:start.pose.landed&&!start.launches.length,clean:kick.launches.length>0&&kick.launches.every(a=>!a.kind),
+      wider:high.launches.at(-1).spread>kick.launches.at(-1).spread,weaker:high.launches.at(-1).k<kick.launches.at(-1).k,
+      clear:end.gap>20&&!end.launches.length})
+  })()`));
+  check('Selene takeoff leaves four saved prints and a swept patch. Spray widens, thins and clears without a second impact',
+    !H.errs.length&&lift.feet===4&&Object.values(lift).every(Boolean),JSON.stringify([lift,H.errs.slice(0,1)]));
+  await H.run('window.refView(533)');
+  const low=JSON.parse(H.run(`(()=>{
+    const f=window.seleneSeek(5),a=f.launches.at(-1),y=norm(a.pf),bias=len(cross(y,a.drift));
+    return JSON.stringify({gap:f.gap,speed:f.speed,bias,travel:len(sub(a.pf,f.launches[0].pf))})
+  })()`));
+  check('a low lateral pass shifts the jet hit and biases the fan along the ground',
+    low.gap>1&&low.gap<4&&low.speed>1.5&&low.bias>.4&&low.travel>1,JSON.stringify(low));
 }
 
 // aerofx-17. Heat haze (look & sound effects beat, BEAUTY Q319 B2.6): High only. Each jet firing in air adds a screen
@@ -1819,15 +1924,60 @@
   const top = s => s[0] * 4 / 31;   // a station's height, m
   const sh = { before: all.some(s => top(s) < 1.7), nose: hull.length === 1 && top(hull[0]) > 2.7 && top(hull[0]) < 3.3, used: pg.includes('hullShoulders(lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az,true),ds>0?-1:1)') && pg.includes('const pr=lineProfile(ln.parts,ln.lo,ln.hi,ln.ax,ln.az);') };
   const vfs = pg.slice(pg.indexOf('const VAPOR_FS=`'), pg.indexOf('`;', pg.indexOf('const VAPOR_FS=`'))), K = +/const VAPOR_K=([.\d]+);/.exec(pg)[1];
-  const cloud = { thin: K > .3 && K <= 1 && vfs.includes('float sg=dens*uV*VAPK/max(uSh[0].y,.3)'), reach: vfs.includes('float ro=S.y*(1.15+.85*sqrt(max(zn,0.))),x=(rr-rh)/max(ro-rh,1e-3);'),
-    wisps: vfs.includes('float holes=.55+.45*smoothstep(') && vfs.includes('dens+=S.z*front*rear*rad*holes*'), rear: vfs.includes('rear=1.-smoothstep(.7,1.,zn+'),   // (Q648) eased, it was a cut
-    still: !vfs.includes('-uT*1.5*uDs') && !vfs.includes('-uT*3.*uDs') && vfs.includes('+uT*.25*uDs') };   // (Q648) nothing drifts upstream; the streaks creep aft
+  const ramp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const cone=new Function('sstep',fn('vaporCone')+';return vaporCone')(ramp);
+  const dry=cone(1,3000,0),wet=cone(1,3000,1),early=cone(.92,3000,0),late=cone(1.12,3000,0);
+  const cloud={
+    thin:K>.3&&K<=1&&vfs.includes('dens*uV*VAPK/max'),
+    attached:vfs.includes('spread*zn-outboard')&&vfs.includes('smoothstep(.0,.22,zn)'),
+    rear:vfs.includes('smoothstep(shock-.045,shock+.018,zn)'),
+    aft:vfs.includes('zn*.072-uT*.155')&&vfs.includes('root*.57'),
+    flare:dry.flare>1&&dry.flare<wet.flare&&wet.flare*1.23+1<3.05,
+    travel:early.length<dry.length&&dry.length<late.length,
+    speed:early.strength<.1*dry.strength&&late.strength<.1*dry.strength&&wet.strength>dry.strength,
+    weather:cone(.92,3000,1).strength>early.strength&&cone(1.12,3000,1).strength>late.strength&&
+      cone(1,10000,1).strength<wet.strength&&!cone(1,14000,1).strength,
+    outside:[.8,1.22].every(m=>!cone(m,3000,1).strength)
+  };
   const am = /base=env\*sstep\(([.\d]+),([.\d]+),aoa\)/.exec(pg), lm = /al0=Math\.min\(([.\d]+),P\[i\]\.I/.exec(pg);
   const fins = { angle: !!am && +am[1] >= .05, faint: !!lm && +lm[1] <= .5 };
   const ok = { ...sh, ...cloud, ...fins };
-  check('the transonic vapor is a cloud, not a skirt (Q647): shoulders from the hull alone (no collar at the engine under the fins, none at the hull\'s end); the cloud thins outward in wisps; fin-tip trails only at a real angle',
+  check('transonic condensation flares at hull shoulders, responds to weather and clears at the shock. Fin trails need incidence',
     Object.values(ok).every(Boolean),
     `with every part the shoulders sit at ${all.map(s => top(s).toFixed(1)).join(', ')} m; from the hull alone at ${hull.map(s => top(s).toFixed(1)).join(', ')} m (the nose ends at 3 m); optical depth ${K}; trails from ${am ? (+am[1] * 57.3).toFixed(1) : '?'}° · ${Object.entries(ok).map(([k, v]) => k + ' ' + v).join(' ')}`);
+}
+
+
+// Record the same transonic flight twice, then seek backwards through it.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const host=boot({renderEvery:1});
+  host.run('ttlFound()');host.click({go:'assembly'});host.run('mode="flight"');
+  host.run(readFileSync(new URL('./views.js',import.meta.url),'utf8').replace('new Promise(r => setTimeout(r, 150))','Promise.resolve()'));
+  await host.run('window.refView(537)');
+  const pass=JSON.parse(host.run(`(()=>{
+    const at=(t,updated=true)=>{
+      window.aeroSeek(t,2,updated);render();
+      const v=norm(sub(S.v,surfVel(TELLUS,S.r))),fl=qrot(qconj(S.q),v);
+      const trails=()=>[...FTR.values()].map(r=>r.pts.map(p=>[p.t,p.I,p.pf,p.drift]));
+      const before=JSON.stringify(trails());render();
+      return {side:vaporFlow(fl,S.qdyn)[0],mach:S.mach,stable:before===JSON.stringify(trails()),
+        tips:FTR.size,current:trails().every(ps=>ps.every(([time])=>time<=simT&&simT-time<=1.40001))}
+    };
+    const peak=window.aeroPeak,first=at(peak),other=at(window.aeroSpan*.68),old=at(peak,false),back=at(peak);
+    simT-=.2;S.qdyn=0;finTipTick();
+    const reset=!FTR.size,f={key:{fd:[0]},i:0,nrm:[0,0,1],pos:[1,-4,0]};
+    const load=(angle,w=0,q=25e3)=>{f.key.fd[0]=angle;return tipFlow(f,[0,320,0],[w,0,0],[0,0,0],1,q)};
+    const plus=load(.21),minus=load(-.21);
+    return JSON.stringify({first,other,old,back,reset,straight:load(0).I,steer:plus.I,spin:load(0,10).I,
+      reverse:dot(plus.drift,minus.drift)<0,thin:load(.21,0,2000).I,weak:vaporFlow([0,1,0],2000)[2],
+      broad:vaporFlow([1,0,0],25000)[2]})
+  })()`));
+  const {first,other,old,back,reset,straight,steer,spin,reverse,thin,weak,broad}=pass;
+  check('transonic vapor follows the leeward side and local fin load. Both replays pause and rewind cleanly',
+    !host.errs.length&&Math.abs(first.mach-1)<.002&&first.side*other.side<0&&first.tips===2&&reset&&
+    [first,other,old,back].every(r=>r.current&&r.stable)&&first.mach===old.mach&&first.side===back.side&&
+    !straight&&steer>.9&&spin>0&&reverse&&!thin&&!weak&&!broad,JSON.stringify([pass,host.errs.slice(0,1)]));
 }
 
 // aerofx-73. A city from the air (parts & pad, QUEUE Q394, PLAYTEST #91; Q473): the plan of a city's buildings (cityPlan,
