@@ -9735,3 +9735,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - The local Target card lesson passed all four browser exercises. The first-hour review combined R8 and Q660 on 345f78ee. All 12 targeted sections and 11 independent orbit checks passed on 7b404495.
 - [Five assignments](explorations/launchpad/QUEUE.md#round-four) cover the combined checks, optional Sounding tutorial, separate Assembly palette trial, compact Target card and an edge-quality comparison on main. Q47 remains open for unaided human play. No game code published.
+
+## 2026-12-16 · Launchpad · Assembly and first orbit, round five
+
+- The first-hour review passed m1, cards and all 433 smoke sections. Sounding produced matching results with help on and off. On 0d8e8da7, 17 targeted sections and all 11 orbit cases passed together. The original career remains available for Q47.
+- [Five assignments](explorations/launchpad/QUEUE.md#round-five) cover the combined build, Assembly tabs, first orbit with Beeper, a part silhouette comparison and selected orbit guidance. Only Flow edits the live editor on its own branch. No game changes published.
