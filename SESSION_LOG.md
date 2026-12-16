@@ -9688,3 +9688,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Moved the live views from 320–337 to 520–537 in views.js, including the offsets and selectors in tests/look.mjs. Updated notes/look.md, NOTES.md and TESTING.md. Q657 now points to rows 457–461. Their From and Owner cells are filled. The next free number is 464 after the two reservations.
 - The first smoke run caught a stale TESTING counter. After correcting it, the two-job smoke suite, targeted effects, hardware, version and documentation tests, numbers and check_docs passed. High WebGL returned no errors in all 18 views with the current hardware. Reviewed the dry impact, shallow splash, four impressions and Orbiter condensation.
 - Next gate is full branch CI before the fast-forward. The coordinator owns the final queue status.
+
+## 2026-12-15 — Graphics merge coordination (Codex, orchestrator)
+
+- Compared local worktrees, remote branches, claims and CI. Published the [merge order](explorations/launchpad/QUEUE.md#merge-order) in 91b62acd. Indexed the [previous states](explorations/launchpad/archive/queue-2026-12.md) and resolved ten stale dependency warnings.
+- Owners integrated modular Strata fe1a1b25, [effects 05f64ab4](https://github.com/caio-camargo/explorations/actions/runs/49682058146) and [canopy a6a997ac](https://github.com/caio-camargo/explorations/actions/runs/49686569094) in order. Both graphics candidates passed the full branch suite. Verified the two reference-view ranges, checklist rows 439–461, both Moon shader paths and the combined test histories.
+- Number checks alone missed shared view IDs and test labels. Cross-check active branches before the next batch. The day-88 and seed-33 checks also showed why reference scenes need a fixed starting date and a predictable setup. The yard trainer and flow retain rows 462 and 463. Satellite bench, face study and older branches remain separate. Cleared only the coordination claim.
