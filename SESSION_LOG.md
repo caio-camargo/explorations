@@ -9706,3 +9706,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - [QUEUE](explorations/launchpad/QUEUE.md) leads with Q47, Q658, Q660 and R8. Compare the released first hour with the local study. Sequence the shared editor work Q238 → Q237 → Q343, with Q661 after Q658. Recheck the combined route before expanding scope.
 - Moved 125 closed or consolidated numbered rows and 93 earlier proposals into the [December archive](explorations/launchpad/archive/queue-2026-12.md). Kept 88 ideas dormant in [BACKLOG](explorations/launchpad/BACKLOG.md). Preserve the separate flow, traffic and yard reservations.
 - Logged PLAYTEST #190 and Q669. The local Assembly comparison keeps light terrain and offers higher resolution and MSAA. The comparison and its test profiles are outside the repository. No game code changed in this handoff.
+
+## 2026-12-16 · Launchpad · Guided tutorial handoff
+
+- Assigned the local Weather satellite guide to the Assembly study owner and the Q658 reproduction to the craft session. The first-flight check caught the locked default vehicle and an early chute deployment. [Findings and ownership](explorations/launchpad/archive/queue-2026-12.md#guided-handoff).
+- Q47 still needs human observations. Q670 brings the first lesson forward for local review with returning players. No gameplay or save changes in this commit.

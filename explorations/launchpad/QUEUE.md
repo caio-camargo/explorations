@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.290 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.291 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 ## This batch — the first hour and Assembly
@@ -8,10 +8,12 @@
 
 | Start together | First handoff | Next |
 |---|---|---|
-| **QA · Q47** | Walk the route on released code. Compare the separate Assembly study on the same design. Record first stuck step, time to a launchable stack, wrong turns and help prompts. | Re-run after each change. Compare the same cases and window sizes. |
-| **Vehicle · Q658** | Make a saved payload lose its custom staging in a test, then fix the cause in the simulation. | Q661 step mapping → Q343 stage controls and highlighting. |
-| **Flow · Q660** | Make unlock cards reviewable after the flight. Reproduce the 14-card case and check that rewards happen once. | Q238 parts list → Q237 Checks, Stages and Part. Use the Q47 findings to select the first confusing case. |
+| **QA · Q47** | Record the first point of confusion on an unaided fresh career, elapsed time, wrong turns and hints. Compare like-for-like builds. | Repeat with Q670 available. Check the later Weather satellite study separately with a returning player. |
+| **Vehicle · Q658** | Craft session reproduced the payload staging fault on main. Turn that example into a failing regression test before fixing the simulation. | Q661 step mapping → Q343 stage controls and highlighting. |
+| **Flow · Q660** | Make unlock cards reviewable after the flight. Use the Q47 two-mission flight to get 14 cards and check that rewards happen once. | Q238 parts list → Q237 Checks, Stages and Part. Use the Q47 findings to select the first confusing case. |
 | **Platform · R8** | Make the browser checks wait for a usable game and report a startup failure accurately. | R11 on fresh profiles. Coordinate the renderer with Q19 and the loader with Q636. |
+
+**Guided · Q670** · Caio wants a tutorial he can reopen even after the first flight. QA observes first, then offers the guide. The Assembly study owner is trying a local Weather satellite walkthrough. The first-career companion covers Sounding. Keep both separate from the live game while testing.
 
 **Parallel visual check** · Q669 tracks the local study. Compare the same Assembly URL with and without `&edges=1`. Coordinate GPU time with Q47. Editor work can continue.
 
@@ -21,7 +23,7 @@
 
 **Proof** · Normal career without tester unlocks. In a second run with the parts available, build Orbiter from an empty table without loading its preset. Include one saved satellite, reorder, undo, save and reopen. Check 1280×800 and a larger window. Run `node playtest.mjs m1` and `node playtest.mjs cards` on the combined build. The robots use presets and cannot prove that a player can build unaided. Record the human result in [TESTING](TESTING.md) and problems in [PLAYTEST](PLAYTEST.md).
 
-**Later** · Guided help Q553/Q554, the full office redesign, additional hardware and visual polish wait behind the route above. Selene resumes with Q608, Q613/Q614 and landing contracts in Q615. Q91 G5 gates driving, Q531 → Q533 gates the walk. The yard trainer is practice only.
+**Later** · Panel help Q554, later lessons, the full office redesign, additional hardware and visual polish wait behind the route above. Selene resumes with Q608, Q613/Q614 and landing contracts in Q615. Q91 G5 gates driving, Q531 → Q533 gates the walk. The yard trainer is practice only.
 
 ## Next unblockers
 1. **Q658 → Q661 → Q343.** Stable identities let a staging edit survive saving. Mapping each step to the actual hardware makes stage figures and highlighting testable.
@@ -40,7 +42,7 @@
 | `craft-design`, `deco` · studies | Review the standalone satellite bench and face lab independently. Check exports and geometry. D40 covers the portrait trial. |
 | Older work | Q19/Q561 cover terrain and filtering. Reproduce vehicle Q502/Q457 fixes before reuse, preserve Q565 timing. Q550 still needs the solids decisions applied. |
 
-**Allocate** · Next Q670 and PLAYTEST 191. TESTING 465 is startup. Start at **466** or the next free number after fetching, whichever is higher. Avoid v1.422 and the reserved versions above. Keep views 313–471 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
+**Allocate** · Next Q671 and PLAYTEST 191. TESTING 465 is startup. Start at **466** or the next free number after fetching, whichever is higher. Avoid v1.422 and the reserved versions above. Keep views 313–471 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
 
 ## How a session uses this
 
@@ -54,6 +56,8 @@
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
 
+**0.1.291 · 2026-12-16** — Added the [Guided handoff](archive/queue-2026-12.md#guided-handoff), Q47 observations and Q658 evidence.
+
 **0.1.290 · 2026-12-16** — Prioritized the first hour, separated local prototypes from releases, reconciled design decisions and [filed finished work and earlier proposals](archive/queue-2026-12.md#december-16-review).
 
 ## Lanes
@@ -63,14 +67,15 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 ### Flow
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q660 | **Review unlocks in both directions** (PLAYTEST #171). Reproduce the 14-card flight and account for each reward. In `app/unlock.js` support previous, next, keyboard arrows and a visible position. Revisit a card without paying twice, keep Escape and the jump to Assembly. Verify one-card and multi-card debriefs with `cards`. | M1 | S | 🖥 | ready |
+| Q660 | **Review unlocks in both directions** (PLAYTEST #171). Use the reproduced 14-card flight and account for each reward. In `app/unlock.js` support previous, next, keyboard arrows and a visible position. Revisit a card without paying twice, keep Escape and the jump to Assembly. Verify one-card and multi-card debriefs with `cards`. | M1 | S | 🖥 | ready |
 | Q238 | **Find the part that just opened** (#40, #173–174, D61). Persist category folds per career. Show unseen parts even when folded, with counts and the unlocking mission. Clear NEW on deliberate hover or pickup. Test search across closed groups, empty results, a reload and an older save. Keep mission and contract badges in the office pass. Art follows in Q663. | M1 | M | 🖥 | after Q47 baseline, flow owns palette |
 | Q237 | **Make the launch decision legible** (#41, #172, D60–61, ELEMENTS §6.4). Build Checks, Stages and Part with tools above the view. Closed Checks show every blocker, first caution and count. Group locked parts by unlocking mission. Show one key reading and expand for detail. Test a weak engine, missing chute and locked part at 1280×800 and with an advanced stack. Existing launch rules decide the verdict. | M1 | M | 🖥 | after Q238 for the shared editor |
 | Q659 | **Keep the selected orbit through the flight** (Q547–549 follow-up). Take 200 km and 350 km jobs at the same inclination. Deselect 200 km. Check Assembly, Rollout, the cockpit, Debrief and payment against 350 km, then switch selections. Reproduce on current main before changing any guidance. In the Weather case show the polar requirement through ascent. Keep payout rules unchanged. | M1 | S | 🖥 | ready to reproduce, integrate after Q343 |
 | Q636 | Reconcile the single loading screen (#177). Keep v1.421.1 context checks, interrupted-start fallback, the WebGL error screen and retries. Compare the study's immediate cover and q477's boot work. Check a throttled load for editor flashes through first real frame, ?eva-lab, a failed context with untouched storage, RCS and robot readiness. No second overlay. | M2 | S | 🖥 | held on q477, coordinate index.html with the Assembly owner |
 | R30 | **Protect an active design or flight.** Reproduce loading a logbook design on the payload bench and in flight. Confirm it cannot replace the payload or silently settle the flight. Check a normal Assembly load still works. | flow | S | ⚙ | ready to reproduce before porting design actions |
-| Q491 | PLAYTEST **#125** (Caio: "the game is getting complicated"): **a Guided switch at a new program** (with Q476's difficulty; on for a first program): early contracts as lessons with a briefing card, a cockpit checklist that ticks as you go, a debrief line; systems introduced one at a time as they unlock; a "what's this" help key (with economy) | M2 | L | 📝 | plan written. Revisit Q553 and Q554 after recording Q47 hints. |
-| Q553 | **Guided slice 1: the switch** (plan Q491, notes/flow.md; flow): `PROG.guide`, a second line under the charter's Article 3, on by default for a first program, a Settings toggle, saved; old saves play with it off. Presentation only: never changes physics, money or rules. Defaults (plan's questions, Caio may override): systems not yet introduced are dimmed but clickable; Guided independent of difficulty | M2 | S | 🖥 | ready |
+| Q491 | **Guided lessons** (PLAYTEST #125, [flow plan](notes/flow.md)). Start with Q670 and use the mission conditions on the current build. Offer guidance on request at any career stage. Further lessons follow the player’s unlocks. | M2 | L | 📝 | first lesson in local review |
+| Q553 | **Guided slice 1: the switch** (plan Q491, notes/flow.md; flow): `PROG.guide`, a second line under the charter's Article 3, on by default for a first program, a Settings toggle, saved; old saves play with it off. Presentation only: never changes physics, money or rules. Defaults (plan's questions, Caio may override): systems not yet introduced are dimmed but clickable; Guided independent of difficulty | M2 | S | 🖥 | pair with Q670 after local review, coordinate index.html with Q636 |
+| Q670 | **Guided first flight** (Q491, #125). Make help easy to open, dismiss and revisit. On Sounding, show the preset, check the launch poll and explain the next Space action. Wait for descent before suggesting the parachute. Show recovery and the two mission results. Use the actual vehicle, stage and mission states. Never advance a stage for the player. Reopening help must preserve existing saves and the design. Test Guided on and off for identical flight results, unlocks and payment. | M1 | M | 🖥 | local study now. Review with Q47, then pair with Q553 before product integration |
 | Q554 | **Guided slice 6: "what's this"** (plan Q491; flow + economy texts): the ? key (Shift+/) opens a help mode, with Guided on or off; `HELP` entries beside the glossary, `data-help` on panels | M2 | S–M | 🖥 | ready |
 | Q613 | **Places slice 2: seeing a place and flying to it** (plan Q607 § 2; flow, with look & sound): the map layer *Places* (names, rim circles); a place as the target without a procedure; the distance on the Impact row and the Mission card; ▶ Procedure to a place's landing point | M3 | M | 🖥 | ready (Q612 and G3 shipped) |
 | Q210 | Drag a queued node in time along its own leg (today only the first node; the map's pick knows the current leg only) (NOTES § v1.103) | M2 | S | 🖥 | ready |
@@ -103,7 +108,7 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 ### Vehicle
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q658 | **Saved satellite loses its staging.** Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | ready to reproduce |
+| Q658 | **Saved payload ignores the requested stage order.** The save holds the requested order, but main falls back to automatic staging before reopening. Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | reproduced by craft session, ready for a regression test and fix |
 | Q661 | **Which step starts each stage?** Relate `stageStats` to real ignition and booster-drop events instead of matching rows by index. Verify every Crossfeed transition, including the two starts at a drop, plus a custom sequence. Label sea-level TWR explicitly. Give Q343 a tested step-to-parts mapping. | M1 | S | ⚙ | after Q658 |
 | Q343 | **Predict what Space will do** (#81). Hover or select a stage to isolate the hardware that fires or drops, including chutes and fairings. Drag or use arrows to reorder. Merge only by an explicit action. Verify undo and a save/reload against Q658. Compare the highlighted parts with what actually happens on the pad. | M1 | M | 🖥 | after Q237 and Q661 |
 | Q662 | **One Assembly number format** (ELEMENTS §6.4 item 10). Use the same separators and unit spacing on cards and checks. Test the kg/t, N/kN and 10,000 boundaries and avoid repeating thrust in an engine label. | M1 | S | ⚙ | after Q237 |
@@ -159,7 +164,7 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 #### QA tasks
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q47 | **Newcomer walkthrough.** Use the first-hour route at the top on the release and the study. Capture the first blocker, time to a valid stack and hints required. Include the Orbiter build without a preset. Record observations separately from robot results and leave Caio the final usability call. | M1 | S | 🖥 | ready for baseline, repeat after integration |
+| Q47 | **Newcomer walkthrough.** Use the first-hour route at the top on the release and the study. Capture the first blocker, time to a valid stack and hints required. Include the Orbiter build without a preset. Record observations separately from robot results and leave Caio the final usability call. | M1 | S | 🖥 | simulated preflight checked. Human baseline and comparison open |
 | Q608 | 📝 **Specify the robot's `m3`** ([`REVIEW-2026-11-13-m3.md`](REVIEW-2026-11-13-m3.md) § 4 item 6; QA, with economy): the row that checks M3's finish line, written before the builds so each has a check to meet: chapter 4b's missions to *Crew on Selene* at a named place, a rover deployed and driven on the live ground, the crew home; what it may place by script and what it must fly; which TESTING rows it retires. `playtest.mjs` has `m1` and `m2` only | M3 | S | 📝 | ready for the spec. Trace one selected place, contract landing, drive, crew return and a real walk and flag last. Record missing prerequisites. |
 | Q668 | **Water impact check.** Repeat the two entry speeds in notes/look.md v1.403.3 at matching depth and time step. Vary the step and compare survival and ordinary flotation. Report any simulation discrepancy separately from Q657 visuals. | M1 | S | ⚙ | ready to reproduce after this batch |
 | Q60 | **Standing role, playtest intake:** when Caio pastes raw feedback ("the gantry looks odd at night"), turn it into PLAYTEST items: symptom, a lead, a priority (P1–P3), an owner lane; one line per item under *Proposed* here; a TESTING row's `#` cell pointed at it if one applies. **No game code.** Never closes: start one whenever Caio has feedback | — | S | 📝 | standing |
