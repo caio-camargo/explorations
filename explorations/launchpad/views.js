@@ -263,12 +263,10 @@ window.refView = async (n) => {
     cam.yaw = yaw; cam.pitch = pitch; cam.dist = dist; render(); window.simulate = () => {}; await settle(); bare();
     return 'Selene, nozzle ' + (len(S.r) - groundR(SELENE, toPF(SELENE, S.r, simT)) + S.yBot).toFixed(1) + ' m up, alive ' + S.alive;
   }
-  // 320–327: the actual contact verdict over land and water. Pin both clocks after
-  // the hit so a slow capture still sees the crown, the cooling folds or the foam.
-  if (n >= 335 && n <= 337) {
+  if (n >= 535 && n <= 537) {
     // Reuse the real ascent from views 50 and 54. The third view prescribes
     // the attitude over the Orbiter track to isolate incidence at the shoulder.
-    const sweep=n===337,heavy=n===336,design=heavy?'Heavy':'Orbiter';
+    const sweep=n===537,heavy=n===536,design=heavy?'Heavy':'Orbiter';
     stackDef=structuredClone(PRESETS[design]);editorChanged();document.getElementById('launch').click();
     S.throttle=1;stage(S);window.simulate=()=>{};
     const frames=[],eng=activeEngines(S),keys=['r','v','w','q','cm','mach','qdyn','aoa','throttle','mass','thrust','yTop','yBot'];
@@ -318,11 +316,11 @@ window.refView = async (n) => {
       return frame
     };
     window.aeroPeak=(frames.findIndex(f=>f.pose.mach>=1)-first)*DT;
-    aeroSeek(window.aeroPeak,n===336?0:1);render();await settle();bare();
+    aeroSeek(window.aeroPeak,n===536?0:1);render();await settle();bare();
     return design+' · '+(sweep?'incidence sweep':'ascent')+' · M '+S.mach.toFixed(2)
   }
-  if (n >= 328 && n <= 334) {
-    const jetsOnly=n===331,depart=n>=332,skim=n===333;
+  if (n >= 528 && n <= 534) {
+    const jetsOnly=n===531,depart=n>=532,skim=n===533;
     // Record a powered approach, cold-gas pulse and four sprung contacts at the simulation timestep.
     const des=toV2(['pod','t1','wren']),tank=des.root.c.find(p=>p.k==='t1');
     tank.c.push({k:'gas',at:{y:.72,a:Math.PI/4,n:2,cy:.5},c:[]},{k:'leg',at:{y:.3,a:Math.PI/4,n:4,cy:.5},c:[]},{k:'rcs',at:{y:.65,a:0,n:4,cy:.5},c:[]});
@@ -379,11 +377,13 @@ window.refView = async (n) => {
       cam.dist=[9.5+1.65*Math.max(0,f.gap),11+Math.max(0,f.gap),7.6+2*Math.max(0,f.gap)][angle];
       return f
     };
-    seleneSeek([3.28,4.06,4.42,.78,1.6,4.9,6.8][n-328],[0,1,2,1,0,1,3][n-328]);render();await settle();bare();
-    return 'Selene landing · '+[ 'main engine','cold gas','feet','cold gas only','liftoff','low pass','launch site' ][n-328]
+    seleneSeek([3.28,4.06,4.42,.78,1.6,4.9,6.8][n-528],[0,1,2,1,0,1,3][n-528]);render();await settle();bare();
+    return 'Selene landing · '+[ 'main engine','cold gas','feet','cold gas only','liftoff','low pass','launch site' ][n-528]
   }
-  if (n >= 320 && n <= 327) {
-    const sea = n >= 322, safe = sea && n !== 325, age = [.32, 1.45, .34, .85, 2.25, .48, 1.9, 2][n - 320];
+  // 520–527: the actual contact verdict over land and water. Pin both clocks after
+  // the hit so a slow capture still sees the crown, the cooling folds or the foam.
+  if (n >= 520 && n <= 527) {
+    const sea = n >= 522, safe = sea && n !== 525, age = [.32, 1.45, .34, .85, 2.25, .48, 1.9, 2][n - 520];
     stackDef = safe ? ['chute', 'crew', 'shield'] : ['pod', 't2', 'petrel'];
     editorChanged(); document.getElementById('launch').click(); window.simulate = () => {};
     const b = TELLUS;
@@ -394,9 +394,9 @@ window.refView = async (n) => {
       if (dot(u, SUN) > .46 && (sea ? h < -200 : h > 80 && h < 420)) break;
     }
     // Two real Tellus beaches. Move seaward from the zero contour along the local slope.
-    const shore = n >= 326;
+    const shore = n >= 526;
     if (shore) {
-      const [edge, uphill, metres] = n === 326
+      const [edge, uphill, metres] = n === 526
         ? [[.8170676868306949,.5734623443633284,-.05950911471743755],[-.1733313265,.1458886504,-.9739983331],1.7]
         : [[.7534651179939977,.5734623443633283,-.3216073002336957],[-.1459972038,.6228613499,.7685886775],2.8];
       u = fromPF(b, norm(madd(mul(edge, b.R), uphill, -metres)), simT);

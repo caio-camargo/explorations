@@ -602,7 +602,7 @@
   const views = readFileSync(new URL('./views.js', import.meta.url), 'utf8');
   H.run(views.replace('new Promise(r => setTimeout(r, 150))', 'Promise.resolve()'));
   const impacts=[];
-  for (const id of [322,326,327]) {
+  for (const id of [522,526,527]) {
     await H.run('window.refView('+id+')');
     impacts.push(JSON.parse(H.run(`(()=>{
       const e=splashes[0], [depth,x,z]=e.bed;
@@ -614,7 +614,7 @@
     !H.errs.length && impacts.every(x=>x.count===1) && open.bottom===null && open.depth>200 &&
     Math.abs(thin.shore-1.7)<.05 && thin.bottom===0 && Math.abs(deeper.shore-2.8)<.05 &&
     deeper.bottom>0 && deeper.bottom<.1, JSON.stringify(impacts));
-  await H.run('window.refView(328)');
+  await H.run('window.refView(528)');
   const landing=JSON.parse(H.run(`(()=>{
     const at=t=>{
       window.seleneSeek(t);
@@ -637,7 +637,7 @@
     !H.errs.length && [burn,pulse,feet,rest].every(f=>f.stable&&f.finite) && burn.main>0 && !burn.jets &&
     !pulse.throttle && pulse.main>0 && pulse.jets>=4 && !pulse.feet && feet.feet===4 && feet.v>0 && feet.v<1.5 &&
     rest.landed && !rest.main && !rest.jets && !rest.feet && !high && rewind===burn.main,JSON.stringify(landing));
-  await H.run('window.refView(331)');
+  await H.run('window.refView(531)');
   const jets=JSON.parse(H.run(`(()=>{
     const f=window.seleneSeek(.78),d=selDustStep(S,null),a=d.launches;
     S.rcsShots=S.rcsJ.N.map((z,j)=>z.d[1]<=0?j:-1).filter(j=>j>=0);
@@ -645,7 +645,7 @@
     return JSON.stringify([f.pose.throttle,a.length,a.every(x=>x.kind===1),away])
   })()`));
   check('only downward jets loft dust in the engine-off drop',jets.join()==='0,4,true,0',JSON.stringify(jets));
-  await H.run('window.refView(332)');
+  await H.run('window.refView(532)');
   const lift=JSON.parse(H.run(`(()=>{
     const start=window.seleneSeek(0),kick=window.seleneSeek(.8),high=window.seleneSeek(4),end=window.seleneSeek(8.5,3);
     const isolated=!PROG.selMarks;
@@ -664,7 +664,7 @@
   })()`));
   check('Selene takeoff leaves four saved prints and a swept patch. Spray widens, thins and clears without a second impact',
     !H.errs.length&&lift.feet===4&&Object.values(lift).every(Boolean),JSON.stringify([lift,H.errs.slice(0,1)]));
-  await H.run('window.refView(333)');
+  await H.run('window.refView(533)');
   const low=JSON.parse(H.run(`(()=>{
     const f=window.seleneSeek(5),a=f.launches.at(-1),y=norm(a.pf),bias=len(cross(y,a.drift));
     return JSON.stringify({gap:f.gap,speed:f.speed,bias,travel:len(sub(a.pf,f.launches[0].pf))})
@@ -1948,7 +1948,7 @@
   const host=boot({renderEvery:1});
   host.run('ttlFound()');host.click({go:'assembly'});host.run('mode="flight"');
   host.run(readFileSync(new URL('./views.js',import.meta.url),'utf8').replace('new Promise(r => setTimeout(r, 150))','Promise.resolve()'));
-  await host.run('window.refView(337)');
+  await host.run('window.refView(537)');
   const pass=JSON.parse(host.run(`(()=>{
     const at=(t,updated=true)=>{
       window.aeroSeek(t,2,updated);render();
