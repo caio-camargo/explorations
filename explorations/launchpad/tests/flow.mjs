@@ -1958,3 +1958,39 @@
     moved&&undone&&redone&&reloaded&&reopened&&merged&&same(order(),expected)&&cleared&&!H.errs.length,
     JSON.stringify({moved,undone,redone,reloaded,reopened,merged,cleared,errors:H.errs.slice(0,2)}));
 }
+
+// flow-78. The illustrated Assembly catalog and its commands leave launch decisions to Rollout.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const H=boot(),r=H.run,e=H.getEl,has=cls=>e('editor').classList.contains(cls);
+  const button=k=>e('edTools').children[0].children.find(b=>b.dataset.cmd===k);
+  r("programNew({wseed:1});ttlFound('agency');go('assembly');BLD.load(PRESETS.Sounding)");
+  const before=r('JSON.stringify([stackDef,PROG.done,PROG.funds,rollChecks()])');
+  const on=has('assemblyDesign')&&e('edPartsBtn').ariaPressed==='true';
+  e('edDesignsBtn').click();
+  const library=has('designsOpen')&&e('edDesignsBtn').ariaPressed==='true'&&e('presets').children.some(b=>b.textContent==='Sounding');
+  e('partFind').select=()=>{};   // apphost inputs lack native selection
+  H.key('/');
+  const search=!has('designsOpen');
+  e('partFind').value='condor';e('partFind').oninput();
+  const condor=e('palette').children.find(b=>b.dataset.part==='condor');
+  const icon=condor?.classList.contains('lock')&&condor.innerHTML.includes('part-picture')&&condor.innerHTML.includes('Condor');
+  e('edFold').click();
+  const folded=!e('partFind').value&&!r('PROG.partList.open.length');
+  button('tools').click();const menu=has('toolOptions');button('tools').click();
+  button('view').click();const clear=has('clearView');button('view').click();
+  check('flow-78: real locked rows have drawings, designs and parts switch, viewing preserves the craft and poll',
+    on&&library&&search&&icon&&folded&&menu&&clear&&!has('clearView')&&!has('toolOptions')&&
+    before===r('JSON.stringify([stackDef,PROG.done,PROG.funds,rollChecks()])'),
+    JSON.stringify({on,library,search,icon,folded,menu,clear}));
+  const build=()=>r('JSON.stringify([S.parts.map(p=>p.d.key),S.events,PROG.funds,rollChecks()])'),flight=build();
+  button('clear').click();
+  const empty=r('BLD.isEmpty(stackDef)')&&e('bRoll').disabled&&button('save').disabled;
+  button('undo').click();
+  const restored=!e('bRoll').disabled&&flight===build();
+  r('BLD.benchOpen(null)');
+  const bench=!has('assemblyDesign')&&e('edPane').classList.contains('bench');
+  r('BLD.benchClose(false)');
+  check('flow-78: clear, undo, payload bench and rocket table keep separate controls',
+    empty&&restored&&bench&&has('assemblyDesign')&&!H.errs.length,JSON.stringify({empty,restored,bench,errors:H.errs.slice(0,2)}));
+}

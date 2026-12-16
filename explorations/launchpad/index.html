@@ -444,6 +444,130 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 #roll #sitePick{font:16px/1.15 var(--f-lit);color:var(--ph)}#roll #sitePick button{font-size:10.5px}
 #roll .ri{font-style:normal;opacity:.62;cursor:help}#roll #rollPlay .glass{white-space:normal}
 #roll select{width:100%;font:12px 'B612',sans-serif;color:var(--ink);background:#1b1c1e;border:1px solid #111;border-radius:3px;padding:3px 4px}#roll #sitePick .dim{color:var(--ph);opacity:.75}
+/* Q680. Only the rocket table uses the paper form. The payload bench owns its layout. */
+#editor .deskOnly{display:none}
+#editor.assemblyDesign{
+  --paper:#f7f1df;--ink:#203b4c;--fg:var(--ink);--acc:#194d75;--dim:#52616a;--line:#a6ab9f;
+  --ok:#206247;--bad:#9a302c;--warn:#8c500a;--edge:clamp(7px,1vw,16px);
+  --catalog:clamp(245px,25.5vw,350px);--readings:clamp(292px,27vw,385px);
+  color:var(--fg);font:14px/1.33 'IBM Plex Sans',sans-serif;
+  & .panel{box-sizing:border-box;border-radius:0;border:1px solid #aea995;background:linear-gradient(115deg,#fcf8ec,#f3ecd7);
+    box-shadow:2px 4px 0 #24190566,0 6px 19px #2518002b;backdrop-filter:none}
+  & .panel.left,& #edPane{top:var(--edge);bottom:var(--edge);max-height:none;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#989888 transparent}
+  & .panel.left{left:var(--edge);width:var(--catalog);display:flex;flex-direction:column;padding:9px 10px;overflow:hidden}
+  & #edPane{right:var(--edge);width:var(--readings)}
+  & button{color:var(--ink);border-radius:2px;background:#fffaf133;border-color:#929e99;padding:3px 6px;line-height:1.25}
+  & button:not(:disabled):hover,& summary:hover{background-color:#e3e9e3}
+  & button.on,& button[aria-pressed=true]{background:#d4e3e6;color:var(--acc)}
+  & button:disabled{opacity:.47;cursor:default}
+  & input{accent-color:var(--acc)}
+  & :focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  & .sub{font-size:12px}
+  & h2,& .bhd2,& .pcat{font:700 11px/1.35 'IBM Plex Sans',sans-serif;color:var(--ink);letter-spacing:.095em}
+  & .left>h1{display:flex;gap:5px;align-items:center;color:var(--acc);margin:0 0 4px;font:400 29px/1 'Bebas Neue',sans-serif;letter-spacing:.045em}
+  & .left>h1 button{font:500 12px 'IBM Plex Sans',sans-serif;letter-spacing:0;padding:3px 5px}
+  & .deskOnly{display:flex}
+  & .deskTitle{margin-right:auto}
+  & .benchBrand,& .left>h1+.sub,& .left>h2,& #hqStrip button,& #bldhelp{display:none}
+  & #hqStrip{gap:2px 6px;margin:0 0 6px;font-size:11px}
+  & #hqStrip .ep{font:14px/1.25 'Courier Prime',monospace;flex:1 0 100%;letter-spacing:0;color:var(--ink)}
+  & #hqStrip .ep b{float:right;font-weight:bold}
+  & #hqStrip #mdlScale{font-size:11px}
+  & #target{position:fixed;bottom:var(--edge);left:calc(var(--catalog) + 2 * var(--edge));right:calc(var(--readings) + 2 * var(--edge));margin:0 auto;
+    width:fit-content;max-width:calc(100vw - var(--catalog) - var(--readings) - 4 * var(--edge));box-sizing:border-box;
+    padding:7px 10px;color:white;background:#203b4c;text-align:center;font-size:13px;pointer-events:none}
+  & #target:empty{display:none}
+  & #target .acc,& #target .warn{color:white}
+  & #target .bmounts{pointer-events:auto;color:white}
+  & #target button{background:var(--paper)}
+  & #partFind{flex:none;margin:0;padding:7px 25px 7px 31px;border:1px solid #949988;border-bottom:2px solid #416888;border-radius:0;
+    background:#fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23214f78' stroke-width='1.7'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12 12l6 6'/%3E%3C/svg%3E") no-repeat 9px center/16px 16px;font-size:15px}
+  & .deskSwitch,& #edTabs{display:flex;border-bottom:1px solid #919c97;background:transparent}
+  & .deskSwitch button,& #edTabs button{flex:1;border:0;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;
+    background:none;padding:10px 3px;color:var(--dim);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:bold}
+  & .deskSwitch button[aria-pressed=true],& #edTabs button[aria-selected=true]{border-color:var(--acc);color:var(--acc)}
+  & .deskSwitch button:hover,& #edTabs button:hover,& #edPane summary:hover{background:#2449640c}
+  & .deskCount{align-items:center;justify-content:space-between;font-size:12px;color:var(--dim);padding:7px 0 2px}
+  & #edFold{background:transparent;white-space:nowrap;font:inherit;border:0;padding:0;color:var(--acc);text-decoration:underline;text-underline-offset:2px}
+  & #palette,& #presets,& #edPane [role=tabpanel]{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#a4a797 transparent;overscroll-behavior:contain}
+  & #palette,& #presets{flex:1;margin:0 -4px;padding:0 4px}
+  &:not(.designsOpen) #presets,&.designsOpen #palette,&.designsOpen #partFind,&.designsOpen .deskCount{display:none}
+  & #palette .pcat{padding:6px 1px 3px;margin:1px 0;border-bottom:1px solid var(--line);text-transform:none;font-size:14px;letter-spacing:0;line-height:1.3;font-weight:600}
+  & #palette button.pcat{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:1px 5px;color:var(--ink);padding-bottom:6px}
+  & #palette .pcat i{grid-area:2/2/3/5;color:var(--dim);font:12px/1.2 'IBM Plex Sans',sans-serif}
+  & #palette .pcat b{font-weight:600}
+  & #palette .pcat em,& #palette .pitem strong{font:600 10px/1.35 'IBM Plex Sans',sans-serif;text-transform:uppercase;font-style:normal;letter-spacing:.045em;color:#165680;border:1px solid;padding:0 3px}
+  & #palette .pcat span{font-weight:400;font-size:12px}
+  & #palette .pitem{padding:6px 3px;column-gap:4px;row-gap:2px;border-color:transparent;border-bottom-color:#a6ab9f77;align-items:center;margin:0}
+  & #palette .pitem b{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:500;line-height:1.19}
+  & #palette .part-picture{flex:none;color:#224c6c}
+  & #palette .pitem span{font:12px/1.2 'IBM Plex Sans',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+  & #palette .pitem small{font-size:11.5px}
+  & #palette .pitem.lock,& #presets button.lock{opacity:1;color:var(--dim)}
+  & #palette button.pitem.on{border-color:var(--acc)}
+  & #palette .pwhy,& #palette .pch{font-size:12px}
+  & #palette .blrow button{width:auto;min-width:0;gap:6px}
+  & #palette .blrow button:last-child{width:45px;justify-content:center}
+  & #palette .blrow button span{font-size:12px}
+  & #palette button.newPayload{border-color:transparent;justify-content:flex-start;color:var(--acc);font-weight:600;font-size:13px}
+  & #presets{display:flex;flex-direction:column}
+  & #presets .blib{order:-2;margin-bottom:5px}
+  & #presets .pcat{padding:4px 0;border-bottom:1px solid var(--line)}
+  & #presets>.pcat{order:-1}
+  & #presets>button{display:flex;align-items:center;justify-content:space-between;border:0;border-bottom:1px solid #a6ab9f88;margin:0!important;text-align:left;padding:7px 2px;font-weight:500}
+  & #presets .pw{font-size:11.5px;max-width:53%;text-align:right}
+  & .blsave input{background:#fffaf0;font-size:14px;border-color:#929e99}
+  & #edTools{top:var(--edge);left:calc(var(--catalog) + 1.55 * var(--edge));right:calc(var(--readings) + 1.55 * var(--edge));
+    width:fit-content;max-width:calc(100vw - var(--catalog) - var(--readings) - 3.1 * var(--edge));margin:0 auto;padding:5px;font-size:13px}
+  & .deskCommands{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+  & .deskCommands button{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:28px;font-size:13px;font-weight:500;position:relative}
+  & .deskCommands button svg{pointer-events:none}
+  & .deskCommands button:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);
+    background:#203b4c;color:white;padding:6px 9px;white-space:nowrap;font-weight:400;font-size:12px;pointer-events:none;z-index:2}
+  & #edToolMenu::before{order:1;content:'▾';font-size:10px}
+  & #deskOptions{display:none;gap:6px;margin:6px 0 0;padding:7px 0 2px;border-top:1px solid var(--line)}
+  &.toolOptions #deskOptions{display:flex;flex-direction:column}
+  & #deskOptions .bgrp:empty{display:none}
+  & #deskOptions .bgrp{justify-content:center}
+  & #deskOptions button{font-size:12px;padding:3px 5px}
+  &.clearView :is(.left,#edPane){visibility:hidden}
+  &.clearView #edTools{max-width:none;left:0;right:0}
+  & #edPoll{background:#ebe6d5;padding:8px 11px;font-size:12.5px}
+  & .edVerdict{font-weight:500}
+  & .edVerdict b{font-size:12px}
+  & #edGoal{color:var(--acc);font-weight:700}
+  & #edChecks summary{align-items:center;gap:1px 7px;padding:8px 0;font-size:14px;font-weight:600}
+  & #edChecks summary small{font-size:12px}
+  & #edPane #edFoot{background:#ebe6d5;border-radius:0}
+  & #siteLine{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+  & #edFoot #bRoll{background:#20517b;color:white;font:600 15px/1.2 'IBM Plex Sans',sans-serif;letter-spacing:.035em;padding:9px;margin:6px 0 0;border:0}
+  & #edPart,& #edStages,& #edChecks{overflow-wrap:anywhere}
+  & #edPart .bsel{border-top:0}
+  & #edStages .srow.inspecting,& #edStages .bstg .over{background:#d8e5e8}
+  & #edStages .snum[aria-pressed=true]{background:#194d75;color:white}
+  & #edStages .schip{color:var(--ink);background:#fffaf0}
+  & #edStages .edBurn summary{color:var(--acc)}
+  & #edAction{color:#f7f1df}
+  & #edStageHelp{display:none}
+  & #edStages .edBurn,& .bsel button{font-size:12px}
+  & #edTotals{font-family:'Courier Prime',monospace;font-weight:bold}
+}
+@media(max-width:1050px),(max-height:720px){
+  #editor.assemblyDesign{--catalog:clamp(225px,26vw,294px);--readings:clamp(258px,28.5vw,317px);--edge:9px}
+  #editor.assemblyDesign #edChecks summary{padding:6px 0}
+  #editor.assemblyDesign .panel.left{padding-top:7px}
+}
+@media(max-width:940px){
+  #editor.assemblyDesign{--catalog:233px;--readings:252px;--edge:7px}
+  #editor.assemblyDesign .left>h1{font-size:24px}
+  #editor.assemblyDesign .left>h1 button{font-size:11px}
+  #editor.assemblyDesign .deskCommands{gap:2px}
+  #editor.assemblyDesign .deskCommands button{padding:3px 4px;font-size:12px}
+}
+@media(max-height:530px){
+  #editor.assemblyDesign .panel.left,#editor.assemblyDesign #edPane{overflow-y:auto}
+  #editor.assemblyDesign :is(#palette,#presets,#edPane [role=tabpanel]){min-height:145px}
+}
 /* Q237. The launch poll, tabs and site stay in sight while the selected pane scrolls. */
 #edTools{top:12px;left:300px;right:384px;padding:6px 9px}
 #edTools .bbar{flex-flow:row wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0}
@@ -508,11 +632,16 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 
 <div id="editor" class="ui">
   <div class="panel left">
-    <h1>LAUNCHPAD <button id="bLog" style="float:right;letter-spacing:0;font-size:11px">Logbook</button></h1><div class="sub">design table</div>
+    <h1><span class="benchBrand">LAUNCHPAD</span> <span class="deskOnly deskTitle">Assembly</span><button id="bLog" style="float:right;letter-spacing:0;font-size:11px">Logbook</button><button class="deskOnly" data-go="program" title="Back to Program [P]">← Program</button></h1><div class="sub">design table</div>
     <div id="hqStrip"></div>
     <h2 title="Click a part, then click the rocket to place it. Right-click a part on the rocket for its options.">Parts</h2><div id="target"></div>
     <input id="partFind" type="search" aria-label="Find parts" aria-keyshortcuts="/" placeholder="Find parts  /" autocomplete="off" spellcheck="false">
-    <div id="partCount" role="status"></div><div id="palette"></div>
+    <div class="deskOnly deskSwitch" role="group" aria-label="Assembly library">
+      <button id="edPartsBtn" aria-controls="palette" aria-pressed="true">Parts</button>
+      <button id="edDesignsBtn" aria-controls="presets" aria-pressed="false">Designs</button>
+    </div>
+    <div class="deskCount"><div id="partCount" role="status"></div><button class="deskOnly" id="edFold">Collapse all</button></div>
+    <div id="palette"></div>
     <h2>Presets</h2><div id="presets"></div>
   </div>
   <div class="panel" id="edTools" role="group" aria-label="Assembly tools"></div>

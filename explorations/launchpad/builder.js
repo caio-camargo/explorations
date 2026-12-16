@@ -234,6 +234,7 @@ function pickUp(p,copy){const n=dnOf(p),D=design();
     if(fp)st.grab=[fp[0]-st.mouse[0],fp[1]-st.mouse[1]];st.stick=st.mouse.slice();if(par)st.lastM={n:par,at:cl(n.at)}}
   snapshot();detachNode(n);st.held=n;st.sel=null;st.ghostKey='';editorChanged()}
 function grab(k,fromList=false){
+  if(!st.bench){showLibrary(false);clearView(false)}
   if(!fromList)el('partFind').value='';
   st.lastPick=k;markSeen(k);
   st.grab=st.stick=st.lastM=null;st.held={k,c:[]};if(PARTS[k].kind==='rover'&&typeof rvPack==='function')st.held.rvd=rvPack();st.sel=null;st.ghostKey='';refresh();partFocus(k);note(`${name(k)}: ${st.bench&&mountOK(PARTS[k])?'click a side, edge or corner of a frame, or a glowing node':'click a glowing node or the side of a part'}`)}
@@ -548,8 +549,146 @@ let topPrev=null;function topView(){if(topPrev==null){topPrev={p:cam.pitch,s:HOO
 function clearDesign(){if(isEmpty(stackDef))return;snapshot();stackDef={v:2,root:null};st.held=null;st.sel=null;st.reframe=true;editorChanged();note('Cleared: pick a part to start (Ctrl+Z brings the design back)')}
 function btn(parent,label,on,fn,tip){const b=document.createElement('button');b.textContent=label;if(on)b.className='on';if(tip)b.title=tip;b.onclick=e=>{e.stopPropagation();fn()};parent.appendChild(b);return b}
 function edit(fn){snapshot();fn();editorChanged()}
+// Q663. Supply the builder's part definition and optionally its catalog key.
+// Static tables below are generated offline from 03ce95ae. No WebGL or DOM reads.
+const partPicture = (() => {
+  const {outlines,profiles} = {"outlines":{"fins":{"w":3.05,"h":0.9,"paths":[[[0.2958,0],[0.7042,0],[0.9875,0.5417],[1,1],[0,1],[0.0125,0.5417]]]},"cfins":{"w":3.05,"h":0.9,"paths":[[[0.2958,0],[0.7042,0],[0.9708,0.4917],[1,0.7292],[0.7458,0.725],[0.7458,1],[0.2542,1],[0.2542,0.725],[0,0.7292],[0.0292,0.4917]],[[0.1792,0.7375],[0.25,0.7375],[0.25,1],[0,1],[0,0.7458]],[[0.75,0.7375],[1,0.7458],[1,1],[0.75,1]]]},"fins25":{"w":6.1,"h":1.8,"paths":[[[0.2958,0],[0.7042,0],[0.9875,0.5417],[1,1],[0,1],[0.0125,0.5417]]]},"cfins25":{"w":6.1,"h":1.8,"paths":[[[0.2958,0],[0.7042,0],[0.9708,0.4917],[1,0.7292],[0.7458,0.725],[0.7458,1],[0.2542,1],[0.2542,0.725],[0,0.7292],[0.0292,0.4917]],[[0.1792,0.7375],[0.25,0.7375],[0.25,1],[0,1],[0,0.7458]],[[0.75,0.7375],[1,0.7458],[1,1],[0.75,1]]]},"rfin":{"w":0.93,"h":0.9,"paths":[[[0,0],[0.0958,0.0333],[0.9167,0.5042],[0.9667,0.5542],[1,0.6542],[1,1],[0,1]]]},"cfin":{"w":0.93,"h":0.9,"paths":[[[0,0],[0.0958,0.0333],[0.9,0.4917],[0.9667,0.5542],[1,0.6542],[1,0.7292],[0.1667,0.725],[0.1667,1],[0,1]],[[0.1792,0.7375],[1,0.7458],[1,1],[0.1792,1]]]},"leg":{"w":1.72,"h":1.97,"paths":[[[0,0],[0.0583,0],[0.0583,0.025],[0.5,0.5208],[0.5167,0.5625],[0.8958,0.9625],[0.9917,0.975],[0.9875,1],[0.7542,1],[0.7458,0.9792],[0.8458,0.95],[0.5333,0.6208],[0.05,0.4458],[0,0.4583],[0,0.4042],[0.0458,0.4042],[0.05,0.4292],[0.475,0.5792],[0.0458,0.0708],[0,0.0708]]]},"bpanel":{"w":0.4259,"h":0.8,"paths":[[[0,0],[1,0],[1,1],[0,1]]]},"wpanel":{"w":2.98,"h":0.604,"paths":[[[0.1958,0],[1,0],[1,1],[0.175,0.9958],[0.175,0.5417],[0,0.5417],[0,0.4583],[0.175,0.4583],[0.175,0.0042]]]},"whip":{"w":0.064,"h":1.014,"paths":[[[0.5625,0],[1,0],[1,0.0292],[0.8417,0.0292],[0.6917,0.4625],[0.7333,0.475],[0.5958,0.8708],[0.7167,0.8833],[0.5875,0.8917],[0.7167,0.9042],[0.5792,0.9125],[0.7167,0.925],[0.2208,0.925],[0.3667,0.9083],[0.2208,0.9042],[0.3708,0.8917],[0.2208,0.8708],[0.3792,0.8708],[0.5125,0.475],[0.5625,0.4583],[0.7083,0.0333],[0.5625,0.0292]],[[0,0.9292],[0.9375,0.9292],[0.9375,1],[0,1]]]},"bant":{"w":3.0975,"h":1.1915,"paths":[[[0.9875,0],[0.9917,0.5042],[0.975,0.2792],[0.0542,0.7083],[0.0333,0.725],[0.0333,1],[0,1],[0,0.4958],[0.0333,0.4958],[0.0417,0.6833],[0.9792,0.2458]]]},"scam":{"w":0.14,"h":0.45,"paths":[[[0.1417,0],[0.6792,0],[0.6792,0.2792],[1,0.2792],[1,0.5208],[0.6792,0.5208],[0.6792,0.7125],[0.7375,0.7125],[0.7375,0.8458],[0.6792,0.8458],[0.6792,1],[0.1417,1],[0.1417,0.8458],[0,0.8458],[0,0.7958],[0.1417,0.7958],[0.1417,0.2042],[0,0.2042],[0,0.1542],[0.1417,0.1542]]]},"ssci":{"w":0.3,"h":0.4,"paths":[[[0,0],[1,0],[1,1],[0,1]]]},"sbatt":{"w":0.204,"h":0.33,"paths":[[[0.2708,0],[0.3417,0],[0.3417,0.0917],[0.6625,0.0917],[0.6625,0],[0.7333,0],[0.7333,0.0917],[0.9917,0.0917],[0.9917,1],[0.0083,1],[0.0083,0.0917],[0.2708,0.0917]]]},"scomp":{"w":0.2,"h":0.3,"paths":[[[0,0],[1,0],[1,1],[0,1]]]},"rcs":{"w":0.154,"h":0.154,"paths":[[[0.3583,0],[0.6417,0],[0.6292,0.175],[0.7917,0.175],[0.7917,0.4375],[0.825,0.4375],[0.825,0.3708],[1,0.3583],[1,0.6417],[0.825,0.6292],[0.825,0.5625],[0.7917,0.5625],[0.7917,0.825],[0.6292,0.825],[0.6417,1],[0.3583,1],[0.3708,0.825],[0.2083,0.825],[0.2083,0.5625],[0.175,0.5625],[0.175,0.6292],[0,0.6417],[0,0.3583],[0.175,0.3708],[0.175,0.4375],[0.2083,0.4375],[0.2083,0.175],[0.3708,0.175]]]},"gas":{"w":0.367,"h":0.7,"paths":[[[0.4375,0],[0.6,0],[0.6,0.0583],[0.5708,0.0583],[0.5708,0.15],[0.8167,0.1833],[1,0.3292],[1,0.3708],[0.9792,0.3708],[0.9792,0.7125],[1,0.7125],[0.9792,0.8333],[0.8167,0.9583],[0.5333,1],[0.2167,0.9583],[0.0542,0.8292],[0.0542,0.7583],[0.0375,0.7583],[0.0375,0.7125],[0.0542,0.7125],[0.0542,0.3708],[0.0375,0.3708],[0.0375,0.3292],[0.2208,0.1833],[0.4625,0.15],[0.4625,0.0583],[0.4375,0.0583],[0.4375,0.0375],[0,0.0375],[0,0.0167],[0.4375,0.0167]]]},"rtg":{"w":0.5,"h":0.55,"paths":[[[0.3583,0],[0.8417,0],[0.8417,0.1125],[0.9958,0.5958],[1,1],[0.7792,1],[0.7792,0.9083],[0.6083,0.9083],[0.6042,1],[0.5917,0.9083],[0.4208,0.9083],[0.4208,1],[0.2,1],[0.2,0.6542],[0.2292,0.5],[0,0.5],[0,0.4083],[0.2625,0.4042],[0.3583,0.1125]]]},"arm":{"w":0.36,"h":0.64,"paths":[[[0,0],[0.5542,0],[0.5542,0.3],[0.6667,0.3],[0.6667,0.2792],[0.7792,0.2792],[0.7792,0.3],[1,0.3],[1,0.7],[0.7792,0.7],[0.7792,0.7208],[0.5542,0.7],[0.5542,1],[0,1]]]},"rvfold":{"w":1.08,"h":1.8,"paths":[[[0,0],[0.075,0],[0.075,1],[0,1]],[[0.925,0],[1,0],[1,1],[0.925,1]]]},"rport":{"w":0.3,"h":1,"paths":[[[0,0],[0.5375,0],[0.6625,0.1],[1,0.1],[1,0.9],[0.6625,0.9],[0.5375,1],[0,1]]]},"bwt":{"w":0.12,"h":0.2,"paths":[[[0,0],[1,0],[1,1],[0,1]]]},"beacon":{"w":0.6,"h":0.61,"paths":[[[0.4333,0],[0.5667,0],[0.5667,0.1292],[0.5333,0.1333],[0.5875,0.2083],[0.6333,0.8375],[1,0.8667],[1,1],[0,1],[0,0.8667],[0.3667,0.8375],[0.4125,0.2083],[0.4667,0.1333],[0.4333,0.1292]]]},"fair":{"w":1.644,"h":3.2131,"paths":[[[0.4833,0],[0.6042,0.0167],[0.7833,0.0917],[0.9375,0.2167],[1,0.3708],[1,0.9375],[0.9208,0.9833],[0.8792,0.9833],[0.8792,1],[0.1208,1],[0.1208,0.9833],[0.0792,0.9833],[0,0.9375],[0,0.3708],[0.0667,0.2083],[0.2167,0.0917]]]},"fair25":{"w":3.288,"h":6.4262,"paths":[[[0.4833,0],[0.6042,0.0167],[0.7833,0.0917],[0.9375,0.2167],[1,0.3708],[1,0.9375],[0.9208,0.9833],[0.8792,0.9833],[0.8792,1],[0.1208,1],[0.1208,0.9833],[0.0792,0.9833],[0,0.9375],[0,0.3708],[0.0667,0.2083],[0.2167,0.0917]]]}},"profiles":{"fair":[[0.625,0],[0.8,0.2],[0.8,2],[0.688,2.54],[0.448,2.9],[0.16,3.14],[0,3.2]],"kick30":[[0.1,0],[0.04,0.08],[0.13,0.14],[0.15,0.22],[0.13,0.3],[0.06,0.35]],"kick80":[[0.14,0],[0.06,0.11],[0.19,0.2],[0.22,0.32],[0.19,0.43],[0.09,0.5]],"kick200":[[0.2,0],[0.08,0.16],[0.28,0.3],[0.32,0.48],[0.28,0.64],[0.13,0.75]],"hthr":[[0.2,0],[0.2,0.12]],"apogee":[[0.1,0],[0.04,0.18],[0.08,0.25],[0.12,0.35]],"wren":[[0.25,0],[0.2398,0.0388],[0.2258,0.0765],[0.2081,0.1133],[0.1867,0.149],[0.1615,0.1837],[0.1326,0.2173],[0.1,0.25],[0.35,0.35],[0.625,0.5],[0.625,0.55]],"sparrow":[[0.3,0],[0.2847,0.0753],[0.2659,0.1469],[0.2436,0.2149],[0.2179,0.2792],[0.1887,0.3398],[0.1561,0.3967],[0.12,0.45],[0.3,0.55],[0.625,0.72],[0.625,0.8]],"petrel":[[0.6,0],[0.5735,0.1377],[0.5344,0.2629],[0.4827,0.3754],[0.4184,0.4754],[0.3415,0.5629],[0.252,0.6377],[0.15,0.7],[0.3,0.8],[0.625,0.9],[0.625,1]],"kestrel":[[0.55,0],[0.5258,0.1255],[0.494,0.2449],[0.4545,0.3582],[0.4073,0.4653],[0.3525,0.5663],[0.2901,0.6612],[0.22,0.75],[0.4,0.9],[0.625,1.15],[0.625,1.3]],"condor":[[0.62,0],[0.5926,0.1895],[0.5581,0.3682],[0.5165,0.5361],[0.468,0.6932],[0.4124,0.8396],[0.3497,0.9752],[0.28,1.1],[0.45,1.3],[0.625,1.65],[0.625,1.9]],"fair25":[[1.25,0],[1.6,0.4],[1.6,4],[1.376,5.08],[0.896,5.8],[0.32,6.28],[0,6.4]],"albatross":[[1.1,0],[1.0516,0.251],[0.9879,0.4898],[0.909,0.7163],[0.8147,0.9306],[0.7051,1.1327],[0.5802,1.3224],[0.44,1.5],[0.8,1.8],[1.25,2.3],[1.25,2.6]]}};
+  const n = x => +x.toFixed(2);
+  const line = pts => 'M'+pts.map(([x,y])=>n(x)+' '+n(y)).join('L')+'Z';
+  const ring = (x,y,r) => 'M'+n(x-r)+' '+n(y)+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0';
+  const fitted = {fins:[17,7],fins25:[22,9],cfins:[17,7],cfins25:[22,9],rfin:[11,11],cfin:[11,11],
+    bpanel:[8,14],wpanel:[22,6],bant:[20,9],whip:[4,16],rcs:[12,12],scam:[8,12],ssci:[9,11],leg:[14,16],
+    gas:[8,14],sbatt:[8,12],scomp:[8,11],arm:[6,9],rvfold:[12,10],rport:[8,14],rtg:[12,13],bwt:[6,8],beacon:[12,14]};
+  // A mark can extend above a shallow ring. Keep the size of the ring itself.
+  function kindMark(k,type,w,h){
+    const x=12,y=9,l=n(x-w/2),r=n(x+w/2),t=n(y-h/2),b=n(y+h/2);
+    if (k==='hthr') return 'M8 11l-1 2h3l-1-2m6 0l-1 2h3l-1-2';
+    if (k==='crew') return 'M10 9h4';
+    switch(type){
+      case 'core':return 'M10 6.7V4h4v2.7M12 4V2.5';
+      case 'batt':return 'M9 4.5h5M11.5 2v5M10 9h4';
+      case 'rwheel':return ring(12,9,3.4)+'M12 6v6';
+      case 'comp':return 'M8 5.5h8M8 12.5h8';
+      case 'spin':return 'M3 5h5m-5 0 2-2m16 10h-5m5 0-2 2';
+      case 'dec':return k==='istage'?'M7 6V3h10v3M7 12v3h10v-3':'M10 5l2-2 2 2M10 13l2 2 2-2';
+      case 'frame':return 'M'+l+' '+t+'L'+r+' '+b+'M'+l+' '+b+'L'+r+' '+t;
+      case 'tank':return k.startsWith('sph')?'':'M'+(l+1)+' '+(t+2.4)+'H'+(r-1)+'M'+(l+1)+' '+(b-2.4)+'H'+(r-1);
+      case 'sci':return 'M9 8v2m3-2v2m3-2v2';
+      case 'ballast':return 'M8 '+b+'l4 -'+h+'M12 '+b+'l4 -'+h;
+      case 'hab':return 'M8 8h1m2 0h1m2 0h1M6 12h12';
+      case 'lab':return 'M10 6h4m-3 0v2l-2 4h6l-2-4V6';
+      case 'cam':return ring(12,9,3.1);
+      case 'ant':return 'M9 4q3 4 6 0M12 6v2';
+      case 'port':return 'M9 7V5h6v2';
+      case 'claw':return 'M8 7 6 4l1-1m9 4 2-3-1-1';
+      case 'bay':return 'M6 7V3l2 1m10 3V3l-2 1';
+      case 'chute':return 'M8 8q4-5 8 0';
+      case 'shield':return 'M7 6h10';
+      default:return '';
+    }
+  }
+  function picture(d,k=d?.key??d?.k,large=false){
+    if(!d?.prof?.length)return '';
+    const prof=profiles[k]||d.prof,mesh=outlines[k],side=mesh&&fitted[k],type=d.kind;
+    const dia=2*Math.max(...prof.map(p=>p[0])),height=Math.max(...prof.map(p=>p[1]),d.h);
+    if(!(dia>0&&height>0))return '';
+    const step=dia<.75?0:dia<=1.65?1:2;
+    let w=[9,14,22][step],h=Math.max(3,Math.min(16,16*Math.log(height/dia/.14)/Math.log(5.9/.14)));
+    let body='',mark='';
+    if(side){
+      [w,h]=side;
+      const x=(24-w)/2,y=(18-h)/2;
+      body=mesh.paths.map(p=>line(p.map(([u,v])=>[x+u*w,y+v*h]))).join('');
+      if(type==='fins')mark='M'+n(x+.3*w)+' '+n(y)+'v'+h+'M'+n(x+.7*w)+' '+n(y)+'v'+h;
+      if(k==='cfins'||k==='cfins25'||k==='cfin')mark+='M'+n(x)+' '+n(y+.76*h)+'h'+w;
+      if(k==='bpanel')mark='M12 2v14M8 6h8M8 11h8';
+      if(k==='wpanel')mark='M10 6v6m4-6v6m4-6v6';
+      if(k==='sbatt')mark='M10 7h4m-2-2v4m-2 3h4';
+      if(k==='scomp')mark='M10 6h4m-4 3h4m-4 3h4';
+      if(k==='ssci')mark='M10 6h4v3h-4zM10 12h4';
+      if(k==='scam')mark='M16 7l3-2v7l-3-2';
+      if(k==='rcs')mark=ring(12,9,1.5);
+      if(k==='rvfold')mark='M7 6h10v5H7z'+ring(9,13,2)+ring(15,13,2);
+      if(k==='arm')mark='M15 8l3-5h3m0-1v3';
+      if(k==='rport')mark='M16 6h3v6h-3';
+      if(k==='gas')mark='M10 2V1h4v1';
+    }else{
+      if(large){const f=Math.min(22/dia,16/height);w=dia*f;h=f*height}
+      const point=([r,y],sign)=>[12+sign*w*r/dia,9+h*(.5-y/height)];
+      body=line([...prof.map(v=>point(v,1)),...prof.slice().reverse().map(v=>point(v,-1))]);
+      if(type==='fair')mark='M12 '+n(9-h/2)+'v'+n(h)+'M'+n(12-w/2)+' '+n(9+h*.32)+'h'+n(w);
+      else if(type==='engine'&&prof.length>2){
+        const neck=prof.reduce((a,p)=>a[0]<p[0]?a:p);
+        mark=line([point(neck,1),point(neck,-1)]);
+      }else if(!large)mark=kindMark(k,type,w,n(h));
+    }
+    const weight=large?.33:1.13;
+    return '<svg class="part-picture" aria-hidden="true" focusable="false" width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="'+weight+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+body+'"/>'+(mark?'<path d="'+mark+'" stroke-width="'+(large?.29:1)+'"/>':'')+'</svg>';
+  }
+  return picture;
+})();
+
+// Q680. Reuse the builder actions, including the keyboard path and undo stacks.
+// The bench owns its own tools. Rocket-only view preferences never touch the save.
+let optionsOpen=false;
+function showLibrary(on){
+  el('editor').classList.toggle('designsOpen',on);
+  el('edPartsBtn').ariaPressed=String(!on);
+  el('edDesignsBtn').ariaPressed=String(on)}
+function showOptions(on){
+  optionsOpen=on;
+  el('editor').classList.toggle('toolOptions',on);
+  const menu=el('edToolMenu');if(menu)menu.ariaExpanded=String(on)}
+function clearView(on){
+  el('editor').classList.toggle('clearView',on);
+  const view=el('edView');if(view)view.ariaPressed=String(on)}
+function assemblyBar(bar,history){
+  const editor=el('editor'),strip=document.createElement('div');
+  strip.className='deskCommands';
+  const icon=(b,label,path,key,caption='')=>{
+    b.title=label;b.ariaLabel=label;b.dataset.cmd=key;
+    b.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'+caption;
+    return b};
+  const action=(name,path,id,fn,caption='')=>icon(btn(strip,'',false,fn),name,path,id,caption);
+  const [undo,redo,save,clear]=history.children;
+  icon(undo,'Undo · Ctrl+Z','M7 3L2 8l5 5M2 8h10a4.5 4.5 0 0 1 0 9H9','undo');
+  icon(redo,'Redo · Ctrl+Y','M13 3l5 5-5 5M18 8H8a4.5 4.5 0 0 0 0 9h3','redo');
+  strip.appendChild(undo);strip.appendChild(redo);
+  const menu=action('Mounts, snap and joint loads','M2 5h4m4 0h8M2 10h9m4 0h3M2 15h3m4 0h9M6 3v4h4V3zM11 8v4h4V8zM5 13v4h4v-4z','tools',()=>showOptions(!optionsOpen),'Tools ×'+st.sym);
+  menu.id='edToolMenu';menu.ariaLabel='Tools ×'+st.sym+' · Mounts, snap and loads';menu.setAttribute?.('aria-controls','deskOptions');menu.ariaExpanded=String(optionsOpen);
+  bar.id='deskOptions';
+  action('Top view · T','M2 10Q10-2 18 10Q10 22 2 10ZM13 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0','top',()=>{topView();refresh()}).ariaPressed=String(!!topPrev);
+  action('Fit rocket in view','M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5M10 5l2 3v6H8V8z','fit',()=>{
+    topPrev=null;cam.edY=0;cam.pitch=-.05;st.reframe=true;frameCam();refresh()}).disabled=isEmpty(stackDef);
+  icon(save,'Save design','M3 2h11l3 3v13H3ZM6 2v6h7V2M6 18v-6h8v6','save','Save');
+  strip.appendChild(save);
+  icon(clear,'Clear rocket · Undo restores it','M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M8 8v7m4-7v7','clear');
+  strip.appendChild(clear);
+  const view=action('Hide or show panels','M2 3h16v14H2ZM6 3v14M14 3v14','view',()=>{
+    showOptions(false);clearView(!editor.classList.contains('clearView'))});
+  view.id='edView';view.ariaPressed=String(editor.classList.contains('clearView'));
+  // Tab order follows the visible controls. A focused tool survives its own redraw.
+  const box=el('edTools');box.innerHTML='';box.appendChild(strip);box.appendChild(bar)}
+function initAssembly(){
+  const editor=el('editor');
+  el('edPartsBtn').onclick=()=>showLibrary(false);
+  el('edDesignsBtn').onclick=()=>showLibrary(true);
+  el('edFold').onclick=()=>{
+    PROG.partList={...partList(),open:[]};st.lastPick=null;
+    HOOK.save?.();el('partFind').value='';partRows()};
+  addEventListener('pointerdown',e=>{
+    if(optionsOpen&&!el('edTools').contains(e.target))showOptions(false)});
+  addEventListener('keydown',e=>{
+    if(!here()||st.bench||e.key!=='Escape')return;
+    if(optionsOpen||editor.classList.contains('clearView')){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(optionsOpen){showOptions(false);el('edToolMenu')?.focus()}
+      else clearView(false)}
+  },true);
+  showLibrary(false)}
 function panel(){
   const box=el('stack');if(!box)return;box.innerHTML='';
+  const command=document.activeElement?.dataset?.cmd;
   const tools=el('edTools'),sequence=el('edSequence');tools.innerHTML=sequence.innerHTML='';
   if(st.bench){const e=payById(st.bench.id),bn=document.createElement('div');bn.className='bstg';box.appendChild(bn);
     bn.innerHTML=`<div class="bhd2">Payload bench</div><div class="blsave"><input id="pbName" maxlength="40" value="${esc(e?e.name:'')}" title="its name"></div>`;
@@ -574,13 +713,14 @@ function panel(){
   const t3=document.createElement('div');t3.className='bgrp';bar.appendChild(t3);
   btn(t3,'↶ undo',false,()=>restore(st.undo,st.redo),'Ctrl+Z').disabled=!st.undo.length;
   btn(t3,'↷ redo',false,()=>restore(st.redo,st.undo),'Ctrl+Y').disabled=!st.redo.length;
-  if(!st.bench)btn(t3,'save design…',false,()=>{const i=el('blName');if(!i)return;i.scrollIntoView({block:'center'});i.focus()},'keep it under Your designs').disabled=isEmpty(stackDef);
+  if(!st.bench)btn(t3,'save design…',false,()=>{showLibrary(true);showOptions(false);clearView(false);const i=el('blName');if(!i)return;i.scrollIntoView({block:'center'});i.focus()},'keep it under Your designs').disabled=isEmpty(stackDef);
   btn(t3,'✕ clear design',false,clearDesign,'remove every part (Ctrl+Z undoes)').disabled=isEmpty(stackDef);
   const dn=depNodes();if(dn.length){const t4=document.createElement('div');t4.className='bgrp';t4.innerHTML='<span class="dim">deploy</span>';bar.appendChild(t4);
     const all=on=>edit(()=>{design();for(const n of dn)if(on)n.dep=true;else delete n.dep});
     btn(t4,'extend all',dn.every(n=>n.dep),()=>all(true),'legs down, solar wings out, bay doors open, as they will roll out');
     btn(t4,'retract all',!dn.some(n=>n.dep),()=>all(false),'everything stowed for launch')}
   clearStage();st.inspect=null;st.hiKey='';
+  if(!st.bench){assemblyBar(bar,t3);if(command)tools.querySelector('[data-cmd="'+command+'"]')?.focus()}
   if(!isEmpty(stackDef))staging(st.bench?box:sequence);
   else sequence.textContent='Add parts to plan the stages.';
   const n=st.sel;const sel=document.createElement('div');sel.className='bsel';box.appendChild(sel);
@@ -764,7 +904,7 @@ function staging(box){
   S0.forEach((s,i)=>{
     gap(i);const r=document.createElement('div');r.className='srow';wrap.appendChild(r);zone(r,i,true);
     const h=btn(r,String(i+1),false,()=>{},'Inspect stage '+(i+1)+' · drag to move · Alt + ↑ / ↓');
-    h.className='snum';h.ariaLabel='Inspect stage '+(i+1);h.ariaKeyShortcuts='Alt+ArrowUp Alt+ArrowDown';
+    h.className='snum';h.ariaLabel='Inspect stage '+(i+1);h.ariaKeyShortcuts='Alt+ArrowUp Alt+ArrowDown';h.setAttribute?.('aria-describedby','edStageHelp');
     start(r,{stage:i});inspect?.bind(r,h,i,j=>move(i,j));
     const chips=document.createElement('div');chips.className='sactions';r.appendChild(chips);
     s.forEach((a,j)=>{
@@ -822,10 +962,18 @@ function partRows(){
   if(!here()){st.lastPick=null;find.value=''}
   const query=(find.value||'').trim().toLowerCase();
   pal.innerHTML='';cardAt(null);
+  const purpose={pod:'Capsules, probes and instruments',les:'Pull the crew clear',tank:'Store propellant',engine:'Provide thrust',
+    dec:'Fairings, supports and separators',hab:'Build and equip a station',rover:'Explore the surface',comp:'Generate and store electricity',
+    rcs:'Turn and steady the rocket',cone:'Fins, nose cones and parachutes',locked:'Available to design with'};
   const heading=(id,label,unseen=0)=>{
     const h=document.createElement(query?'div':'button'),open=!!query||prefs.open.includes(id);
     h.className='pcat';h.dataset.cat=id;
-    const title=()=>{h.textContent=(query?'':open?'▾ ':'▸ ')+label+(unseen?' · '+unseen+' new':'')};
+    const title=()=>{
+      const marker=query?'':open?'▾ ':'▸ ',parts=label.match(/^(.+) \((\d+)\)$/);
+      if(st.bench||!parts){h.textContent=marker+label+(unseen?' · '+unseen+' new':'');return}
+      h.innerHTML='<span>'+marker+'</span><b>'+esc(parts[1])+'</b><span>'+parts[2]+'</span>'+
+        (unseen?'<em>'+unseen+' new</em>':'')+
+        (purpose[id]&&!query?'<i>'+purpose[id]+'</i>':'')};
     title();
     if(!query){h.ariaExpanded=String(open);
       h.onclick=()=>{
@@ -836,8 +984,8 @@ function partRows(){
     for(const e of payDesigns()){const r=document.createElement('div'),b=document.createElement('button'),ed=document.createElement('button');r.className='blrow';
       b.innerHTML=`${esc(e.name)}<span>${e.d&&e.d.root?Math.round((e.m||0)*1000)+' kg':'empty'}</span>`;b.title='pick it up: put it on top of a stage, inside a fairing';b.onclick=()=>grabPay(e);
       if(st.held&&isPay(st.held)&&st.held.pid===e.id)b.classList.add('on');
-      ed.textContent='✎';ed.title='open it on the payload bench';ed.onclick=()=>benchOpen(e);r.append(b,ed);pal.appendChild(r)}
-    const nb=document.createElement('button');nb.innerHTML='+ New payload<span>bench</span>';nb.title='design a satellite on the payload bench, apart from the rocket';nb.onclick=()=>benchOpen(null);pal.appendChild(nb)}
+      ed.textContent='Edit';ed.title='open it on the payload bench';ed.onclick=()=>benchOpen(e);r.appendChild(b);r.appendChild(ed);pal.appendChild(r)}
+    const nb=document.createElement('button');nb.className='newPayload';nb.textContent='+ New payload';nb.title='design a satellite on the payload bench, apart from the rocket';nb.onclick=()=>benchOpen(null);pal.appendChild(nb)}
   const CAT=[['Command & payload',['pod','core','bio','sci','cam','ant','ballast']],['Crew escape',['les']],['Tanks',['tank']],['Engines',['engine']],['Structure',['dec','fair','frame','adapt','port','claw','bay','bwt']],['Station',['hab','lab','arm','beacon']],['Surface',['rover','leg']],['Power',['comp','batt','solar','rtg']],['Control',['rcs','gas','rwheel','spin']],['Aero & recovery',['cone','fins','rfin','chute','shield']]];
   // a part kind no category names still shows up, under "Other" — new parts from other sessions must not vanish
   const named=new Set(CAT.flatMap(c=>c[1])),rest=[...new Set(Object.values(PARTS).filter(d=>!d.radialOnly&&!d.payOnly&&!named.has(d.kind)).map(d=>d.kind))];
@@ -852,7 +1000,8 @@ function partRows(){
     const d=PARTS[k],b=document.createElement('button'),mission=grantName(k);
     const spec=d.kind==='engine'?`${d.thrust} kN · ${d.ispV}s`:d.kind==='tank'?`${d.wet} t`:`${d.m} t`;
     b.dataset.part=k;b.className='pitem'+(lock?' lock':'');
-    b.innerHTML=`<b>${esc(d.name)}</b><span>${spec}</span>`+
+    const figure=st.bench?'':partPicture(d,k);
+    b.innerHTML=`<b>${figure}${esc(d.name)}</b><span>${spec}</span>`+
       (mission?`<small>${isNew?'<strong>NEW</strong> ':''}${esc(mission)}</small>`:'');
     if(isNew){
       // Wait for movement on this button. A list redrawn under a still cursor isn't a visit.
@@ -877,7 +1026,7 @@ function partRows(){
     group.h.classList.add('plock');group.h.title='Opened by a mission or an era. You can design with these parts, but cannot launch yet.';
     if(st.lockOpen)for(const c of shut){const ch=document.createElement('div');ch.className='pch';ch.textContent=c.name;pal.appendChild(ch);
       for(const g of c.groups){const r=document.createElement('div');r.className='pwhy';r.textContent=g.line;pal.appendChild(r);for(const k of g.keys)partBtn(k,group,false,true)}}}
-  el('partCount').textContent=!query?'':!keys.length?'No parts found. Clear the search to see all categories.':
+  el('partCount').textContent=!query?(st.bench?'':(keys.length-n)+' parts'):!keys.length?'No parts found. Clear the search to see all categories.':
     `${keys.length} match${keys.length===1?'':'es'} · ${n} locked`}
 function palette(){partRows();
   const pre=el('presets');pre.innerHTML='';
@@ -891,6 +1040,7 @@ function palette(){partRows();
       b.title=`Waits for ${W.map(w=>w.era!=null?`the ${w.short.toLowerCase()} era`:`“${w.short}”`).join(', ')}: it loads, but cannot launch until they open`}
     else b.textContent=k;
     b.onclick=()=>{snapshot();loadDesign(PRESETS[k])};pre.appendChild(b)}
+  const heading=document.createElement('div');heading.className='pcat';heading.textContent='Presets';pre.appendChild(heading);
   library(pre)}
 // ---- your designs: save the one on the stand under a name; every launch files its design under "Launched" (designLaunched)
 function library(box){if(typeof designLib!=='function'||typeof PROG==='undefined')return;const L=designLib(),w=document.createElement('div');w.className='blib';box.appendChild(w);
@@ -924,6 +1074,7 @@ function pinTo(){const r=!isEmpty(stackDef)&&rootPart(),old=st.pin;
 function changed(){
   if(isEmpty(stackDef)){shipMesh&&shipMesh.free();shipMesh=null;if(S)S.ana=null;st.pin=null}   // the plate stays put while it's empty (Q327)
   else{pinTo();const up=typeof screenNow==='function'&&screenNow()!=='assembly'?0:LIFT+st.gap;S.pf=mul(S.site.u,TELLUS.R+S.site.h-S.yBot+up);syncLanded(S)}   // above the chosen launch site's levelled pad; it hangs there only in the Assembly: the Rollout, the Program's backdrop and the rest stand it on the pad (Q346, PLAYTEST #83)
+  if(st.bench||!here()){showLibrary(false);showOptions(false);clearView(false)}
   st.hover=null;st.ghostKey='';st.hiKey='';refresh()}
 // the plate the design stands on, in the ship's frame (y from the CoM): its bottom, or lower while parts below were removed
 const foot=()=>S.yBot-(mode==='editor'&&st.gap||0);
@@ -931,7 +1082,7 @@ function frameCam(){if(!st.reframe||isEmpty(stackDef))return;st.reframe=false;
   let w=0;for(const p of S.parts)w=Math.max(w,Math.hypot(p.pos[0],p.pos[2])+p.d.r);cam.dist=Math.max(st.bench?4:14,S.len*(st.bench?2.5:1.5),w*(st.bench?5:12));cam.pitch=topPrev?Math.PI/2:-0.05;cam.edY=0}   // the bench works at satellite scale (Q416)
 
 // ---- input. Capture-phase on window, so the main script's camera drag only sees what we let through.
-function init(){if(st.inited)return;st.inited=true;HOOK.edStill=true;HOOK.edDraw=draw;HOOK.edOverlay=overlay;
+function init(){if(st.inited)return;st.inited=true;initAssembly();HOOK.edStill=true;HOOK.edDraw=draw;HOOK.edOverlay=overlay;
   const css=document.createElement('style');css.textContent=`
 .bmounts{display:flex;gap:2px;align-items:center;flex-wrap:wrap;margin-top:4px;color:var(--fg)}.bmounts button{padding:0 4px;font-size:11px}.bmounts button.on{background:var(--acc);color:#000}
 .blsave{display:flex;gap:4px;margin:2px 0 4px}.blsave input{flex:1;min-width:0;font:inherit;font-size:11px;background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--line);padding:1px 4px}
@@ -981,12 +1132,12 @@ function init(){if(st.inited)return;st.inited=true;HOOK.edStill=true;HOOK.edDraw
     if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();restore(st.redo,st.undo);return}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     {const T={a:[0,-1],d:[0,1],w:[1,1],s:[1,-1],q:[2,-1],e:[2,1]}[k];if(T&&tiltNode()){e.preventDefault();tilt(T[0],T[1]);return}}   // (Q619) the bench's tilt keys
-    if(k==='/'&&!(typeof ovTop==='function'&&ovTop())){e.preventDefault();const f=el('partFind');f.focus();f.select();return}
+    if(k==='/'&&!(typeof ovTop==='function'&&ovTop())){e.preventDefault();if(!st.bench){showLibrary(false);clearView(false)}const f=el('partFind');f.focus();f.select();return}
     if(k==='x'){const i=SYM.indexOf(st.sym);st.sym=SYM[(i+(e.shiftKey?SYM.length-1:1))%SYM.length];st.ghostKey='';refresh()}
     else if(k==='c'){st.snap=!st.snap;refresh()}
     else if(k==='r'){st.dec=!st.dec;refresh()}
     else if(k==='v'){st.fairHide=!st.fairHide;refresh()}   // the payload fairing's shell hidden (Q512)
-    else if(k==='t'){topView()}   // (flow, Q405) straight down at the design, to see the CoM off the axis
+    else if(k==='t'){topView();if(!st.bench)refresh()}   // (flow, Q405) straight down at the design, to see the CoM off the axis
     else if(k==='escape'){if(st.held)drop();else if(st.sel){st.sel=null;refresh()}}
     else if(k==='delete'||k==='backspace'){e.preventDefault();if(st.held){const h=st.held;drop();note(`${name(h.k)} discarded (undo brings it back)`)}else if(st.hover)del(st.hover);else if(st.sel)del(st.sel)}});
   const find=el('partFind'),pal=el('palette');

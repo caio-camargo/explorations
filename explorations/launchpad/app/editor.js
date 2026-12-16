@@ -252,12 +252,13 @@ function edChecksHTML(checks,locked,c){
 
 function editorChanged(){
   const empty=BLD.isEmpty(stackDef),bench=BLD.bench();
+  $('editor').classList.toggle('assemblyDesign',!bench);
   if(!bench&&isV2(stackDef))paySync(stackDef);   // blocks follow their payload's bench copy (Q416)
   if(!empty){resetShip();S.ana=bench?null:analyze(S)}
   edPlan=bench||empty?null:stageStats(stackDef);
   BLD.panel();edShowTab(edTab);
   $('edAim').classList.toggle('hidden',!!bench||empty);
-  {const r=$('bRoll');if(r){r.disabled=!!bench;r.style.opacity=bench?.45:'';r.textContent=bench?'ON THE PAYLOAD BENCH':'BUILD AND LAUNCH ▶ [L]';r.title=bench?'on the payload bench: Done goes back to the rocket':'build it for real: the launch site, the checks, then LAUNCH'}}
+  {const r=$('bRoll');if(r){r.disabled=!!bench||empty;r.style.opacity=r.disabled?.45:'';r.textContent=bench?'ON THE PAYLOAD BENCH':'Review rollout →';r.title=bench?'on the payload bench: Done goes back to the rocket':'build it for real: the launch site, the checks, then LAUNCH'}}
   if(!bench&&!empty){
     const aim=document.activeElement?.dataset?.aim;
     $('aimBox').innerHTML=aimHTML();
@@ -265,7 +266,7 @@ function editorChanged(){
   if(bench||empty){
     $('edPoll').innerHTML=$('edHandling').innerHTML=$('edAction').innerHTML=$('edTotals').textContent='';
     $('edGoal').textContent='Flight aim';
-    $('stats').innerHTML=bench?benchHTML(empty):'<div class="dim">Add parts to check the craft.</div>';
+    $('stats').innerHTML=bench?benchHTML(empty):'<h2>Start a design</h2>Pick a part and click the table to place it. Open Designs to load a rocket.';
     if(bench){BLD.frameCam();renderProgram()}return}
   BLD.frameCam();
   const cost=vesselCost(S.parts),ok=cost.cost<=PROG.funds+1e-9;

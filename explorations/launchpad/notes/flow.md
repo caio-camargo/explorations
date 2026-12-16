@@ -1,5 +1,5 @@
 # Launchpad notes — Flow
-**Version**: 1.0.35 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
+**Version**: 1.0.36 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -2596,3 +2596,15 @@ the result. The simulation, Rollout verdict, parts palette and flight HUD are un
 
 Flow-75 compares the visible rows against stage() for Crossfeed, spin, group commands, a custom fairing-first
 payload, history, program reload and explicit merge. Human follow-up is TESTING 480.
+
+## v1.441 — Paper Assembly and illustrated parts (2026-12-16, flow, Q680 and Q663)
+
+The rocket table uses the Form palette from ELEMENTS § 6.4. The Q663 drawings use part profiles and
+fixed outlines for side mounts. Text, dimensions and the mission that opens a part stay beside each picture.
+Parts and Designs switch between the existing lists. The save command opens the library and focuses the
+name. The controls over the view use the builder's existing actions. Tools opens the mount and joint controls.
+Escape restores the panels after a clear view. The payload editor keeps its own controls.
+
+The launch poll, stage calculations, handling, part selection, career data and save format stay with their
+existing owners. Test flow-78 covers the library switch, a locked engine, view changes, clear and undo,
+and returning to the rocket after opening the payload bench.
