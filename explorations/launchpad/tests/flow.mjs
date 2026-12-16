@@ -201,7 +201,7 @@
   const r = cut(page, 'function render(){', '\nfunction nuToT');
   const skips = /if\(!desk\)\{const selD=[^;]*;SELD_RT\.on=false;for\(const prog of PDEPTH/.test(r) && /if\(!DF\)\{const th=bodyTheta\(TELLUS,simT\);for\(const t of SITES\)/.test(r) && /if\(!DF\)\{gl\.uniform1f\(m\.uPadM,1\);drawPadRig/.test(r)
     && /if\(!DF&&len\(camW\)<TELLUS\.R\+CITY_ALT\)/.test(r) && /if\(!DF\)drawPadGlow/.test(r);
-  const lamp = /const lit=DF\?\(\)=>1:/.test(r) && /if\(DF\)deskLight\(m,DF\)/.test(r) && /deskShadowM\(DF,camW,Mship\)/.test(r) && /if\(DF\)deskDraw\(drawMesh,m,DF\)/.test(r);
+  const lamp = /const lit=DF\?\(\)=>1:/.test(r) && /if\(DF\)\{\s*if\(rehearsal\)\{[^}]*\}\s*deskLight\(m,DF\)/.test(r) && /deskShadowM\(DF,camW,Mship\)/.test(r) && /if\(DF&&!rehearsal\)deskDraw\(drawMesh,m,DF\)/.test(r) && /if\(DF&&!rehearsal\)\{\s*gl\.enable\(gl\.BLEND\)/.test(r);
   check('flow-11: the Assembly is a scale model on a desk (a kit scale under 45 cm; no sky, pads or cities there; lamp light and its shadow); only the Assembly',
     fit && tight && only && skips && lamp, `scales ${picks.map(([h, n]) => `${h} m→1:${n}`).join(', ')} · fit ${fit} · tight ${tight} · assembly only ${only} · skips ${skips} · lamp ${lamp}`);
 }
@@ -600,7 +600,7 @@
   const near = basis(0.35, Math.PI / 2 - 1e-4), cont = len(sub(near.R, top.R)) < 1e-3 && len(sub(near.U, top.U)) < 1e-3;   // no flip at the pole
   const clamp = page.includes('cam.pitch=clamp(cam.pitch+dy*.005,-Math.PI/2,Math.PI/2)');
   const bsrc = readFileSync(new URL('./builder.js', import.meta.url), 'utf8');
-  const tkey = bsrc.includes("else if(k==='t'){topView()}") && bsrc.includes('<b>T</b> top view') && bsrc.includes('cam.pitch=topPrev?Math.PI/2:-0.05');
+  const tkey = bsrc.includes("else if(k==='t'){topView()") && bsrc.includes("action('Top view · T'") && bsrc.includes('cam.pitch=topPrev?Math.PI/2:-0.05');
   check('flow-28: the camera looks straight down: the same view at other angles, an orthonormal basis with no flip at the pole, the pitch to ±90°, T for a top view in the Assembly',
     same && ortho && cont && clamp && tkey, `same ${same} · orthonormal at the pole ${ortho} · continuous ${cont} · clamp ${clamp} · T ${tkey}`);
 }
@@ -1966,6 +1966,11 @@
   const button=k=>e('edTools').children[0].children.find(b=>b.dataset.cmd===k);
   r("programNew({wseed:1});ttlFound('agency');go('assembly');BLD.load(PRESETS.Sounding)");
   const before=r('JSON.stringify([stackDef,PROG.done,PROG.funds,rollChecks()])');
+  const pitch=r('cam.pitch=.27');H.key('t');
+  const overhead=r('cam.pitch===Math.PI/2')&&button('top').ariaPressed==='true';
+  H.key('t');
+  check('flow-78: T and the top view button agree and restore pitch',
+    overhead&&r('cam.pitch')===pitch&&button('top').ariaPressed==='false');
   const on=has('assemblyDesign')&&e('edPartsBtn').ariaPressed==='true';
   e('edDesignsBtn').click();
   const library=has('designsOpen')&&e('edDesignsBtn').ariaPressed==='true'&&e('presets').children.some(b=>b.textContent==='Sounding');

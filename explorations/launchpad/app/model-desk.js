@@ -20,7 +20,8 @@ let DESK_NM={st:null,sv:null,n:-1,v:''};   // deskName's last answer: it runs ev
 const deskName=()=>{const st=S.stack||stackDef,SV=PROG.designs&&PROG.designs.saved||[];if(DESK_NM.st===st&&DESK_NM.sv===SV&&DESK_NM.n===SV.length)return DESK_NM.v;
   const K=typeof designKey==='function'&&designKey,k=K&&K(st),sv=k&&SV.find(d=>K(d.stack)===k);   // the player's own name for it, if saved (v1.129)
   DESK_NM={st,sv:SV,n:SV.length,v:String(sv&&sv.name||typeof designName==='function'&&designName(st)||'').toUpperCase().slice(0,24)};return DESK_NM.v};
-const deskKey=N=>`${N}|${deskName()}|${typeof schoolOf==='function'?schoolOf(0):0}|${typeof crewGen==='function'?crewGen():0}|${S.parts.length}|${S.len.toFixed(2)}|${(S.yBot-deskFoot()).toFixed(2)}`;
+const deskIsPayload=()=>typeof BLD!=='undefined'&&!!BLD.bench?.();
+const deskKey=N=>`${N}|${deskIsPayload()}|${deskName()}|${typeof schoolOf==='function'?schoolOf(0):0}|${typeof crewGen==='function'?crewGen():0}|${S.parts.length}|${S.len.toFixed(2)}|${(S.yBot-deskFoot()).toFixed(2)}`;
 // the desk's mesh in model metres × N, origin at the model's foot (the base plate's top), y up
 function deskMesh(N){const key=deskKey(N);if(deskMeshes.has(key))return deskMeshes.get(key);const a=[],bulb=[],k=N,B=(c,h,col)=>box(a,c.map(x=>x*k),h[0]*k,h[1]*k,h[2]*k,col);
   const WOOD=[.3,.17,.09],WOOD2=[.2,.11,.06],PAPER=[.78,.75,.67],INK=[.16,.2,.32],LAMP=[.18,.32,.26],BRASS=[.75,.58,.25,1],GREY=[.5,.5,.52,1];
@@ -73,7 +74,7 @@ function deskMesh(N){const key=deskKey(N);if(deskMeshes.has(key))return deskMesh
     B([bx,(T+.48+y+.03)/2,bz],[.005,(y+.03-T-.48)/2+.005,.005],BRASS);
     lathe(a,[[.075*k,-.05*k,LAMP],[.05*k,-.01*k,LAMP],[.02*k,.02*k,LAMP],[.012*k,.03*k,LAMP]],[x*k,y*k,z*k],28,[false,true]);
     lathe(bulb,[[.001*k,-.047*k,[1,.9,.65]],[.022*k,-.04*k,[1,.9,.65]],[.022*k,-.03*k,[1,.9,.65]]],[x*k,y*k,z*k],16)}   // the bulb: its own mesh, drawn glowing
-  {const fx=.05*k,fz=.025*k;   // the scale figure, a real 1.8 m person on the base plate: (Q276) one of our crew, in the program's suit
+  if(!deskIsPayload()){const fx=.05*k,fz=.025*k;   // the scale figure, a real 1.8 m person on the base plate: (Q276) one of our crew, in the program's suit
     if(typeof crewFigure==='function'){const f=SUIT_ART.launch(schoolOf(0),crewGen(),0)||crewFigure(suitOf(schoolOf(0),crewGen()),'stand',0);for(let i=0;i<f.length;i+=VX)a.push(f[i]+fx,f[i+1],f[i+2]+fz,...f.slice(i+3,i+VX))}
     else lathe(a,[[.14,0,C.BK],[.16,.05,C.BK],[.15,.8,[.85,.85,.82]],[.21,1.25,[.85,.85,.82]],[.19,1.45,[.85,.85,.82]],[.07,1.5,[.85,.7,.6]],[.1,1.6,[.85,.7,.6]],[.1,1.7,[.85,.7,.6]],[.05,1.8,[.3,.22,.15]]],[fx,0,fz],12)}
   const m={desk:makeMesh(a),bulb:makeMesh(bulb)};deskMeshes.set(key,m);

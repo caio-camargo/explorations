@@ -1188,7 +1188,7 @@ function showOptions(on){
   const menu=el('edToolMenu');if(menu)menu.ariaExpanded=String(on)}
 function clearView(on){
   el('editor').classList.toggle('clearView',on);
-  const view=el('edView');if(view)view.ariaPressed=String(on)}
+  const panelButton=el('edView');if(panelButton)panelButton.ariaPressed=String(on)}
 function assemblyBar(bar,history){
   const editor=el('editor'),strip=document.createElement('div');
   strip.className='deskCommands';
@@ -1211,9 +1211,9 @@ function assemblyBar(bar,history){
   strip.appendChild(save);
   icon(clear,'Clear rocket · Undo restores it','M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M8 8v7m4-7v7','clear');
   strip.appendChild(clear);
-  const view=action('Hide or show panels','M2 3h16v14H2ZM6 3v14M14 3v14','view',()=>{
+  const panelButton=action('Hide or show panels','M2 3h16v14H2ZM6 3v14M14 3v14','view',()=>{
     showOptions(false);clearView(!editor.classList.contains('clearView'))});
-  view.id='edView';view.ariaPressed=String(editor.classList.contains('clearView'));
+  panelButton.id='edView';panelButton.ariaPressed=String(editor.classList.contains('clearView'));
   // Tab order follows the visible controls. A focused tool survives its own redraw.
   const box=el('edTools');box.innerHTML='';box.appendChild(strip);box.appendChild(bar)}
 function initAssembly(){
@@ -1374,12 +1374,12 @@ function stageInspector(rows,steps){
     rows[current]?.classList.remove('inspecting');
     rows[i]?.classList.add('inspecting');
     current=i;st.preview=steps[i]||null;
-    action.innerHTML=st.preview?'<b>Space '+(i+1)+'</b> · '+st.preview.caption:'Select a stage to see what Space does.'}
+    action.innerHTML=st.preview?'<b>Space '+(i+1)+'</b> · '+st.preview.caption:'Select a stage to preview Space.'}
   function pick(i){
     if(pin>=0)rows[pin].children[0].ariaPressed='false';
     pin=i;if(pin>=0)rows[pin].children[0].ariaPressed='true';show()}
   function clear(){hover=focus=-1;pick(-1)}
-  action.innerHTML='Select a stage to see what Space does.';
+  action.innerHTML='Select a stage to preview Space.';
   return {clear,select(i){hover=-1;focus=i;pick(i);rows[i].children[0].focus()},
     bind(r,h,i,move){
       rows.push(r);h.ariaPressed='false';
@@ -1510,8 +1510,8 @@ function partRows(){
       const marker=query?'':open?'▾ ':'▸ ',parts=label.match(/^(.+) \((\d+)\)$/);
       if(st.bench||!parts){h.textContent=marker+label+(unseen?' · '+unseen+' new':'');return}
       h.innerHTML='<span>'+marker+'</span><b>'+esc(parts[1])+'</b><span>'+parts[2]+'</span>'+
-        (unseen?'<em>'+unseen+' new</em>':'')+
-        (purpose[id]&&!query?'<i>'+purpose[id]+'</i>':'')};
+        (unseen?'<em>'+unseen+' new</em>':'');
+      if(purpose[id]&&!query){h.title=purpose[id];h.setAttribute?.('aria-description',purpose[id])}};
     title();
     if(!query){h.ariaExpanded=String(open);
       h.onclick=()=>{
