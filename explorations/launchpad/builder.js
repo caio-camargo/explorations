@@ -299,11 +299,26 @@ function ghostMeshes(){const s=st.slot,key=st.held?JSON.stringify([st.held,s&&s.
 function parkMeshes(){const P=parkedInst(),key=JSON.stringify(stackDef.park||null)+'|'+P.map(q=>q.pos.concat(q.y0).map(v=>v.toFixed(3))).join();
   if(key===st.parkKey)return st.parkM;st.parkKey=key;if(st.parkM){st.parkM.s&&st.parkM.s.free();st.parkM.g&&st.parkM.g.free()}
   st.parkM=P.length?{s:meshOf(P),g:meshOf(P,[.35,.55,1])}:null;return st.parkM}
-function hiMesh(){const key=st.hover?String(S.parts.findIndex(p=>dnOf(p)===st.hover))+(st.sel===st.hover):'';
-  const sel=st.sel&&!st.held?S.parts.filter(p=>p.on&&dnOf(p)===st.sel):[],hov=st.hover?[...S.parts,...parkedInst()].filter(p=>p.on&&dnOf(p)===st.hover):
-    st.hiAtom?S.parts.filter(p=>p.on&&st.hiAtom.segs.includes(p.seg)&&(st.hiAtom.kind!=='i'||p.d.kind==='engine')):[];
-  const k2=key+'|'+sel.map(p=>p.i).join(',')+'|'+hov.map(p=>p.i).join(',');if(k2===st.hiKey)return st.hi;st.hiKey=k2;
-  if(st.hi){st.hi.h&&st.hi.h.free();st.hi.s&&st.hi.s.free()}st.hi={h:meshOf(hov,[.5,.8,1]),s:meshOf(sel,[1,.75,.3])};return st.hi}
+// Use the same part meshes as the editor, including its cutaway. The fairing base
+// is the prefix drawn with fj=true and stays behind when only the shell separates.
+function previewMesh(effect){
+  const a=[];
+  for(const [ids,tint] of [[effect.release,[.26,.8,1]],[effect.light,[1,.68,.16]],[effect.deploy,[.23,1,.57]]]){
+    for(const id of ids){
+      const p=S.parts[id],start=a.length;partShape(a,p);
+      if(effect.fair.includes(id)){
+        const ring=[];partShape(ring,{...p,fj:true});a.splice(start,ring.length)}
+      for(let j=start;j<a.length;j+=VX){a[j+6]=tint[0];a[j+7]=tint[1];a[j+8]=tint[2];a[j+9]=0}}}
+  return a.length?makeMesh(a):null}
+function hiMesh(){
+  const step=!st.held&&st.preview;
+  const sel=!step&&st.sel&&!st.held?S.parts.filter(p=>p.on&&dnOf(p)===st.sel):[];
+  const hov=!step&&st.hover?[...S.parts,...parkedInst()].filter(p=>p.on&&dnOf(p)===st.hover):[];
+  const key=step?'step|'+st.fairHide:'part|'+sel.map(p=>p.i)+'|'+hov.map(p=>p.i)+'|'+(st.hover?S.parts.findIndex(p=>dnOf(p)===st.hover):'');
+  if(st.hiKey===key&&st.hi?.step===step)return st.hi;
+  st.hiKey=key;
+  if(st.hi){st.hi.h?.free();st.hi.s?.free()}
+  st.hi={step,h:step?previewMesh(step):meshOf(hov,[.5,.8,1]),s:meshOf(sel,[1,.75,.3])};return st.hi}
 // called from render() after the ship is drawn, with the mesh program bound
 function draw(drawMesh,m,Mship,pw){
   if(!here())return;
@@ -313,7 +328,11 @@ function draw(drawMesh,m,Mship,pw){
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
   const pulse=.5+.5*Math.sin(performance.now()/180);
   if(pm){gl.uniform1f(m.uGlow,.1);drawMesh(pm.g,Mship,pw)}
-  if(hi.h){gl.uniform1f(m.uGlow,.22);drawMesh(hi.h,Mship,pw)}
+  if(hi.step&&hi.h){
+    // Give lit and shadowed hardware the same readable tint without washing out the hull.
+    gl.blendColor(0,0,0,.58);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
+    gl.uniform1f(m.uGlow,1);drawMesh(hi.h,Mship,pw);gl.blendFunc(gl.ONE,gl.ONE);gl.blendColor(0,0,0,0)}
+  else if(hi.h){gl.uniform1f(m.uGlow,.22);drawMesh(hi.h,Mship,pw)}
   if(hi.s){gl.uniform1f(m.uGlow,.16+.1*pulse);drawMesh(hi.s,Mship,pw)}
   {const vm=st.bench?viewBlockMesh():null;if(vm){gl.uniform1f(m.uGlow,.3+.12*pulse);drawMesh(vm,st.vw.dy?mmul(Mship,mat4([1,0,0],[0,1,0],[0,0,1],[0,st.vw.dy,0])):Mship,pw)}}   // (Q620) what blocks the cones in hand
   if(g&&g.glow){let M=Mship;
@@ -331,7 +350,18 @@ function thrustLine(o){if(isEmpty(stackDef)||!S.events.length)return;const ig=ne
 function overlay(o){
   if(!here()||isEmpty(stackDef))return;thrustLine(o);if(st.bench){viewModels(o);viewCones(o)}const k=DPR();   // not on the Program screen: S there is the flown vessel (PLAYTEST #27)
   o.save();o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.textAlign='left';
-  if(st.loads&&!st.held){const seen=[];
+  if(st.preview&&!st.held){
+    // Small target rings keep a hidden upper engine or the far-side copy findable when rotating.
+    for(const [ids,color] of [[st.preview.light,'#ffbd53'],[st.preview.deploy,'#6dffae'],[st.preview.release,'#67d4ff']]){
+      for(const id of ids){
+        const p=S.parts[id],shell=st.preview.fair.includes(id);
+        if(ids===st.preview.release&&!shell&&!['dec','rdec','istage'].includes(p.d.kind))continue;
+        const y=p.y0+(shell?p.profF.at(-1)[1]*.6:p.h/2);
+        const q=proj(p.pose?.f||[p.pos[0],y,p.pos[2]]);if(!q)continue;
+        o.beginPath();o.arc(q[0],q[1],6*k,0,2*Math.PI);
+        o.lineWidth=4*k;o.strokeStyle='#0b111b';o.stroke();o.lineWidth=2*k;o.strokeStyle=color;o.stroke()}}
+  }
+  if(st.loads&&!st.held&&!st.preview){const seen=[];
     for(const p of S.parts){if(!p.on||!p.parent)continue;const f=certFrac(p);if(f==null||!isFinite(f))continue;const q=proj(p.jP);if(!q)continue;
       const c=f>1?'#ff6b6b':f>.7?'#ffb454':'#7dffa8';o.fillStyle=c;o.beginPath();o.arc(q[0],q[1],(f>.7?3.5:2.5)*k,0,7);o.fill();
       if(f<.3||seen.some(s=>Math.hypot(s[0]-q[0],s[1]-q[1])<26*k))continue;seen.push(q);
@@ -550,6 +580,7 @@ function panel(){
     const all=on=>edit(()=>{design();for(const n of dn)if(on)n.dep=true;else delete n.dep});
     btn(t4,'extend all',dn.every(n=>n.dep),()=>all(true),'legs down, solar wings out, bay doors open, as they will roll out');
     btn(t4,'retract all',!dn.some(n=>n.dep),()=>all(false),'everything stowed for launch')}
+  clearStage();st.inspect=null;st.hiKey='';
   if(!isEmpty(stackDef))staging(st.bench?box:sequence);
   else sequence.textContent='Add parts to plan the stages.';
   const n=st.sel;const sel=document.createElement('div');sel.className='bsel';box.appendChild(sel);
@@ -641,28 +672,117 @@ function stgEdit(L,from,to){L=L.map(s=>s.slice());if(from.stage!=null&&to.row===
   else if(to.row!=null)L[to.row].push(...moved)
   else L.splice(to.gap,0,moved.slice());
   return L.filter(s=>s.length)}
+// Q343. Q661 numbers the actual Space presses, including commands with no burn.
+// Keep physical copies distinct. Spin motors are implicit in stage(), not ignition atoms.
+function stageEffects(ship,steps){
+  const live=ship.parts.filter(p=>p.on),spent=new Set();
+  return steps.map(step=>{
+    const e=ship.events[step.eventIndex],spin=[];
+    for(let i=live.length-1;i>=0;i--)if(step.drop.includes(live[i].i))live.splice(i,1);
+    if(!e.radial&&live.length){
+      const bottom=live.reduce((a,p)=>p.y0<a.y0?p:a).seg;
+      if(e.decouple.length||e.ignite.includes(bottom))for(const p of live)
+        if(p.seg===bottom&&p.d.kind==='spin'&&!p.spinT&&!p.spent&&!spent.has(p.i)){spin.push(p.i);spent.add(p.i)}}
+    const {drop,ignite,fair,chute,group}=step;
+    const light=[...ignite,...spin],release=[...drop,...fair],deploy=[...new Set([...chute,...group])];
+    const words=[],say=(ids,cl,verb,noun)=>{if(ids.length)words.push(`<span class="${cl}">${verb} ${ids.length} ${noun}${ids.length===1?'':'s'}</span>`)};
+    say(drop,'release','Drop','part');say(ignite,'fire','Light','engine');say(spin,'fire','Fire','spin motor');
+    if(fair.length)words.push('<span class="release">Shed fairing shell'+(fair.length>1?'s':'')+' · base stays</span>');
+    say(chute,'deploy','Arm','chute');say(group,'deploy','Command','group part');
+    return {light,release,deploy,fair,caption:words.join(' · ')||'No attached hardware responds.'}})}
+function clearStage(){st.inspect?.clear();st.preview=null}
+function stageInspector(rows,steps){
+  let pin=-1,hover=-1,focus=-1,current=-1;
+  const action=el('edAction');
+  function show(){
+    const i=hover>=0?hover:focus>=0?focus:pin;
+    if(i===current)return;
+    rows[current]?.classList.remove('inspecting');
+    rows[i]?.classList.add('inspecting');
+    current=i;st.preview=steps[i]||null;
+    action.innerHTML=st.preview?'<b>Space '+(i+1)+'</b> · '+st.preview.caption:'Select a stage to see what Space does.'}
+  function pick(i){
+    if(pin>=0)rows[pin].children[0].ariaPressed='false';
+    pin=i;if(pin>=0)rows[pin].children[0].ariaPressed='true';show()}
+  function clear(){hover=focus=-1;pick(-1)}
+  action.innerHTML='Select a stage to see what Space does.';
+  return {clear,select(i){hover=-1;focus=i;pick(i);rows[i].children[0].focus()},
+    bind(r,h,i,move){
+      rows.push(r);h.ariaPressed='false';
+      h.onclick=()=>{focus=i;pick(pin===i?-1:i)};
+      r.onmouseenter=()=>{hover=i;show()};
+      r.onmouseleave=()=>{hover=-1;show()};
+      r.addEventListener('focusin',()=>{hover=-1;focus=i;show()});
+      r.addEventListener('focusout',e=>{if(!r.contains(e.relatedTarget)){focus=-1;show()}});
+      r.onkeydown=e=>{
+        if(e.key==='Escape'){clear();el('tabStages').focus();e.stopPropagation();return}
+        if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+        e.preventDefault();e.stopPropagation();
+        const next=i+(e.key==='ArrowUp'?-1:1);
+        if(e.altKey)move(next);else rows[next]?.children[0].focus()};
+      r.onclick=e=>{if(e.target.closest('button,details'))return;h.focus();pick(i)}
+    }}}
 function staging(box){
-  st.hiAtom=null;st.hiKey='';   // the chips are rebuilt: a removed chip never fires mouseleave, so its highlight would stick
   const A=assemble(stackDef),S0=A.stages,wrap=document.createElement('div');wrap.className='bstg';box.appendChild(wrap);
-  wrap.innerHTML=`<div class="bhd2"><span title="Drag an action onto a stage, or between two for a new stage. Drag a stage's number to move it.">staging</span> <span class="dim">${A.custom?'custom':'automatic'}</span></div>`+
-    '';
+  const plan=!st.bench&&typeof edPlan!=='undefined'&&edPlan;
+  const inspect=plan?stageInspector([],stageEffects(S,plan.steps)):null;
+  st.inspect=inspect;
+  wrap.innerHTML=`<div class="bhd2">Staging <span class="dim">${A.custom?'custom':'automatic'}</span></div>`;
   if(A.custom)btn(wrap.firstChild,'automatic',false,()=>edit(()=>{delete design().stg}),'forget the custom order and stage automatically again');
-  const go=(from,to)=>edit(()=>{const D=design();D.stg=stgEdit(assemble(D).stages.map(s=>s.map(a=>a.id)),from,to)});
-  let drag=null;   // what is being dragged: {atom:[i,j]} or {stage:i}
-  const zone=(el,to)=>{el.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();e.dataTransfer.dropEffect='move';el.classList.add('over')});
-    el.addEventListener('dragleave',()=>el.classList.remove('over'));
-    el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const f=drag;drag=null;if(f)go(f,to)})};
-  const gap=k=>{const g=document.createElement('div');g.className='sgap';zone(g,{gap:k});wrap.appendChild(g)};
-  const start=(el,what)=>{el.draggable=true;el.addEventListener('dragstart',e=>{drag=what;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','stage')}catch(_){}wrap.classList.add('dragging');e.stopPropagation()});
-    el.addEventListener('dragend',()=>{drag=null;wrap.classList.remove('dragging');wrap.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))})};
-  S0.forEach((s,i)=>{gap(i);const r=document.createElement('div');r.className='srow';wrap.appendChild(r);zone(r,{row:i});
-    const h=document.createElement('b');h.className='snum';h.textContent=i+1;h.title='drag onto another stage to merge, or between stages to move it';start(h,{stage:i});r.appendChild(h);
-    s.forEach((a,j)=>{const c=document.createElement('span');c.className='schip '+a.kind;c.innerHTML=`<span>${esc(a.label)}</span>`;c.title='drag to another stage, or between stages for a stage of its own';start(c,{atom:[i,j]});
-      c.onmouseenter=()=>{st.hiAtom=a;st.hiKey=''};c.onmouseleave=()=>{if(st.hiAtom===a){st.hiAtom=null;st.hiKey=''}};
-      if(s.length>1)btn(c,'⤵',false,()=>go({atom:[i,j]},{gap:i+1}),'a stage of its own, right after this one');
-      if(a.kind==='g')btn(c,'✕',false,()=>go({atom:[i,j]},{out:true}),'take the group out of this stage (it still has its key)');r.appendChild(c)});
-    if(i<S0.length-1){const m=btn(r,'⇣',false,()=>go({stage:i+1},{row:i}),`fire stage ${i+2} with this one, in one press`);m.className='smerge'}
-    if(!st.bench&&typeof edBurn==='function'){
+  // Assign real node IDs before reading the order (including namespaced payload IDs).
+  // Snapshot only real changes. A row or chip drop inserts, only Merge combines presses.
+  function go(from,to){
+    const src=from.stage??from.atom?.[0],single=from.stage!=null||from.atom&&S0[src].length===1;
+    if(single&&(to.gap===src||to.gap===src+1))return;
+    let dest=-1;
+    edit(()=>{
+      const D=design(),L=assemble(D).stages.map(row=>row.map(a=>a.id));
+      const id=from.group!=null?'g:'+from.group:L[src][from.atom?.[1]??0];
+      D.stg=stgEdit(L,from,to);dest=D.stg.findIndex(row=>row.includes(id))});
+    if(dest>=0)st.inspect?.select(dest)}
+  const move=(i,j)=>{if(j>=0&&j<S0.length)go({stage:i},{gap:j+(j>i?1:0)})};
+  let drag=null;
+  function clearDrag(){
+    drag=null;wrap.classList.remove('dragging');
+    wrap.querySelectorAll('.over,.moving').forEach(x=>x.classList.remove('over','moving'))}
+  const zone=(node,k,row=false)=>{
+    node.addEventListener('dragover',e=>{if(!drag)return;e.preventDefault();e.dataTransfer.dropEffect='move';node.classList.add('over')});
+    node.addEventListener('dragleave',e=>{if(!node.contains(e.relatedTarget))node.classList.remove('over')});
+    node.addEventListener('drop',e=>{
+      if(!drag)return;e.preventDefault();const from=drag;clearDrag();
+      const src=from.stage??from.atom?.[0];
+      if(row&&src===k)return;
+      // Land at the target row's position in either direction. A split chip leaves its old row behind.
+      go(from,{gap:k+(row&&src<k?1:0)})})};
+  const gap=k=>{const g=document.createElement('div');g.className='sgap';zone(g,k);wrap.appendChild(g)};
+  const start=(node,what)=>{
+    node.draggable=true;
+    node.addEventListener('dragstart',e=>{
+      drag=what;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','stage');
+      wrap.classList.add('dragging');node.classList.add('moving');e.stopPropagation()});
+    node.addEventListener('dragend',clearDrag)};
+  S0.forEach((s,i)=>{
+    gap(i);const r=document.createElement('div');r.className='srow';wrap.appendChild(r);zone(r,i,true);
+    const h=btn(r,String(i+1),false,()=>{},'Inspect stage '+(i+1)+' · drag to move · Alt + ↑ / ↓');
+    h.className='snum';h.ariaLabel='Inspect stage '+(i+1);h.ariaKeyShortcuts='Alt+ArrowUp Alt+ArrowDown';
+    start(r,{stage:i});inspect?.bind(r,h,i,j=>move(i,j));
+    const chips=document.createElement('div');chips.className='sactions';r.appendChild(chips);
+    s.forEach((a,j)=>{
+      const c=document.createElement('span');c.className='schip '+a.kind;c.innerHTML=`<span>${esc(a.label)}</span>`;
+      if(s.length>1){
+        c.title='Drag this action to a separate press, or split it out immediately below';start(c,{atom:[i,j]});
+        const split=btn(c,'⤵',false,()=>go({atom:[i,j]},{gap:i+1}),'Split into its own stage below');
+        split.ariaLabel='Split '+a.label+' out of stage '+(i+1)}
+      if(a.kind==='g')btn(c,'✕',false,()=>go({atom:[i,j]},{out:true}),'take the group out of this stage (it still has its key)');
+      chips.appendChild(c)});
+    const controls=document.createElement('div');controls.className='smoves';r.appendChild(controls);
+    for(const [dir,word] of [[-1,'earlier'],[1,'later']]){
+      const b=btn(controls,dir<0?'↑':'↓',false,()=>move(i,i+dir),'Move stage '+(i+1)+' '+word);
+      b.ariaLabel=b.title;b.disabled=!S0[i+dir]}
+    if(i<S0.length-1){
+      const m=btn(controls,'Merge ↓',false,()=>go({stage:i+1},{row:i}),'Merge stages '+(i+1)+' and '+(i+2)+' into one press');
+      m.className='smerge';m.ariaLabel=m.title}
+    if(inspect){
       const reading=document.createElement('div');reading.className='edStageData';reading.innerHTML=edBurn(i);r.appendChild(reading)}});
   if(S0.length)gap(S0.length);
   if(st.bench)return;
@@ -673,7 +793,7 @@ function staging(box){
   btn(gw.firstChild,'+ group',false,()=>agNew(st.sel),'new action group; add parts from their right-click options').disabled=(dView().ag||[]).length>=AG_MAX;
   const O={tog:'toggle',out:'extend',in:'retract'},NX={tog:'out',out:'in',in:'tog'};
   for(const g of AG){const r=document.createElement('div');r.className='agrow';gw.appendChild(r);
-    const c=document.createElement('span');c.className='schip g';c.innerHTML=`<span>${g.key.toUpperCase()}${g.stock?' · '+esc(g.name):' ⠿'}</span>`;c.title=`${g.name}: its key in flight · drag onto a stage to fire it there`;start(c,{group:g.id});r.appendChild(c);
+    const c=document.createElement('span');c.className='schip g';c.innerHTML=`<span>${g.key.toUpperCase()}${g.stock?' · '+esc(g.name):' ⠿'}</span>`;c.title=`${g.name}: its key in flight · drag to insert a press, then Merge to combine`;start(c,{group:g.id});r.appendChild(c);
     const np=S.parts.filter(p=>p.on&&agKind(p.d)&&(g.id==='sol'?unfolds(p.d):g.id==='legs'?p.d.kind==='leg':!!p.dn&&!p.dn.payOf&&g.n.includes(p.dn.id))).length,cnt=document.createElement('span');
     cnt.className=np?'dim':'warn';cnt.textContent=` ${np} part${np===1?'':'s'}${g.stock?' · stock':''}`;
     if(g.stock){r.appendChild(cnt);continue}
@@ -889,5 +1009,5 @@ function init(){if(st.inited)return;st.inited=true;HOOK.edStill=true;HOOK.edDraw
 // the payload fairing's shell at the design table (vehicle, Q512, PLAYTEST #147): hidden while a part is held, or by the
 // player's toggle (V); the ring stays. The Rollout and flight draw it whole
 const fairHidden=()=>!st.bench&&(st.fairHide||!!st.held);
-return{partCardHTML,hitPart,fairHidden,addBalance,bench:()=>st.bench,benchOpen,benchClose,grabPay,makePay,stgEdit,parkedInst,proj,aimCant,ensureIds,reroot,rootPath,init,panel:changed,palette,frameCam,isEmpty,design,draw,overlay,grab,drop,cancel:drop,load:loadDesign,foot,partInfo,partSpecs,st};
+return{partCardHTML,clearStage,hitPart,fairHidden,addBalance,bench:()=>st.bench,benchOpen,benchClose,grabPay,makePay,stgEdit,parkedInst,proj,aimCant,ensureIds,reroot,rootPath,init,panel:changed,palette,frameCam,isEmpty,design,draw,overlay,grab,drop,cancel:drop,load:loadDesign,foot,partInfo,partSpecs,st};
 })();

@@ -1890,3 +1890,71 @@
   check('flow-73: burn figures follow Crossfeed drops, skip a fairing-only first press and clear on empty',
     linked&&fair&&cleared&&!H.errs.length,JSON.stringify({linked,fair,cleared,errors:H.errs.slice(0,2)}));
 }
+
+// flow-75. Q343. Compare the actual builder rows with stage(), including spent hardware.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const H=boot(),r=H.run,rows=()=>H.getEl('edSequence').children[0].children.filter(n=>n.classList.contains('srow'));
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const order=()=>r('assemble(stackDef).stages.map(row=>row.map(a=>a.id))');
+  // The payload library uses variadic append, which the minimal apphost DOM lacks.
+  const create=H.ctx.document.createElement;
+  H.ctx.document.createElement=tag=>{
+    const e=create(tag);e.append=(...nodes)=>nodes.forEach(n=>e.appendChild(n));return e};
+  const move=(i,key)=>rows()[i].onkeydown({key,altKey:true,preventDefault(){},stopPropagation(){}});
+  r("programNew({wseed:1});ttlFound('agency');go('assembly');edShowTab('Stages')");
+  function verify(name){
+    const before=r('JSON.stringify(stackDef)');
+    const effects=r(`(()=>{
+      const ship=newShip(stackDef),ids=parts=>parts.map(p=>p.i),effects=[];
+      const safe=TEST.nofail;TEST.nofail=true;
+      try{
+        for(const ev of ship.events){
+          const before=ship.parts.filter(p=>p.on),lit=ship.segs.map(g=>g.ignited),shells=before.filter(p=>p.profF&&!p.fj),
+            spun=before.filter(p=>!p.spinT),old=before.map(p=>agOut(ship,p));
+          stage(ship);
+          const fair=ids(shells.filter(p=>p.fj));
+          effects.push({
+            release:[...ids(before.filter(p=>!p.on)),...fair],fair,
+            light:[...ids(before.filter(p=>p.on&&p.d.kind==='engine'&&!lit[p.seg]&&ship.segs[p.seg].ignited)),...ids(spun.filter(p=>p.spinT))],
+            deploy:ids(before.filter((p,j)=>p.on&&old[j]!==agOut(ship,p)))})}
+      }finally{TEST.nofail=safe}
+      return effects})()`);
+    const actual=rows().map(n=>{
+      n.onmouseenter();
+      const {release,fair,light,deploy}=r('BLD.st.preview');
+      n.onmouseleave();
+      return {release,fair,light,deploy}});
+    check('flow-75: '+name+' matches the hardware for each press',
+      effects.length>0&&same(actual,effects)&&before===r('JSON.stringify(stackDef)')&&!H.errs.length,
+      JSON.stringify({actual,effects,errors:H.errs.slice(0,2)}))}
+  r('BLD.load(PRESETS.Crossfeed)');verify('Crossfeed both booster pairs, mixed ignition/drop and chute');
+  r("BLD.load(['sci','spin','t2','sparrow'])");verify('spin motors');
+  r(`{const d=toV2(['bay','t2','petrel','dec','t4','kestrel']);BLD.ensureIds(d);
+    d.ag=[{id:1,name:'Doors',op:'out',n:[d.root.id]}];
+    d.stg=[[...assemble(d).stages.flat().map(a=>a.id),'g:1']];BLD.load(d)}`);
+  verify('drop before ignition and surviving group');
+  r(`{const d=toV2(['fair','t2','petrel','dec','t4','kestrel']);
+    const entry=payNew('Weather',{v:2,root:{k:'frame',c:[{k:'core6',at:'u',c:[]},{k:'scam',at:{f:'s1',s:.5,t:.5},c:[]}]}});
+    d.root.c.push({...payNode(entry),at:'u'});BLD.ensureIds(d);BLD.load(d)}`);
+  const auto=order(),expected=[auto[2],auto[0],auto[1],...auto.slice(3)];
+  move(2,'ArrowUp');move(1,'ArrowUp');
+  const moved=same(order(),expected)&&r("BLD.st.preview.fair.length===1&&stackDef.stg.flat().every(id=>!id.includes('#'))");
+  verify('custom fairing first');
+  H.key('z',{ctrlKey:true});H.key('z',{ctrlKey:true});
+  const undone=same(order(),auto)&&r('!stackDef.stg');
+  H.key('y',{ctrlKey:true});H.key('y',{ctrlKey:true});
+  const redone=same(order(),expected);
+  const reloaded=r(`designSave('Q343',stackDef);progLoad(progJSON(),HOME)===null`);
+  r("BLD.load(designLib().saved.find(e=>e.name==='Q343').stack)");
+  const reopened=same(order(),expected);verify('saved payload reopened');
+  rows()[0].children[2].children[2].click();
+  const merged=same(order(),[[...expected[0],...expected[1]],...expected.slice(2)]);
+  verify('explicit merge');
+  H.key('z',{ctrlKey:true});
+  rows()[0].children[0].click();H.getEl('tabChecks').click();
+  const cleared=r('!BLD.st.preview');
+  check('flow-75: keyboard order, history, save, explicit merge and clearing on tab exit',
+    moved&&undone&&redone&&reloaded&&reopened&&merged&&same(order(),expected)&&cleared&&!H.errs.length,
+    JSON.stringify({moved,undone,redone,reloaded,reopened,merged,cleared,errors:H.errs.slice(0,2)}));
+}

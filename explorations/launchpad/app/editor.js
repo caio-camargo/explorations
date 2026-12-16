@@ -149,6 +149,7 @@ const ED_TABS=['Checks','Stages','Part'];
 let edPlan=null,edTab='Checks',edSelected=null;
 function edShowTab(name,focus=false){
   const pane=$('edPane'),bench=!!BLD.bench();
+  if(name!=='Stages')BLD.clearStage();
   edTab=name;pane.dataset.tab=name;pane.classList.toggle('bench',bench);
   for(const key of ED_TABS){
     const t=$('tab'+key),on=key===name;
@@ -262,7 +263,7 @@ function editorChanged(){
     $('aimBox').innerHTML=aimHTML();
     if(aim)Array.from($('aimBox').querySelectorAll('input')).find(b=>b.dataset.aim===aim)?.focus()}
   if(bench||empty){
-    $('edPoll').innerHTML=$('edHandling').innerHTML=$('edTotals').textContent='';
+    $('edPoll').innerHTML=$('edHandling').innerHTML=$('edAction').innerHTML=$('edTotals').textContent='';
     $('edGoal').textContent='Flight aim';
     $('stats').innerHTML=bench?benchHTML(empty):'<div class="dim">Add parts to check the craft.</div>';
     if(bench){BLD.frameCam();renderProgram()}return}

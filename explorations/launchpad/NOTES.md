@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.99 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
+**Version**: v2.0.100 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -18,7 +18,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 | [`notes/space.md`](notes/space.md) | Orbits and the system on rails, bodies, satellites and the registry, decay, station-keeping, debris, links and data, missions in flight, the automation ladder, stations, rovers | 50 |
 | [`notes/economy.md`](notes/economy.md) | The program, contracts, money, know-how, industry, powers and rivals, dispatch, crew plans, mission design, balance runs | 67 |
 | [`notes/world.md`](notes/world.md) | Terrain and each body's ground, launch sites, geography, the sea, the planet's scale, frame-time studies | 21 |
-| [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 25 |
+| [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 26 |
 | [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 120 |
 | [`notes/platform.md`](notes/platform.md) | Tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction | 17 |
 
@@ -435,6 +435,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.402 — "This flight is for" atop the Assembly's column: each accepted contract and the next mission, ticked by what the design carries, what it lacks ✗; the ticks (`stack.aim.jobs`) set the Δv goal, the power and lifetime orbit and the Rollout's checks; a clashing second orbit says so (flow, Q549; closes Q513) → [notes/flow.md](notes/flow.md)
 - v1.432 — Find newly unlocked parts in folded Assembly categories (2026-12-16, flow, Q238) → [notes/flow.md](notes/flow.md)
 - v1.433 — Assembly launch checks and event readings (2026-12-16, flow, Q237) → [notes/flow.md](notes/flow.md)
+- v1.437 — Preview and reorder Space presses in Assembly (2026-12-16, flow, Q343) → [notes/flow.md](notes/flow.md)
 
 ## Look & sound: [`notes/look.md`](notes/look.md)
 

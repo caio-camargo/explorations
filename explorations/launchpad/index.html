@@ -471,9 +471,28 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 #edChecks summary small{grid-area:2/2/3/4;font-size:12px;color:var(--dim);font-weight:normal}
 #edChecks summary em{font-size:10.5px;font-style:normal;text-transform:uppercase;letter-spacing:.04em}
 #edChecks .edWhy{margin:4px 0 6px}
-#edStages .srow{padding:7px 0}
-#edStages .edStageData{width:100%}
-#edStages .edBurn{font-size:11.5px;margin:3px 0 0 20px}
+#edStages{display:flex;flex-direction:column}
+#edSequence{overflow:auto;min-height:0;overscroll-behavior:contain}
+#edStageHelp{font-size:11px;color:var(--dim);padding:3px 0}
+#edAction{padding:6px 8px;background:#101f30;border-left:2px solid var(--acc);font-size:12px;line-height:16px;min-height:32px;margin:3px 0 6px}
+#edAction .fire{color:#ffbd53}#edAction .deploy{color:#6dffae}#edAction .release{color:#67d4ff}
+#edStages .srow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:start;gap:3px 6px;padding:6px 3px;cursor:grab;border-left:2px solid transparent}
+#edStages .srow.inspecting{background:#142739;border-left-color:var(--acc)}
+#edStages .snum{padding:2px 0;color:var(--acc);font-weight:bold}
+#edStages .snum[aria-pressed=true]{color:#09111b;background:var(--acc)}
+#edStages .sactions{display:flex;gap:3px;flex-wrap:wrap;min-width:0}
+#edStages .schip{max-width:100%;overflow-wrap:anywhere}
+#edStages .schip.i{border-color:#c58b38}#edStages .schip.d,#edStages .schip.f{border-color:#4187ae}
+#edStages .schip.c,#edStages .schip.g{border-color:#379964}
+#edStages .smoves{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:64px;grid-row:1/3;grid-column:3}
+#edStages .smoves button{padding:1px 2px}
+#edStages .smoves button:disabled{opacity:.3}
+#edStages .smerge{grid-column:span 2;margin:0}
+#edStages .edStageData{grid-column:1/3;padding-left:3px}
+#edStages .edBurn{font-size:11.5px;cursor:auto}
+#edStages .bstg.dragging .sgap{height:3px}
+#edStages .bstg .over{outline:2px dashed var(--acc);outline-offset:-2px;background:#203d57}
+#edStages .moving{opacity:.45}
 #edStages .edBurn summary{color:var(--acc)}
 #edStages .edBurn div{margin:4px 0}
 #edTotals,#edHandling{padding-top:10px}
@@ -511,7 +530,10 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
       <div id="stats"></div>
     </div>
     <div id="edStages" role="tabpanel" aria-labelledby="tabStages" class="hidden" tabindex="0">
-      <div id="edTotals"></div><div id="edSequence"></div>
+      <div id="edTotals"></div>
+      <div id="edStageHelp">↑ ↓ inspect · Alt + ↑ ↓ move · drag to reorder</div>
+      <div id="edAction" role="status"></div>
+      <div id="edSequence"></div>
     </div>
     <div id="edPart" role="tabpanel" aria-labelledby="tabPart" class="hidden" tabindex="0">
       <div id="stack"></div><div id="edHandling"></div>

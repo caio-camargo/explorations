@@ -1,5 +1,5 @@
 # Launchpad notes — Flow
-**Version**: 1.0.34 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
+**Version**: 1.0.35 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -2578,3 +2578,21 @@ TWR is at sea level. Burn details give vacuum and sea-level Δv, mass and time.
 
 Test flow-73 covers the poll, grouping, selection, Crossfeed and a custom fairing-first sequence.
 Human comparison remains under TESTING 476. Stage highlighting and reorder changes belong to Q343.
+
+## v1.437 — Preview and reorder Space presses in Assembly (2026-12-16, flow, Q343)
+
+Stages uses the Q661 step for each Space press, including commands with no burn. Hover or focus previews a
+row. Selecting its number pins it. Leaving the tab, Escape on a row or changing designs clears the preview.
+The Assembly mesh tints ignition amber, departing hardware blue and chute or group commands green.
+Target rings locate small or occluded parts. A fairing sheds its shell and keeps its base.
+The preview follows normal successful commands. It cannot predict flight-time failures, automatic safety
+events or whether a group member is already deployed or blocked. The builder accounts for spin motors
+that fire on the bottom segment, following spinFire. Continuing engines are still in Q237 burn details.
+
+Use ↑ / ↓ to inspect, Alt + ↑ / ↓ or the arrow buttons to move. Drag a row into position, or split a chip
+out as a separate press. Dragging a group inserts its own press. Only Merge ↓ combines adjacent presses.
+The edit path assigns Q658 identities before reading the order. The existing history and save format carry
+the result. The simulation, Rollout verdict, parts palette and flight HUD are unchanged.
+
+Flow-75 compares the visible rows against stage() for Crossfeed, spin, group commands, a custom fairing-first
+payload, history, program reload and explicit merge. Human follow-up is TESTING 480.
