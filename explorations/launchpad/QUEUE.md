@@ -1,20 +1,22 @@
 # Launchpad — work queue
-**Version**: 0.1.293 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.294 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 ## Station rendezvous assignments
 
-**December 16 · Local review** · Caio requested a Guided lesson for stations and spacecraft around Tellus. Five sessions can work independently. The earlier first-hour plan below remains in place. [Shared claims](../../ACTIVE_WORK.md#currently-active) · [Station 1 reproduction](archive/queue-2026-12.md#station-rendezvous-review)
+**December 16 · Round two** · [First round](archive/queue-2026-12.md#station-rendezvous-round-one) · [Shared claims](../../ACTIVE_WORK.md#currently-active). All game work stays local for review. The first-hour plan below continues.
 
-| Owner | Assignment | Evidence for review |
+**Checked locally** · The [Station 1 case](archive/queue-2026-12.md#station-rendezvous-review) now shows 500 m at 4.54 m/s after 6,234 s. The independent scan agreed in 11 of 11 cases on `q671-rendezvous` (fac9c30f, v1.424, TESTING 467, space-45). On `q658-staging` (30192c7a, v1.425, TESTING 468, vehicle-57), saved payloads kept their stage actions through undo, redo and reload.
+
+| Owner | Local assignment | Evidence for review |
 |---|---|---|
-| Space · Q671 | Fix Closest on `q671-rendezvous`. Reserve v1.424, TESTING 467 and space-45. | Station 1 at 500 m and 4.54 m/s after two laps. Check current and planned passes and timing cost. |
-| Orbital QA · Q671 | Compare a separate numerical scan against the release and the candidate. | Reusable headless checks under `output/rdv-qa/`. Cover both phasing directions, nearly circular and tilted orbits. |
-| Guided · Q673 | Practice from a parking orbit with a shortcut to final approach. | Separate local page in `output/playtests/weather/`. Retry and reopen without touching the career. |
-| Map · Q667/Q672 | Compare map labels and the Target card in `output/rdv-map/`. | Check a crowded pass and a poor meeting point at 1280×800 and a larger window. Distinguish departure burn from arrival speed. |
-| Vehicle · Q658 | Fix saved payload staging on `q658-staging`. Reserve v1.425, TESTING 468 and vehicle-57. | Verify actual actions after undo, redo and reload, including old saves and automatic staging. |
+| Space · Q671 + Q658 | `station-review` from b3bd4379. Combined fac9c30f then 30192c7a at e3723940, v1.425. | Eight targeted sections and all 11 orbit cases passed together. Check smoke and the builder including Automatic. |
+| Vehicle · Q661 | `q661-stage-map` from Q658. Reserve v1.426, TESTING 469 and vehicle-58. | Compare the parts predicted for each step with actual Crossfeed and saved payload events. Hand off to Q343. |
+| Map · Q667 | `q667-map-labels` from Q671. Reserve v1.427, TESTING 470 and flow-69. | Distinguish current and planned passes near Pe and DN. Keep full figures accessible at both window sizes. |
+| Orbital · Q672 | `q672-meet` from Q671. Reserve v1.428, TESTING 471 and space-46. | Check both apsides, a plane error and the miss after a 0.1 m/s edit. Separate return laps and arrival speed from the timing burn. |
+| Guided · Q673 | Keep the original lesson. Build `rendezvous-practice.html` separately under `output/playtests/weather/` with Q671. | Start high with periapsis on the station orbit. Test both phasing directions, a missed pass, recovery and retry in isolated practice. |
 
-**Review order** · Run the independent comparison on Q671 first. Check the lesson and map study against the verified passes before proposing a port. Review Q658 independently. Both branches append notes and tests and change the game version. Reconcile one at a time and keep the highest version. All five assignments stop at local review.
+**Review order** · Check the combined pair first. Then review Q661, Q667 and Q672 one at a time. Take only each follow-up change once its base fix is present. Preserve both the pass details and Meet rows in `app/program-ui.js`. Keep the highest version and all test rows. Compare the practice lesson with the combined Target card before considering a port.
 
 ## This batch — the first hour and Assembly
 
@@ -23,7 +25,7 @@
 | Start together | First handoff | Next |
 |---|---|---|
 | **QA · Q47** | Record the first point of confusion on an unaided fresh career, elapsed time, wrong turns and hints. Compare like-for-like builds. | Repeat with Q670 available. Check the later Weather satellite study separately with a returning player. |
-| **Vehicle · Q658** | Craft session reproduced the payload staging fault on main. Turn that example into a failing regression test before fixing the simulation. | Q661 step mapping → Q343 stage controls and highlighting. |
+| **Vehicle · Q658** | Local staging fix passed the action and reload tests. Check the builder on the combined branch. | Q661 step mapping underway → Q343 stage controls and highlighting after Q237. |
 | **Flow · Q660** | Make unlock cards reviewable after the flight. Use the Q47 two-mission flight to get 14 cards and check that rewards happen once. | Q238 parts list → Q237 Checks, Stages and Part. Use the Q47 findings to select the first confusing case. |
 | **Platform · R8** | Make the browser checks wait for a usable game and report a startup failure accurately. | R11 on fresh profiles. Coordinate the renderer with Q19 and the loader with Q636. |
 
@@ -56,7 +58,7 @@
 | `craft-design`, `deco` · studies | Review the standalone satellite bench and face lab independently. Check exports and geometry. D40 covers the portrait trial. |
 | Older work | Q19/Q561 cover terrain and filtering. Reproduce vehicle Q502/Q457 fixes before reuse, preserve Q565 timing. Q550 still needs the solids decisions applied. |
 
-**Allocate** · Next Q674 and PLAYTEST 192. TESTING 466 is on canopy, 467 and 468 are reserved above. Start at **469** or the next free number after fetching, whichever is higher. The next available version is v1.426. Keep views 313–475 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
+**Allocate** · Next Q674 and PLAYTEST 192. TESTING 466 is on canopy. Keep 467–471 for the assignments above. Start at **472** or the next free number after fetching, whichever is higher. The next available version is v1.429. Keep views 313–475 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
 
 ## How a session uses this
 
@@ -69,6 +71,8 @@
 ## Flags (read before merging)
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
+
+**0.1.294 · 2026-12-16** — Combined review of the two local fixes. Assigned stage mapping, pass labels, meeting guidance and a practice flight with the corrected prediction.
 
 **0.1.293 · 2026-12-16** — Assigned the station lesson, prediction, QA, map study and staging tasks. Reserved identifiers for both fixes and the local night atmosphere work.
 
@@ -126,8 +130,8 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 ### Vehicle
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q658 | **Saved payload ignores the requested stage order.** The save holds the requested order, but main falls back to automatic staging before reopening. Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | → Vehicle 2026-12-16, q658-staging |
-| Q661 | **Which step starts each stage?** Relate `stageStats` to real ignition and booster-drop events instead of matching rows by index. Verify every Crossfeed transition, including the two starts at a drop, plus a custom sequence. Label sea-level TWR explicitly. Give Q343 a tested step-to-parts mapping. | M1 | S | ⚙ | after Q658 |
+| Q658 | **Saved payload ignores the requested stage order.** The save holds the requested order, but main falls back to automatic staging before reopening. Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | 30192c7a local · builder check on station-review |
+| Q661 | **Which step starts each stage?** Relate `stageStats` to real ignition and booster-drop events instead of matching rows by index. Verify every Crossfeed transition, including the two starts at a drop, plus a custom sequence. Label sea-level TWR explicitly. Give Q343 a tested step-to-parts mapping. | M1 | S | ⚙ | → Vehicle 2026-12-16 · q661-stage-map from Q658 |
 | Q343 | **Predict what Space will do** (#81). Hover or select a stage to isolate the hardware that fires or drops, including chutes and fairings. Drag or use arrows to reorder. Merge only by an explicit action. Verify undo and a save/reload against Q658. Compare the highlighted parts with what actually happens on the pad. | M1 | M | 🖥 | after Q237 and Q661 |
 | Q662 | **One Assembly number format** (ELEMENTS §6.4 item 10). Use the same separators and unit spacing on cards and checks. Test the kg/t, N/kN and 10,000 boundaries and avoid repeating thrust in an engine label. | M1 | S | ⚙ | after Q237 |
 | Q345 | **The aim** (D23; UI.md § 3.1, `mockups/builder/?aim=1`; with flow, economy): the Checks tab's first line and its overlay: a job (contracts, program missions) or your own aim in up to three legs (orbit / hop / flyby / land / meet; come home), saved with the design, legs marked on the stages, fed to procedures, Rollout and Dispatch (replaces `flightAims`' silent pick). **Δv needs are the program's guess**: true need × (1+e), e hidden, seeded per program × destination × knowledge, inside the stated bound (`predErr`); a study tightens it, a flown leg is known. Needs a Δv-need estimate per leg (patched conics from the pad's latitude, losses by experience) | M1 | L | 🖥 | after Q237 for slices 4–7. Selection and card basics shipped in Q547–Q549. Coordinate with Q659. |
@@ -248,10 +252,10 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
 | Q614 | **Places slice 3: *Crew on Selene* offers three places** (plan Q607 § 3; D48 answer 1; economy): the card lists one place of each grade with its pay (default 500, 650, 850 M), the pick (`PROG.place`, a `PROG_SCHEMA` row), pay by where the crew landed, the conds; PROGRESSION's chapter 4b table | M3 | S | ⚙ | ready (Q612 and G3 shipped) |
-| Q671 | **Closest can miss a real encounter** (#191). Add the [station case](archive/queue-2026-12.md#station-rendezvous-review) as space-45 alongside space-38. Compare predicted time, minimum range and relative speed with direct propagation for tangential and nearly circular orbits. Ensure redundant windows cannot crowd out a closer approach. Recheck current and planned passes, registry and same-flight targets, ordering, map labels and computation cost. | M2 | M | ⚙ | → Space and independent QA 2026-12-16, q671-rendezvous |
-| Q672 | **Explain where and when to meet** (#191). The current Meet rows time a return to apoapsis. Flag a poor meeting point before offering a burn. Show the difference between changing lap time and matching velocity on arrival. Try a case touching at periapsis, one at apoapsis, and one with a plane error. Compare displayed precision with the achievable miss after a 0.1 m/s edit. Keep node placement manual. | M2 | S | 🖥 | → Map 2026-12-16, local study with Q667. Review against Q671. |
-| Q667 | **Rendezvous labels** (#176, #183). Reproduce a second pass at periapsis with the descending node nearby. Compare offset or compact labels, with full figures on hover or the Target card. Keep the Q655 unlock gate separate. | M2 | S | 🖥 | → Map 2026-12-16, local study with Q672. Review against Q671. |
-| Q673 | **Guided rendezvous** (#191, Q491). From parking orbit, target Station 1. Show plane alignment, which craft is ahead, which end of the orbit can meet the station, the timing change and the remaining relative speed. Practice braking and verify both range and speed. Keep nodes manual. Allow skipping to approach, reopening and restarting in an isolated save. | M2 | M | 🖥 | → Guided 2026-12-16, local lesson. Compare with Q671 and Q672. |
+| Q671 | **Closest can miss a real encounter** (#191). Add the [station case](archive/queue-2026-12.md#station-rendezvous-review) as space-45 alongside space-38. Compare predicted time, minimum range and relative speed with direct propagation for tangential and nearly circular orbits. Ensure redundant windows cannot crowd out a closer approach. Recheck current and planned passes, registry and same-flight targets, ordering, map labels and computation cost. | M2 | M | ⚙ | fac9c30f local · 11/11 independent cases passed · station-review |
+| Q672 | **Explain where and when to meet** (#191). The current Meet rows time a return to apoapsis. Flag a poor meeting point before offering a burn. Show the difference between changing lap time and matching velocity on arrival. Try a case touching at periapsis, one at apoapsis, and one with a plane error. Compare displayed precision with the achievable miss after a 0.1 m/s edit. Keep node placement manual. | M2 | S | 🖥 | → Orbital 2026-12-16 · q672-meet from Q671 |
+| Q667 | **Rendezvous labels** (#176, #183). Reproduce a second pass at periapsis with the descending node nearby. Compare offset or compact labels, with full figures on hover or the Target card. Keep the Q655 unlock gate separate. | M2 | S | 🖥 | → Map 2026-12-16 · q667-map-labels from Q671 |
+| Q673 | **Guided rendezvous** (#191, Q491). From parking orbit, target Station 1. Show plane alignment, which craft is ahead, which end of the orbit can meet the station, the timing change and the remaining relative speed. Practice braking and verify both range and speed. Keep nodes manual. Allow skipping to approach, reopening and restarting in an isolated save. | M2 | M | 🖥 | → Guided 2026-12-16 · first lesson tested · practice with Q671 |
 | Q456 | **Docked crew headcount.** The passenger computer fix shipped in v1.388. Resolve whether crew aboard a station make a docked flight count as crewed before changing crewOn. | M2 | S | ⚙ | design question, notes/space.md v1.388 |
 | Q344 | **Does Tellus's tide tell retrograde from prograde at Nyx?** (from the vehicle session, 2026-10-12): flown by `fly_ladder.mjs`, the same 80 × 30 km Nyx orbit decays onto Nyx at ~98 h whichever way round (76 km: both 4.14 days; 73 km: both last). Test `bodies-1`'s control ("the same orbit prograde does not last") passed on the Probe's exact old geometry only. `nyxorb` now captures at 70 km, the control at 80 km. Either the rails' tide should separate the two (a retrograde orbit is the stabler one, which is what the mission brief teaches), or the brief and the control change **R22, 2026-11-12:** with `detach()`'s momentum the 80 km prograde orbit lasted 8 days (61 h on `main`): chaotic at 60–110 km either way; the control is now an orbit reaching 200 km, which the tide wrecks in ~27 h on both, and claims nothing about direction | M4 | S | ⚙ | research only under D46 |
 | Q655 | **The rendezvous tools open with maneuver planning** (D57): the passes, *meet on pass N* and the approach inset appear with `toolOK('nodes')` (sim/logbook.js `TOOLS`), not before; check they aren't already behind it, and the tester's `TEST.tools` still shows all | M2 | XS | ⚙ | ready |
