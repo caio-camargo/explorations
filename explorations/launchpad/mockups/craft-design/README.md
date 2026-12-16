@@ -1,6 +1,6 @@
 # Launchpad craft studies
 
-**Version** 0.1.1 · **Author** Codex · **Created and updated** 2026-12-14 · **Status** Visual proposals
+**Version** 0.1.2 · **Author** Codex · **Created** 2026-12-14 · **Updated** 2026-12-15 · **Status** Visual proposals
 **Purpose** Compare the standard Cape hardware with new silhouettes before making changes to the game.
 
 Open a local standalone export in a WebGL2 browser for the quickest start. The source page also runs directly,
@@ -75,3 +75,73 @@ Each builder lists its local source files. The game uses lighter render meshes a
 - [Docking hardware](docking/build.mjs) and [checks](docking/check.mjs) produce docking.html and test the three matched pairs.
 - [Pressure suits](suits/build.mjs) and [checks](suits/check.mjs) cover five suits, four poses and two visor states in suits.html.
 - [Cape 07](cape/build.mjs) and [checks](cape/check.mjs) cover scenery, a movable gantry and the seven views in cape.html.
+
+## Standalone WebGL workshops
+
+Run the following from this directory with Node 24. Choose an output directory outside the checkout.
+Each HTML file opens offline in a WebGL 2 browser. Keep generated HTML and mesh snapshots out of Git.
+
+```sh
+node workshops.mjs ../../../../../launchpad-viewers --check
+```
+
+Replace `../../../../../launchpad-viewers` with your export path. To rebuild a subset, append the workshop names,
+for example `node workshops.mjs ../../../../../launchpad-viewers --check station fleet`.
+
+| Workshop | Viewer | What to inspect |
+|---|---|---|
+| [Landing gear](gear/build.mjs) | `gear.html` | Three folding legs on the same lander, including the current leg’s contact points |
+| [Maneuvering and controls](control/build.mjs) | `control.html` | RCS, reaction wheels, the vernier concept and steerable fins |
+| [Meridian](station/build.mjs) | `station.html` | Seven module types, stock habitat and lab comparisons, deployment and separation |
+| [Visiting fleet](fleet/build.mjs) | `fleet.html` | Four vehicle types across six schools, alone or docked at Meridian |
+| [Radial mounts](radial/build.mjs) | `radial.html` | The striped decoupler and six designs between the same tank shells |
+| [Strata](airspace/build.mjs) | `airspace.html` | Six spaceplanes, six lifting bodies and six atmospheric aircraft |
+| [Selene](selene/build.mjs) | `selene.html` | Six surface expeditions, each with a crew lander, habitat, rover and an EVA suit for scale |
+| [Stage transitions](interstage/build.mjs) | `interstage.html` | Enclosed and open interstages, a tapered adapter and the Lunar stack |
+
+[workshops.mjs](workshops.mjs) reads the current checkout through the offline game host.
+Each study has a layout, controls, models and a `check.mjs` geometry test. The
+[reader](workshop-tools.mjs) normalizes line endings for shared shader and geometry code.
+The fleet uses the [station library](station/library.mjs) directly, so it can build by itself.
+The checks cover geometry, attachment points and motion. Inspect lighting and interaction in a browser.
+The exploded views are for inspection. These workshops do not change flight behavior, the part catalog or saved craft.
+
+### Selene surface workshop
+
+Build just this study with `node workshops.mjs <output-directory> --check selene`.
+Open the exported `selene.html` offline. Pick a manufacturer, then switch between the outpost and the individual models.
+Drag to orbit, scroll to zoom, or hold Shift and drag to pan. Replay or scrub the deployment to inspect the solar wings,
+ladders, dishes, camera masts and wheel travel. Lower the sun to compare silhouettes. Ground and Crew toggle the terrain
+and the figure. Save PNG exports the current camera view.
+
+The study uses the medium chassis length and wire wheel radius from `sim/rovers.js`, and the two EVA suit models in
+`app/suit-art.js`. The crew landers, shelters and vehicle bodies are new concepts. The renderer and geometry helpers come
+from the docking and Meridian workshops. The motion preview uses rigid transforms and has no flight or driving simulation.
+
+The viewer opens on **Base**, a fully equipped site. Select **Vehicles** to revisit the original camp and its three models.
+Return to **Operations** to compare equipment across the six manufacturers.
+
+- **Unload** opens midway through a deployment. Pick **Ramps**, **Rack** or **Crane**, then use **Replay** to start from
+  the transport position. The ramps and folding rack use the 10 and 8 second deployment times from `sim/rovers.js`.
+  The overhead crane is a new 10 second concept. All three sequences are visual studies.
+- **Power** unfolds a solar field beside storage batteries and a power unit.
+- **Link** extends a pressurized passage from an airlock to a shelter.
+- **Field** groups survey instruments, cargo, work lights and a communications dish.
+
+For a repeatable comparison, append `?view=5&method=1&school=3` to the file URL to open the Coastal rack.
+View indices 4–8 select the five operations scenes in order. Method and school indices start at zero.
+
+### Strata flight workshop
+
+Run `node workshops.mjs <output-directory> --check airspace` here, then open `airspace.html` offline in a WebGL2 browser.
+Each manufacturer has three concepts in the [fleet](airspace/fleet.js). Switch roles across the top or compare the
+six manufacturers on the right. **Plan view** shows the wing outline. **Apron** extends the gear and adds a ground
+reference. **Clouds** and **Orbit sky** move the aircraft to a flight backdrop with the wheels up. Use the slider
+to inspect the gear doors and wheels. **Spin** rotates the view and turns the propellers on powered survey craft.
+For example, `?view=2&school=4&apron` opens Mountain’s Chough on the ground.
+
+The [models](airspace/models.js) use lofted fuselage sections and tapered wing sections. The [builder](airspace/build.mjs)
+uses the station renderer, adds the atmospheric sky and thermal tiles, and frames the craft with the gear down to keep
+the camera steady through the animation. The [page](airspace/layout.html) and [controls](airspace/controls.js) run locally.
+The [checks](airspace/check.mjs) sample 41 gear positions per model and check ground clearance with the gear extended.
+These are visual proposals. Flight physics, runway behavior, collision models and game parts remain outside this study.

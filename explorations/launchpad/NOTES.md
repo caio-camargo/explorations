@@ -19,7 +19,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 | [`notes/economy.md`](notes/economy.md) | The program, contracts, money, know-how, industry, powers and rivals, dispatch, crew plans, mission design, balance runs | 67 |
 | [`notes/world.md`](notes/world.md) | Terrain and each body's ground, launch sites, geography, the sea, the planet's scale, frame-time studies | 21 |
 | [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 23 |
-| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 39 |
+| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 120 |
 | [`notes/platform.md`](notes/platform.md) | Tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction | 17 |
 
 ---
@@ -526,6 +526,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.403.5 — Selene landings and thruster dust (2026-12-15, effects) → [notes/look.md](notes/look.md)
 - v1.403.4 — smoke depth and shallow splashdowns (2026-12-15, effects) → [notes/look.md](notes/look.md)
 - v1.403.3 — crash fire, dust and splashdowns (2026-12-14, effects) → [notes/look.md](notes/look.md)
+- v1.403.2 — flight hardware and station modules (2026-12-15, craft-merge) → [notes/look.md](notes/look.md)
 - v1.403.1 — school hardware, pressure suits and Cape 07 (2026-12-14, craft-merge) → [notes/look.md](notes/look.md)
 - v1.395 — the transonic vapor, second pass: a smooth veil fixed to the hull (it drifted toward the nose: a wrong sign), slimmer and longer, the rear edge eased (look & sound, Q648) → [notes/look.md](notes/look.md)
 - v1.393 — the transonic vapor: a wispy cloud that thins outward, not a skirt; shoulders from the hull alone (no collar at the engine under the fins); fin-tip trails only at a real angle (look & sound, Q647) → [notes/look.md](notes/look.md)

@@ -218,12 +218,31 @@ function render(){spoolFrame();
       if(a){const tgt=W(armGrip(a)),d=Math.min(Math.max(len(sub(tgt,sh)),0.05),2*L-1e-3),bend0=sub(nw,mul(norm(sub(tgt,sh)),dot(nw,norm(sub(tgt,sh)))));u=norm(sub(tgt,sh));
         const bend=len(bend0)>1e-6?norm(bend0):norm(cross(u,[0,1,0]));el=add(add(sh,mul(u,d/2)),mul(bend,Math.sqrt(Math.max(0,L*L-d*d/4))));end=add(sh,mul(u,d))}
       else{el=add(add(sh,mul(yw,-L*0.97)),mul(nw,0.18));end=add(add(sh,mul(nw,0.36)),mul(yw,-0.25));u=norm(sub(end,el))}   // free: folded along the hull
-      const buf=[];
-      const jt=(P,a,r)=>{const ax=norm(cross(a,Math.abs(a[1])<.9?[0,1,0]:[1,0,0]));tube(buf,madd(P,ax,-.12),madd(P,ax,.12),r,C.G,12,true);tube(buf,madd(P,ax,-.135),madd(P,ax,-.12),r*.8,C.D,12,true)};   // a joint: a drum across the boom plane
-      const bm=(A,B,r)=>{const d=norm(sub(B,A)),L2=len(sub(B,A));tube(buf,A,B,r,C.W,10,true);for(const f of[.12,.88])tube(buf,madd(A,d,L2*f-.06),madd(A,d,L2*f+.06),r*1.12,C.D,10,true)};
-      bm(sh,el,.085);bm(el,end,.075);jt(sh,norm(sub(el,sh)),.13);jt(el,norm(sub(end,el)),.11);
-      tube(buf,end,madd(end,u,.32),.12,C.G,12,true);tube(buf,madd(end,u,.32),madd(end,u,.36),.13,C.D,12,true);   // the end effector: a snare drum
-      {const cp=madd(madd(end,u,.18),norm(cross(u,[0,1,0])),.13);tube(buf,cp,madd(cp,u,.1),.035,C.D,8,true)}
+      const buf=[],{coat,edge,accent,metal}=VEHICLE_ART.palette(partSchool(arm));
+      // Align the bearing drums with the elbow plane even as the camera orbits.
+      const axis=cross(sub(el,sh),sub(end,el)),ax=len(axis)>.00001?norm(axis):norm(cross(nw,yw));
+      const jt=(P,r)=>{
+        tube(buf,madd(P,ax,-.12),madd(P,ax,.12),r,edge,12,true);
+        for(const s of [-1,1]){
+          tube(buf,madd(P,ax,.12*s),madd(P,ax,.14*s),r*.83,metal,12,true);
+          tube(buf,madd(P,ax,.14*s),madd(P,ax,.146*s),r*.52,accent,10,true);
+        }
+      };
+      const bm=(A,B,r)=>{
+        const d=sub(B,A);
+        tube(buf,A,B,r,coat,10,true);
+        for(const f of [.12,.88])tube(buf,madd(A,d,f-.025),madd(A,d,f+.025),r*1.12,edge,10,true);
+        tube(buf,madd(A,d,.16),madd(A,d,.18),r*1.02,accent,10,true);
+      };
+      bm(sh,el,.085);bm(el,end,.075);jt(sh,.13);jt(el,.11);
+      tube(buf,end,madd(end,u,.32),.12,metal,12,true);
+      tube(buf,madd(end,u,.32),madd(end,u,.36),.13,edge,12,true);
+      const side=norm(cross(u,ax));
+      for(let j=0;j<3;j++){
+        const t=j*2*Math.PI/3,dir=madd(mul(ax,Math.cos(t)),side,Math.sin(t));
+        const jaw=madd(end,dir,.122);
+        tube(buf,madd(jaw,u,.18),madd(jaw,u,.35),.024,accent,6,true);
+      }
       const mm=makeMesh(buf);drawMesh(mm,mat4([1,0,0],[0,1,0],[0,0,1],[0,0,0]),vp);mm.free()}}
   if(mode==='editor'&&HOOK.edDraw)HOOK.edDraw(drawMesh,m,modelQ(S.q,sub(shipWorld(),camW),mul(S.cm,-1)),shipWorld());
   gl.uniform1f(m.uSeam,1);for(const d of debris){const p=add(bodyPos(d.body,simT),d.r);if(len(sub(p,camW))<1e5)setMarks(m,d.parts),drawMesh(d.mesh,modelQ(d.q,sub(p,camW),mul(d.cm,-1)),p)}

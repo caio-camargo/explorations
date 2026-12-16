@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launchpad · Landing gear</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#10161e;color:#f2f3ef;font:14px system-ui, sans-serif;--accent:#ff9159;--line:#344250;--faint:#a7b6c3}main{height:100dvh;min-height:480px;display:flex;flex-direction:column}button{cursor:pointer;background:transparent;color:#bfccd6;font:inherit;line-height:1.2;border:1px solid transparent;border-radius:5px;padding:8px 12px;white-space:nowrap}
+button:hover{color:white;background:#253443}button.sel{background:#e3ebf0;color:#101923;font-weight:560}button:focus-visible,a:focus-visible{outline:2px solid #ffb085}
+header,footer,nav,.set,.label,aside{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);background:#151d26;gap:20px;padding:13px 22px;flex-wrap:wrap}
+.set{background:#0d131a;padding:3px;gap:3px;border:1px solid #2e3b48;border-radius:8px}
+.logo{display:flex;align-items:center;gap:12px}svg{height:31px;width:31px;color:var(--accent)}h1{font-size:21px;font-weight:575;margin:0;letter-spacing:-.5px}
+code,small{font:600 11px/1.4 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:1.25px;color:var(--accent)}small{color:var(--faint)}nav{gap:9px;flex-wrap:wrap}
+#row{display:flex;flex:1;min-height:0;gap:1px;background:#36414d}
+article{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:#101720}
+.label{position:absolute;top:0;left:0;padding:20px 24px;gap:13px;z-index:2;pointer-events:none}
+strong{font-size:24px;letter-spacing:-.7px;font-weight:560}article code{display:block;color:var(--tone)}.num{color:var(--tone);font-weight:525;font-size:14px;border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);border-radius:50%;width:33px;height:33px;display:grid;place-items:center;font-family:monospace}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.note{position:absolute;bottom:0;left:0;right:0;padding:26px 23px 17px;pointer-events:none;background:linear-gradient(transparent,#0a111be6);font-size:13px;color:#c5d2db}
+.note b{font-size:14px;display:block;font-weight:550;margin-bottom:3px;color:#f0f3f6}
+.expand{position:absolute;right:18px;top:20px;border:1px solid #364551;font-size:18px;padding:4px 9px;z-index:3}
+[hidden]{display:none!important}footer{flex-wrap:wrap;border-top:1px solid var(--line);gap:12px;padding:14px 22px;background:#151d26}footer button{border-color:var(--line)}
+#play{color:#15171a;font-weight:600;background:var(--accent);min-width:106px}#range{flex:1;accent-color:var(--accent);min-width:100px;cursor:pointer}output{font:14px monospace;color:#ffab7d;width:40px;text-align:right}aside{gap:20px;padding:8px 24px;color:#93a6b6;background:#0d131a;font-size:12px;justify-content:space-between}
+#reset{font-size:13px}#issue{color:#fa9158;margin:15px}
+@media(max-width:980px){header{gap:10px;padding:10px}button{font-size:12px;padding:7px 8px}.label{padding:15px;gap:7px}.num{display:none}.note{font-size:12px;padding:25px 13px 11px}strong{font-size:19px}.expand{top:17px;right:10px}footer{padding:12px;gap:7px}}
+@media(max-width:670px){#row{overflow-y:auto;flex-direction:column}article{min-height:380px}header{gap:8px}aside{display:none}.logo{gap:7px}h1{font-size:17px}svg{width:24px;height:24px}small{font-size:10px}.set{gap:0}#range{order:2;min-width:100%}footer{gap:4px;justify-content:space-between}#play{min-width:80px}#reset{display:none}}
+</style></head><body><main>
+<header>
+<div class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M4 28h7m14 0h7M7 27l7-15h8l7 15M11 20l7-4 7 4M14 5h8v7h-8z"/><circle cx="18" cy="16" r="2" fill="currentColor"/></svg><div><code>Launchpad &nbsp; / &nbsp; Hardware</code><h1>Landing gear</h1></div></div>
+<nav><div class="set" id="design"><button data-k="-1">All three</button><button data-k="0">Heron</button><button data-k="1">Cricket</button><button data-k="2">Skate</button><button data-k="3">Legacy</button></div>
+<div class="set" id="scene"><button data-k="0">Leg</button><button data-k="1">Lander</button></div></nav></header>
+<div id="issue" hidden></div><section id="row"></section>
+<footer><button id="play">▶ Retract</button><button id="stow">Stowed</button><input type="range" min="0" max="1000" value="1000" id="range" aria-label="Deployment"><button id="down">Deployed</button><output id="amount">100%</output><div class="set" id="angle"><button data-k="0">Orbit</button><button data-k="1">Side</button><button data-k="2">Sole</button></div><button id="reset">Reset view</button></footer>
+<aside><span id="caption">Reference lander · Pod / Tank 1 t / Wren</span><span>Drag to orbit &nbsp; · &nbsp; Wheel to zoom &nbsp; · &nbsp; Space to cycle</span></aside>
+</main>

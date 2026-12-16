@@ -9285,6 +9285,36 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Integrated six hardware schools for 17 part types including the ports, both open canopies, three launch suits and Cape 07 scenery. Traverse and Boreal are EVA lab options. The game retains its geographic site, attachment rules and distant meshes. See notes/look.md and mockups/craft-design/README.md.
 - Ran studio geometry checks, the integrated aerofx-74 check and WebGL previews. The generated viewers stay outside the repository in C:/Users/caioa/dev/launchpad/output/craft-merge/viewers.
 
+## 2026-12-15 — Launchpad craft workshops (Codex, craft-merge)
+
+- Published landing gear, maneuvering controls, Meridian, visiting vehicles, radial mounts and stage transitions under [craft-design](explorations/launchpad/mockups/craft-design/README.md). The separate satellite and probe work remains deferred.
+- Build the six standalone WebGL viewers with Node 24 and the shared workshops.mjs command. The exports read mesh references from the current checkout and keep the generated HTML outside Git.
+- Checked all six geometry suites and compared the rebuilt scripts with the reviewed viewers. These studies leave the live part catalog, saves and simulation unchanged.
+
+## 2026-12-15 — Launchpad flight hardware and station modules (Codex, craft-merge)
+
+- Integrated 14 existing part designs across six schools in app/vehicle-art.js, app/gl.js and app/render.js. See notes/look.md for v1.403.2. No catalog or simulation changes. Satellite designs and the new visiting vehicles remain separate.
+- Reviewed the assembled Heavy, Big Lunar joints, station modules, legs and bay doors. Preserved the legacy comparisons in mockups/craft-design. The six workshops, smoke suite and targeted look and platform tests passed. Added aerofx-89 in tests/look.mjs.
+- Next design pass could explore lunar surface vehicles and habitats. Rendered comparison sheets stay outside Git in C:/Users/caioa/dev/launchpad/output/craft-integration.
+
+## 2026-12-15 — Selene surface workshop (Codex, craft-merge)
+
+- Added the [Selene design study](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) to workshops.mjs and INDEX.md. The five files in mockups/craft-design/selene build a portable WebGL viewer with a crew lander, surface habitat and rover per manufacturer. The camera and lighting stay fixed across schools.
+- Checked 312 poses and rendered all six camps with the EVA suits for scale. The offline viewer and review images are in C:/Users/caioa/dev/launchpad/output/selene. No live catalog, simulation, payload or city changes.
+- Next step after design review is to choose which existing rover and landing parts should receive lighter versions of the study models.
+
+## 2026-12-15 — Selene surface operations (Codex, craft-merge)
+
+- Expanded the offline [Selene workshop](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) across all six manufacturers. Base combines a connected habitat, power station and field equipment. Unload shows the deck ramps, folding rack and a new overhead crane. Vehicles retains the original study.
+- The model checks cover 1,002 additional poses across 42 configurations, including wheel contact and passage travel. Checked playback, scrubbing, lighting and view changes in the exported viewer. Local output is in C:/Users/caioa/dev/launchpad/output/selene-ops.
+- No changes to game parts, saves, cities or payloads. Review the deployment concepts before choosing any for the game.
+
+## 2026-12-15 — Strata flight workshop (Codex, craft-merge)
+
+- Added the [Strata workshop](explorations/launchpad/mockups/craft-design/README.md#strata-flight-workshop) under mockups/craft-design/airspace and registered it in workshops.mjs and INDEX.md. The six manufacturers each have a spaceplane, lifting body and atmospheric craft. Includes an overhead view, articulated gear, apron and two flight backgrounds.
+- Checked 738 gear poses, rendered all 18 craft and inspected the controls. The local viewer and filtered gallery are in C:/Users/caioa/dev/launchpad/output/strata. No game code or saves changed.
+- Review the silhouettes and select which wings, cabins and landing gear to develop as separate parts.
+
 ## 2026-12-14 — Launchpad impact effects v1.403.2 (Codex, local effects branch)
 
 - In app/state.js, gl.js and render.js, scaled crash fire, smoke, sparks, ground dust and water displacement. Flight reset paths in mission.js and program-ui.js clear the water events. Safe splashdowns throw spray that falls into a patch of fading foam. No change to landing or damage rules.

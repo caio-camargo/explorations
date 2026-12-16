@@ -2373,11 +2373,33 @@ function engine(out,p,prof,o){let ti=0;for(let i=1;i<prof.length;i++)if(prof[i][
   PK=K}
 // one roof half of a cargo bay: a quarter-dome on side sd (±x), swung by th about its hinge on the rim; two-sided
 // (Q24) the inside is grey insulation, so a half mid-swing reads as a door, not a white eggshell; hinge brackets on the rim
-function bayDoor(out,o,R,top,H,sd,th,col){const c=Math.cos(th),sn=Math.sin(th),nu=6,na=12,cin=[.36,.37,.39,1];
-  const P=(u,a)=>{const r=R*Math.cos(u*Math.PI/2),yy=H*Math.sin(u*Math.PI/2),dx=r*Math.cos(a)-R,dy=yy;   // in the half's own frame (x toward its hinge)
+function bayDoor(out,o,R,top,H,sd,th,col,trim){const c=Math.cos(th),sn=Math.sin(th),nu=6,na=12,cin=[.36,.37,.39,1];
+  const P=(u,a,inset=0)=>{const r=(R-inset)*Math.cos(u*Math.PI/2),yy=(H-inset)*Math.sin(u*Math.PI/2),dx=r*Math.cos(a)-R,dy=yy;   // in the half's own frame (x toward its hinge)
     return[o[0]+sd*(R+dx*c+dy*sn),o[1]+top-dx*sn+dy*c,o[2]+r*Math.sin(a)]};
   for(let i=0;i<nu;i++)for(let j=0;j<na;j++){const u0=i/nu,u1=(i+1)/nu,a0=-Math.PI/2+j/na*Math.PI,a1=-Math.PI/2+(j+1)/na*Math.PI,A=P(u0,a0),B=P(u1,a0),Cc=P(u1,a1),D=P(u0,a1);
-    let n=norm(cross(sub(B,A),sub(D,A)));if(sd<0)n=mul(n,-1);for(const[x,y,z]of[[A,B,Cc],[A,Cc,D]]){pv(out,x,n,col);pv(out,y,n,col);pv(out,z,n,col);pv(out,z,mul(n,-1),cin);pv(out,y,mul(n,-1),cin);pv(out,x,mul(n,-1),cin)}}
+    let n=norm(cross(sub(B,A),sub(D,A)));if(sd<0)n=mul(n,-1);for(const[x,y,z]of[[A,B,Cc],[A,Cc,D]]){pv(out,x,n,col);pv(out,y,n,col);pv(out,z,n,col);
+      if(!trim){pv(out,z,mul(n,-1),cin);pv(out,y,mul(n,-1),cin);pv(out,x,mul(n,-1),cin)}
+    }
+    // A separate liner on the detailed doors avoids coincident faces. The painted lip follows the hinge.
+    if(trim){
+      const ni=mul(n,-1),A=P(u0,a0,.016),B=P(u1,a0,.016),C=P(u1,a1,.016),D=P(u0,a1,.016);
+      for(const v of [C,B,A,D,C,A])pv(out,v,ni,cin);
+      if(!j||j===na-1){
+        const a=j?a1:a0;
+        tube(out,P(u0,a),P(u1,a),.014,trim.edge,6);
+      }
+    }
+  }
+  if(trim){
+    const h=o[1]+top,X=o[0]+sd*R,z=o[2];
+    tube(out,[X,h,z-.51],[X,h,z+.51],.034,trim.metal,10,true);
+    for(const dz of [-.44,0,.44]){
+      const r=Math.sqrt(R*R-dz*dz);
+      box(out,[o[0]+sd*(r+R)*.5,h-.054,z+dz],(R-r)*.5+.039,.059,.066,trim.edge);
+      tube(out,[X,h,z+dz-.062],[X,h,z+dz+.062],.052,trim.accent,10,true);
+    }
+    return;
+  }
   for(const zz of[-.55,0,.55])rbox(out,[o[0]+sd*(R+.02),o[1]+top+.02,o[2]+zz*R],.04,.05,.07,C.D,0)}
 // a lathe over part of the turn (a0..a1), both faces: a payload fairing's shell cut away in the Assembly, or one of its
 // halves falling away (vehicle, Q337); the inside is grey insulation
@@ -2408,7 +2430,15 @@ function partBody(out,p){
     case'cone':lathe(out,OGIVE_FX?ogive(.625,1.6,1.25,C.W,C.D):[[.625,0,C.W],[.6,.3,C.W],[.5,.75,C.W],[.3,1.25,C.W],[.3,1.25,C.D],[0,1.6,C.D]],o);break;
     case'fins':case'cfins':lathe(out,[[.625,0,C.D],[.625,.9,C.D]],o);{const sp=d.span,ch=d.chord;
       for(let i=0;i<4;i++)fin(out,o,i*Math.PI/2,R0,sp,ch,.035,i%2?C.BK:C.W,{flap:!!d.ctl,fcol:i%2?C.W:C.BK})}break;
-    case'rdec':rbox(out,[x,y+h/2,z],.14,h/2,.22,C.Y,p.phi);break;
+    case'rdec':{
+      const a=p.phi||0,g=.125*VEHICLE_ART.spread(p),k=PK.k;
+      PK.k=GREEBLE_K;
+      for(const s of [-1,1]){
+        rbox(out,[x+s*g*Math.cos(a),y+h/2,z+s*g*Math.sin(a)],.026,.19,.14,C.D,a);
+        rbox(out,[x,y+h/2+s*.119,z],g,.039,.119,C.ST,a);
+      }
+      PK.k=k;break;
+    }
     // reaction wheel (Q23): a squat machined housing between bolted flanges, a gold-foil band, four motor pods
     case'rwheel':lathe(out,[[.625,0,C.D],[.625,.035,C.D],[.6,.035,C.ST],[.6,.1,C.ST],[.6,.1,C.AU],[.6,.2,C.AU],[.6,.2,C.ST],[.6,.265,C.ST],[.625,.265,C.D],[.625,.3,C.D]],o);
       for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;rbox(out,[x+Math.cos(a)*.63,y+h/2,z+Math.sin(a)*.63],.035,.07,.06,C.D,a)}break;
@@ -2698,22 +2728,24 @@ function greebles(out,p,parts){if(!GREEBLE_FX||p.pose||p.tdir||!p.pos||!p.d)retu
 function partsMesh(parts,detail=false){const a=[],rg=[],g=[];UPPER=upperOf(parts);for(const p of parts){const n0=a.length;
     // Keep tilted frame accessories (including payloads) on their native bracket path.
     const art=detail&&!p.pose&&VEHICLE_ART.emit(a,p,parts);
-    if(!art)partShape(a,p);rg.push([p,n0,a.length]);
+    let up;
+    if(INTERSTAGE_FX&&p.d.kind==='dec')up=parts.find(q=>q!==p&&q.d.kind==='engine'&&!q.tdir&&Math.abs(q.y0-(p.y0+p.h))<1e-3&&Math.abs(q.pos[0]-p.pos[0])<1e-3&&Math.abs(q.pos[2]-p.pos[2])<1e-3);
+    // Suppress the old explicit shell when the joint already draws a skirt.
+    if(!art&&up&&p.shell)partShape(a,{...p,shell:0});
+    else if(!art)partShape(a,p);rg.push([p,n0,a.length]);
     if(!art)greebles(g,p,parts);
     if(p.tdir){const q=tiltQ(p.tdir),m=[p.pos[0],p.y0+p.h,p.pos[2]];for(let i=n0;i<a.length;i+=VX){
       const v=qrot(q,[a[i]-m[0],a[i+1]-m[1],a[i+2]-m[2]]),nn=qrot(q,[a[i+3],a[i+4],a[i+5]]);a[i]=v[0]+m[0];a[i+1]=v[1]+m[1];a[i+2]=v[2]+m[2];a[i+3]=nn[0];a[i+4]=nn[1];a[i+5]=nn[2]}}
-    // the interstage cover (Q102 step 4): a decoupler with an engine sitting right on top of it gets a cover around that
-    // engine at the stack's radius: Cape a closed ribbed skirt, Steppe an open lattice (the engine shows through); Arsenal vent windows, Coastal smooth with a pastel stripe, Mountain bolts and spin rockets, Isle flush carbon (Q228, the paint in MESH_FS). It is
-    // the decoupler's (its part index and school), so it falls away with the lower stage. Drawing only: outline, aero and
-    // PARTS untouched. INTERSTAGE_FX = false leaves the engine bare, as before.
-    if(INTERSTAGE_FX&&p.d.kind==='dec'){const up=parts.find(q=>q!==p&&q.d.kind==='engine'&&!q.tdir&&Math.abs(q.y0-(p.y0+p.h))<1e-3&&Math.abs(q.pos[0]-p.pos[0])<1e-3&&Math.abs(q.pos[2]-p.pos[2])<1e-3);
-      if(up){const R=p.d.r+.004,H=up.h,y0=up.y0,x=p.pos[0],z=p.pos[2],sch=partSchool(p);PK={o:[x,y0,z],k:KIND.collar,R,h:H,i:p.i??-1,sch};
-        if(sch!==1){const c=[.08,.08,.09,1];lathe(a,[[R,0,c],[R,H,c]],[x,y0,z],32,[false,false]);
+    // The skirt belongs to the lower part, so its ID and separation follow that stage.
+    if(art&&(up||p.shell))VEHICLE_ART.cover(a,p,up?up.h:p.shell);
+    else if(up){
+      const R=p.d.r+.004,H=up.h,y0=up.y0,x=p.pos[0],z=p.pos[2],sch=partSchool(p);PK={o:[x,y0,z],k:KIND.collar,R,h:H,i:p.i??-1,sch};
+        if(!VEHICLE_ART.lattice(sch)){const c=[.08,.08,.09,1];lathe(a,[[R,0,c],[R,H,c]],[x,y0,z],32,[false,false]);
           if(sch===0)for(let k=0;k<24;k++){const g=k/24*6.2832;rbox(a,[x+Math.cos(g)*(R+.008),y0+H/2,z+Math.sin(g)*(R+.008)],.008,H/2-.02,.018,c,g)}   // Cape's ribs
           if(sch===4)for(let k=0;k<4;k++){const g=(k+.5)/4*6.2832,P=yy=>[x+Math.cos(g)*(R+.05),y0+yy,z+Math.sin(g)*(R+.05)];tube(a,P(H-.36),P(H-.08),.045,[.3,.31,.32,1],8)}}   // Mountain's spin rockets
         else{const c=[.17,.2,.17,1],P=(g,yy)=>[x+Math.cos(g)*R,y0+yy,z+Math.sin(g)*R];lathe(a,[[R,0,c],[R,.07,c]],[x,y0,z],32,[false,false]);lathe(a,[[R,H-.07,c],[R,H,c]],[x,y0,z],32,[false,false]);
           for(let k=0;k<12;k++){const g=k/12*6.2832,dg=6.2832/12;tube(a,P(g,.07),P(g+dg,H-.07),.022,c,6);tube(a,P(g+dg,.07),P(g,H-.07),.022,c,6)}}   // lattice
-        PK=PK0}}
+      PK=PK0}
     // reinforced joints show as a dark collar (two for heavy) around a stack joint, a darker box at a side joint
     if(p.jr&&p.parent&&parts.includes(p.parent)){const J=p.jP,rj=Math.min(p.d.r,p.parent.d.r)+.025,c=[.3,.32,.36,1];
       if(Math.abs(p.jA[1])>0.5)for(let k=0;k<p.jr;k++){const yy=J[1]+(k-(p.jr-1)/2)*.2;PK={o:[J[0],yy-.06,J[2]],k:KIND.collar,R:rj,h:.12,i:p.i??-1};lathe(a,[[rj,yy-.06,c],[rj,yy+.06,c]],[J[0],0,J[2]],28,[true,true])}

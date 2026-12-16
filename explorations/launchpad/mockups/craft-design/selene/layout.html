@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selene · Surface workshop</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#26333d;--fg:#e8ebea;--sub:#9bacbb;--mark:#ff8c58}
+body{margin:0;background:#0b1017;color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+button,input{font:inherit;color:inherit;accent-color:var(--mark)}
+button{border:0;cursor:pointer;background:transparent;line-height:1.3;padding:9px 13px;border-radius:5px}
+button:hover{background:#ffffff0c;color:white}
+button[aria-pressed=true]{background:#28333f;color:#fff}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--mark);outline-offset:1px}
+header,nav,.logo,.tools,.range,footer,.selector{display:flex;align-items:center}
+header{height:68px;border-bottom:1px solid var(--line);justify-content:space-between;padding:0 23px;background:#0e141c}
+.logo{gap:11px;font-size:19px;font-weight:620;letter-spacing:-.03em}
+.logo svg{width:32px;height:32px}nav{gap:4px;color:var(--sub)}
+small,.micro,.counter{font:600 10px/1.5 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--sub)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 280px;height:calc(100svh - 68px);min-height:565px}
+.viewer{display:flex;flex-direction:column;position:relative;min-width:0}
+.scene{position:relative;flex:1;overflow:hidden}
+canvas{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.heading{position:absolute;left:26px;top:20px;pointer-events:none}
+.heading small{color:var(--mark)} h1{font-size:clamp(25px,2.55vw,40px);font-weight:520;letter-spacing:-.043em;margin:3px 0;line-height:1.13}
+aside{background:#101720;border-left:1px solid var(--line);padding:21px 20px 15px;display:flex;flex-direction:column;overflow:auto}
+.selector{justify-content:space-between;margin-bottom:11px}
+#makers{display:grid;gap:5px}
+#makers button{text-align:left;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2a3743;font-size:14px;border-radius:6px}
+#makers button[aria-pressed=true]{background:color-mix(in srgb,var(--mark) 10%,#101720);border-color:var(--mark)}
+#makers i{width:16px;height:16px;display:block;border:2px solid var(--accent);background:var(--coat);border-radius:50%}
+#makers .counter{margin-left:auto}
+#makers button[aria-pressed=true] .counter{color:var(--mark)}
+.detail{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+h2{margin:4px 0 7px;font-weight:560;font-size:21px;letter-spacing:-.026em}
+p{margin:5px 0;color:#afbecb;font-size:13px;line-height:1.55}
+.range{gap:10px;margin-top:8px}.range input{min-width:1px;flex:1}
+.rig{margin-top:auto;padding-top:17px}
+footer{padding:13px 18px;border-top:1px solid var(--line);gap:16px;color:var(--sub);font-size:13px;justify-content:space-between}
+.tools{gap:6px}.tools button{padding:8px 10px;background:#18222d;white-space:nowrap}.tools button[aria-pressed=true]{color:var(--fg);background:#2a3948}
+#play{background:var(--mark);color:#101823;font-weight:700;min-width:74px}
+#motion{width:clamp(70px,10vw,210px)}output{min-width:36px;text-align:right}
+.help{position:absolute;bottom:13px;left:19px;color:#a4b5c6;font-size:11px;pointer-events:none}
+#save{border:1px solid #334250;font-size:13px}
+#alert{position:absolute;bottom:50%;left:10%;max-width:80%;background:#391f1f;white-space:pre-wrap}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) 218px}aside{padding:16px 12px}.logo small,.help,.progress{display:none}footer{gap:5px;padding:10px}.tools{gap:3px}.tools button{padding:8px}.detail{margin-top:12px;padding-top:12px}}
+@media(max-width:815px){main{display:block;height:auto}header{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}nav{order:3;width:100%;justify-content:space-between}nav button{padding:7px 9px}.viewer{height:67svh;min-height:456px}aside{border:0;border-top:1px solid var(--line);padding:17px}.heading{top:12px;left:13px}#makers{grid-template-columns:repeat(3,1fr)}#makers button{padding:8px 5px;gap:6px;font-size:12px;justify-content:center}#makers .counter{display:none}footer{flex-wrap:wrap}.tools{flex:1;justify-content:space-between}.tools button{font-size:12px}#motion{flex:1}#play{min-width:58px}.rig{padding-bottom:13px}}
+.switch{display:flex;gap:6px}#mode{color:var(--mark);border:1px solid #40505e}
+#methods{display:flex;gap:5px;position:absolute;left:25px;top:85px;z-index:1}
+#methods:empty{display:none}#methods button{background:#101722e6;border:1px solid #3d4d59;font-size:12px;padding:7px 12px}
+#methods button[aria-pressed=true]{color:#101722;background:var(--mark);border-color:var(--mark);font-weight:600}
+#status{position:absolute;right:21px;bottom:12px;text-align:right;font:600 11px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--mark);pointer-events:none;background:#0b1017cd;border-radius:4px;padding:4px 8px}
+#status:empty{display:none}
+@media(min-width:816px) and (max-width:1170px){.logo small{display:none}nav button{padding:8px 9px}.switch button{font-size:12px;padding:8px 9px}}
+@media(max-width:815px){#methods{left:12px;top:72px}#status{right:11px;bottom:4px}#methods button{padding:5px 8px}nav button{font-size:12px;padding:7px 5px}.switch button{font-size:12px;padding:7px 6px}.logo{gap:5px}}
+</style></head>
+<body>
+<header>
+<div class="logo"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="none" stroke="#d9e1e7"/><path d="M18 4a13 13 0 0 1 0 26Q29 17 18 4" fill="#d9e1e7"/><path d="M2 25L32 9" fill="none" stroke="var(--mark)" stroke-width="2"/></svg>Selene <small>Surface workshop</small></div>
+<nav id="views" aria-label="Subject"></nav>
+<div class="switch"><button id="mode">Vehicles</button><button id="save">Save PNG ↓</button></div>
+</header>
+<main>
+<div class="viewer">
+<div class="scene">
+<canvas id="stage" tabindex="0" aria-label="3D lunar hardware. Drag to orbit, scroll to zoom, shift and drag to pan."></canvas>
+<div class="heading"><small id="tag"></small><h1 id="subject"></h1></div>
+<div id="methods" aria-label="Unloading method"></div><div id="status"></div>
+<div class="help">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Shift + drag to pan</div>
+<div id="alert" role="alert"></div>
+</div>
+<footer>
+<div class="tools"><button id="play">Replay</button><input aria-label="Deployment" type="range" id="motion" min="0" max="1000" value="1000"><output id="amount" class="progress">100%</output></div>
+<div class="tools"><button id="terrain">Ground</button><button id="crew">Crew</button><button id="spin">Orbit</button><button id="reset">Reset view</button></div>
+</footer></div>
+<aside>
+<div class="selector"><small>Manufacturer</small><small id="index"></small></div>
+<div id="makers"></div>
+<div class="detail"><small id="note"></small><h2 id="name"></h2><p id="caption"></p></div>
+<div class="rig"><small>Sun elevation</small><div class="range"><input type="range" id="sun" min="12" max="75" value="36" aria-label="Sun elevation"><output id="degrees">36°</output></div></div>
+</aside></main>

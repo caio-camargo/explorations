@@ -2075,3 +2075,43 @@ return JSON.stringify({keys,errors,chutes:[...chutes],close,far,restored:m.vao==
     !H.errs.length && !got.errors.length && got.keys.length >= 17 && !got.payload && got.site &&
     got.close > got.far && got.far > 0 && got.restored && got.chutes.length === 2, JSON.stringify([got,H.errs.slice(0,2)]));
 }
+
+// aerofx-89. Close hardware follows deployment, stack scale, fin sizes and side-stack orientation.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H=boot({renderEvery:1});
+  const got=JSON.parse(H.run(`(()=>{
+    const errors=[],sample=(key,opt={})=>{
+      const p={d:PARTS[key],pos:[1,2,3],y0:2,h:PARTS[key].h,i:27,phi:0,...opt},a=[];
+      if(!VEHICLE_ART.emit(a,p,[p])||!a.length||!a.every(Number.isFinite))errors.push(key);
+      const lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v);
+      let flap=false;
+      for(let i=0;i<a.length;i+=VX){
+        for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],a[i+j]);hi[j]=Math.max(hi[j],a[i+j])}
+        if(a[i+14]%32===FLAP_K)flap=true;
+        if(a[i+15]!==27)throw Error(key+' part ID');
+      }
+      return {lo,hi,flap,a,p};
+    };
+    for(let n=0;n<6;n++){
+      SCHOOL_FORCE=n;
+      const stow=sample('leg'),half=sample('leg',{dep:true,depT:simT-DEP_S.leg*.5});
+      const down=sample('leg',{phi:Math.PI/2,dep:true}),F=legFoot(down.p);
+      if(Math.abs(down.lo[1]-F[1])>1e-6||down.hi[2]<F[2]||down.hi[0]>1.23||
+          !(stow.hi[0]<half.hi[0]&&half.hi[0]<down.hi[2]-2))errors.push(['gear',n]);
+      const a=sample('rdec'),b=sample('rdec',{phi:Math.PI/2});
+      if(a.a.length!==b.a.length||Math.abs(a.hi[0]+2-b.hi[2])>1e-6)errors.push(['saddle',n]);
+      const sleeve=[],p=sample('istage').p;
+      VEHICLE_ART.cover(sleeve,p,1);
+      if(!sleeve.length||!sleeve.every((v,i)=>Number.isFinite(v)&&(i%VX!==15||v===27)))errors.push(['skirt',n]);
+    }
+    const s=sample('cfin'),l=sample('cfin',{d:finDef(PARTS.cfin,2)}),ring=sample('cfins25');
+    if(!s.flap||!l.flap||!ring.flap||s.hi[0]>=l.hi[0]||ring.hi[0]<4)errors.push('flap');
+    const bay=sample('bay'),open=sample('bay',{open:true}),shut=sample('bay');
+    if(open.hi[0]<=bay.hi[0]&&open.hi[2]<=bay.hi[2]||shut.hi[1]!==bay.hi[1])errors.push(['bay',bay.hi,open.hi]);
+    if(Math.abs(sample('cone25').hi[1]-5.2)>1e-6)errors.push('cone');
+    return JSON.stringify(errors);
+  })()`));
+  check('aerofx-89: extended gear meets the flight contact, moving hardware and turns survive template reuse, scaled parts retain their size and flap tags',
+    !got.length&&!H.errs.length,JSON.stringify([got,H.errs.slice(0,2)]));
+}
