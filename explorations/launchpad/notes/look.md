@@ -3494,6 +3494,21 @@ first (Q270): Kaos Beach was 15 km from Dunnzar Cape, a few pixels from the pad.
 - Test `app-7` (both of the Orbiter's engines: a ray grazing the bulge hits it, and missed with the straight outline).
   Not looked at in the browser: nothing drawn changes.
 
+## v1.403.1 — school hardware, pressure suits and Cape 07 (2026-12-14, craft-merge)
+
+- In Assembly and flight, the part maker selects the close mesh and paint in `app/vehicle-art.js`. All six schools use the same catalog and attachment coordinates. The new meshes cover both capsule types, four tank sizes, five engines, fins, the separator, heat shield, parachute and the two port mounts. Iris, Needle and Quay share the docking interface. The extended docking demonstration remains in the studio.
+- The renderer caches part templates, builds close geometry on demand, and keeps the original distant mesh and frame mounts. Deployed chutes take their colours and panels from the same school as the pack. No new catalog or save data.
+- `app/suit-art.js` supplies Relay and Signal for early and late Cape crews, and Lark for mid-era Steppe. Each uses the existing head renderer. The Steppe site has no crew arm. Traverse and Boreal are rigged previews in [the EVA lab](../eva-lab.html?suit=18). Other school and era combinations keep their original models.
+- `app/cape-art.js` locates the hangar, service garage, vehicles, water tower and gantry in the Cape site frame. The access arm uses the vehicle’s actual height on Rollout and in Assembly, including any gap under a pinned design. The existing generated terrain, access route, site lighting, crane and moving rig remain in charge. The study's fixed coastline and town stay in the [studio](../mockups/craft-design/README.md).
+- Test aerofx-74 checks geometry, part identity, suit rigs and the near/far switch. The studio checks are documented with the studies.
+
+## v1.403.2 — flight hardware and station modules (2026-12-15, craft-merge)
+
+- Assembly and flight now use the six makers' radial mounts, interstage rings and skirts, adapters, landing legs, RCS quads, reaction wheels, steerable fins, habitats, labs and arm fittings. The nose cone, ballast and cargo bay use the same palette. These are lighter versions for existing parts. The workshop-only vehicles and satellite designs stay separate.
+- Side mounts turn with the stack. The leg sole ends at the flight contact, the arm still follows the existing solver and the two bay doors use the original hinges. Moving poses bypass the template cache between endpoints. Frame attachments keep their native brackets.
+- The lower joint owns one engine cover at both detail levels. Steppe, Arsenal and Isle use open trusses. Cape, Coastal and Mountain use closed skirts. The far radial mount has two rails and shoes.
+- Tests aerofx-74 and aerofx-89 exercise the maker variants, part IDs, deployment, fin sizing and scaled hardware.
+
 ## v1.404 — Tellus up close, Q509 prototype (2026-12-14, look & sound, PLAYTEST #144)
 
 - In `SKY_FS`, wet, mild slopes have vegetation at several scales. Stands vary over hundreds of
@@ -3913,7 +3928,7 @@ warm timings do not measure that delay.
   data for this, at up to 768 kB of retained CPU memory per eligible
   city plus row coordinates. Low skips drawing the trees.
 - HOUSING_FX toggles the rendering changes. Views 391–398 cover Kaos
-  Beach, Kamar and Quelka Heights. TESTING 452 and aerofx-89 cover
+  Beach, Kamar and Quelka Heights. TESTING 452 and aerofx-94 cover
   geometry, placement and consistency between camera cells. The three
   test samples had 1,908, 1,513 and 239 trees. None overlapped the
   tested building footprints, fell in water or shifted in the shared

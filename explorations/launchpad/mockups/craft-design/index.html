@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad · Capsule studies</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#ffffff24;--text:#f4f4f0;--dim:#a6b3bc;--hot:#ff9561}
+body{margin:0;color:var(--text);background:#13191f;font:14px system-ui,sans-serif;overflow:hidden;height:100dvh;display:flex;flex-direction:column}
+header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+header,footer{padding:17px 3vw;justify-content:space-between;border-bottom:1px solid var(--line)}
+b,small,footer{font:600 11px/1.4 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+b{color:var(--hot)} h1{font-size:22px;margin:3px 0 0;letter-spacing:-.04em;font-weight:500}
+button{cursor:pointer;font:inherit;background:transparent;border:1px solid var(--line);border-radius:5px;color:var(--dim);padding:7px 13px}
+button:hover{color:white;background:#ffffff0e}button[aria-pressed=true]{background:#f2eee4;color:#141d23}
+main{position:relative;min-height:0;flex:1;display:flex;background:radial-gradient(ellipse at 50% 40%,#364653,#1a232c 80%)}
+canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+article{flex:1;z-index:1;padding:21px 2.3vw;pointer-events:none;position:relative}
+article+article{border-left:1px solid var(--line)}
+small{color:var(--hot)}article:first-of-type small{color:var(--dim)}
+h2{font-size:clamp(16px,1.65vw,26px);font-weight:500;letter-spacing:-.035em;margin:4px 0}
+p{position:absolute;bottom:6px;max-width:340px;padding-right:22px;color:#c3cdd3;line-height:1.5}
+footer{border-top:1px solid var(--line);border-bottom:0;color:var(--dim);font-weight:400}
+footer button{text-transform:none;font:13px system-ui}
+#wait{position:fixed;inset:45% 0;text-align:center;pointer-events:none}
+@media(max-width:740px){header,footer{padding:9px 12px}h1{font-size:18px}button{padding:5px 8px}p{font-size:12px;padding-right:4px}footer span{display:none}article{padding-top:9px}}
+@media(max-height:580px){p,h1,footer span{display:none}header,footer,article{padding:6px 12px}h2{font-size:15px}}
+@media(max-height:710px){p{font-size:12px;line-height:1.35}article{padding-top:12px}}
+html[data-study=parts] header{padding:10px 2.4vw;gap:8px}
+html[data-study=parts] h1{font-size:20px}
+html[data-study=parts] #scale{flex:0 0 100%;border-top:1px solid var(--line);padding-top:9px;gap:4px}
+html[data-study=parts] #scale button{padding:6px clamp(6px,.82vw,17px);font-size:13px;flex:1 0 auto}
+html[data-study=parts] #scale{overflow:auto;flex-wrap:nowrap}
+html[data-study=parts] #scale button:is(:nth-child(6),:nth-child(11)){margin-left:12px}
+html[data-study=parts] article{padding:13px 2.2vw}
+html[data-study=parts] p{font-size:13px;line-height:1.35}
+@media(max-width:860px){html[data-study=parts] #scale{flex-wrap:nowrap;overflow:auto}}
+html[data-study=families] header{padding:10px 2vw;gap:8px}
+html[data-study=families] #scale{flex:0 0 100%;border-top:1px solid var(--line);padding-top:8px;gap:4px;flex-wrap:nowrap;overflow:auto}
+html[data-study=families] #scale button{font-size:13px;flex:1 0 auto;padding:6px 8px}
+html[data-study=families] button:disabled{opacity:.42}
+html[data-study=families] main{display:grid;position:relative}
+html[data-study=families] main article{padding:10px 1.35vw;box-shadow:inset 0 0 0 .5px #ffffff22;border:0;min-width:0;overflow:hidden}
+html[data-study=families] main article::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(to right,var(--accent) 50%,var(--second) 50%)}
+html[data-study=families] main article small{display:block;color:#c4ced6;font-size:10px;letter-spacing:.11em}
+html[data-study=families] main article h2,select{font:500 19px system-ui;letter-spacing:-.035em;line-height:1.2;margin:3px 0}
+html[data-study=families] main article p{font-size:13px;white-space:nowrap}
+html[data-study=families] main.grid article{padding:9px 1vw}
+html[data-study=families] main.grid article p{position:absolute;top:14px;right:12px;bottom:auto;margin:0;padding:0;font-size:12px}
+html[data-study=families] main.grid article h2{font-size:17px}
+html[data-study=families] main.grid article small{display:none}
+select{background:#202d38;color:white;border:1px solid #ffffff36;padding:2px 8px;border-radius:5px;pointer-events:auto;cursor:pointer;width:min(92%,180px)}
+@media(max-width:1020px){html[data-study=families] main article p{display:none}html[data-study=families] main article h2{font-size:15px}}
+@media(max-width:700px){html[data-study=families] main.lineup{grid-template-columns:repeat(3,1fr)!important;grid-template-rows:repeat(2,1fr)!important}html[data-study=families] main article small{display:none}select{font-size:14px}}
+</style>
+<body>
+<header><div><b>Launchpad &nbsp; / &nbsp; Design study 01</b><h1>Command pod &amp; crew capsule</h1></div>
+<nav id="mode"><button>Compare</button><button>Current</button><button>Command</button><button>Crew</button></nav>
+<nav id="scale"><button>Capsule</button><button>With chute</button><button>Orbiter</button></nav></header>
+<main>
+<canvas id="gl"></canvas><canvas id="ov" hidden></canvas>
+<article><small>00 &nbsp; / &nbsp; Current</small><h2>Shared shell</h2><p>The command pod and crew capsule share this tapered body, with a single painted window.</p></article>
+<article><small>01 &nbsp; / &nbsp; Command</small><h2>Ribbed shell</h2><p>A narrow neck, corrugated graphite panels and a single deep-set observation window.</p></article>
+<article><small>02 &nbsp; / &nbsp; Crew</small><h2>Wide cabin</h2><p>A fuller shoulder under a ceramic shell, two framed windows and a side hatch.</p></article>
+<div id="wait">Preparing the models…</div>
+</main>
+<footer><nav id="angle"><button>Front</button><button>Hatch</button><button>Back</button><button>Reset</button></nav>
+<span>Drag to rotate &nbsp; · &nbsp; Scroll to zoom</span>
+<nav><button id="light">Light from right</button><button id="spin">Rotate</button></nav></footer>
+<script src="../../builder.js"></script>
+<script src="../../sim/core.js"></script>
+<script src="../../sim/vessel.js"></script>
+<script src="../../sim/flight.js"></script>
+<script src="../../sim/world.js"></script>
+<script src="../../sim/program.js"></script>
+<script src="../../sim/atlas.js"></script>
+<script src="../../sim/contracts.js"></script>
+<script src="../../sim/space.js"></script>
+<script src="../../sim/crew.js"></script>
+<script src="../../sim/system.js"></script>
+<script src="../../sim/logbook.js"></script>
+<script src="../../sim/debrief.js"></script>
+<script src="../../sim/next.js"></script>
+<script src="../../sim/sitepick.js"></script>
+<script src="../../sim/procedures.js"></script>
+<script src="../../sim/rovers.js"></script>
+<script src="../../sim/eva.js"></script>
+<script src="../../sim/power.js"></script>
+<script src="../../sim/views.js"></script>
+<script src="../../sim/record.js"></script>
+<script src="../../sim/ground.js"></script>
+<script src="../../app/gl.js"></script>
+<script src="models.js"></script>
+<script src="tanks.js"></script>
+<script src="parts.js"></script>
+<script src="families.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

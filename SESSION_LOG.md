@@ -38,6 +38,19 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Canopy merge preparation
+**Source**: Codex · **Status**: Local preparation on `canopy`
+
+- Merged the fetched `origin/main` snapshot ded1a354 locally.
+  Preserved the hardware tests and notes in `tests/look.mjs` and
+  `notes/look.md`. Housing moved to aerofx-94, including the
+  reference in `TESTING.md`. Kept v1.421 in `sim/core.js` and the
+  current `NOTES.md` index. One Q656 row and anchor remain.
+- Hold integration until release. Recheck the shared lunar shader
+  and both sets of moon bindings when effects lands.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Highways and bridges
 **Source**: Codex · **Status**: Complete locally on `canopy`
 
@@ -113,7 +126,7 @@
 - v1.417 in `explorations/launchpad/`. Updated `app/gl.js` and
   `app/render.js` for hipped roofs, entrances, street markings and
   lights, and trees on High. Updated `sim/core.js`, `views.js` 391–398,
-  `tests/look.mjs` aerofx-73 and aerofx-89, `TESTING.md` 452,
+  `tests/look.mjs` aerofx-73 and aerofx-94, `TESTING.md` 452,
   `ROADMAP.md`, `NOTES.md` and `notes/look.md`.
 - Smoke, targeted tests, lint, numbering, links, headers and index
   passed. Ten stale dependencies remain in the work queue. Local
@@ -9514,3 +9527,85 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
   - `q477`: merge or park Q636.
   - `launchpad/_old-clones/`: delete once Caio says the old stashes are not wanted.
   - Moving `playtest-out` under `dev/launchpad/` needs `PT_OUT`'s default changed in `playtest.mjs` (a code change, CI).
+
+## 2026-12-14 — Launchpad craft and parts design (Codex, craft-design, local)
+
+- Reviewed the Orbiter, Sounding, Big Lunar and Lunar in six reference views on v1.403.
+- Added a 3D comparison under Launchpad `mockups/craft-design/` and indexed it in `mockups/README.md`.
+  The command pod and crew capsule currently share one mesh. Tried a ribbed single-window taper and a light,
+  broader two-window cabin in the Cape style. No edits to game files, shared renderer or other worktrees.
+- Local outputs in `C:/Users/caioa/dev/launchpad/output/craft-design/` include `review.html` and the self-contained
+  `capsules.html`. Nine browser captures with no GL errors. Verified mesh bounds, finite values and unchanged parts.
+  The first viewer loaded world generation too. The export skips it and the scenery shaders.
+- Awaiting design feedback. Before integration check fit against adjacent parts, picking and silhouette, and simplify
+  distant meshes. The shells have 10,858 and 11,698 triangles against 604 today. Science package suggested next.
+
+## 2026-12-14 — Launchpad basic parts, fuel tanks first (Codex, craft-design, local)
+
+- User liked the capsule studies. Start with the basic parts. Fuel tank mock-ups in
+  `explorations/launchpad/mockups/craft-design/` compare the original, a painted tank and an insulated tank.
+  Added `tanks.js`, updated the studio, exporter and mock-up index. No game edits.
+- Local standalone `C:/Users/caioa/dev/launchpad/output/craft-design/tanks.html`. Compare 1, 2, 4 and 8 t,
+  Orbiter and Mixed. An earlier weld bead crossed the emblem on long tanks. Moved the emblem between welds.
+- Checked 11 renders with no GL errors, finite vertex data and identical end heights for every size and the stack.
+  High detail for close inspection. Before integration address LOD, marking rules, other schools and side mounts.
+- Pending feedback on tank finishes. Further requested studies include thrusters, fins, decouplers, heat shield and parachute.
+
+## 2026-12-14 — Launchpad basic parts, open and panelled sets (Codex, craft-design, local)
+
+- Expanded the studio in `explorations/launchpad/mockups/craft-design/` with `parts.js`, a local README and
+  `check.mjs`. Updated the viewer, HTML and exporter. No game or other worktree edits.
+- Local standalone `C:/Users/caioa/dev/launchpad/output/craft-design/parts.html`. Five engines, standard fin ring,
+  stack decoupler, heat shield, packed and open parachute, return assembly, lower stack and Orbiter. Both proposals
+  use the mixed tanks and ribbed command pod where applicable. The canopy is a still shape shown at a common size.
+- Checked all 13 views on CPU and 21 browser frames with no GL errors. The deployed versions now have an open case
+  and the underside views get light from below. Orbiter triangles are 5,868 current, 53,878 open, 51,198 panelled.
+- Next decision is the mix of styles. Before any integration simplify distant meshes and check picking, movement,
+  compatibility with other parts, schools, animations and effects. Radial and steerable variants are outside this study.
+
+## 2026-12-14 — Launchpad national hardware schools (Codex, craft-design, local)
+
+- Keep the design variants for different countries, per user. The exact assignments by school are proposals.
+  Local studio additions under `explorations/launchpad/mockups/craft-design/` only. Added families.js and updated the
+  viewer, exporter, HTML, README and checks. The earlier variants remain available in their studies.
+- `C:/Users/caioa/dev/launchpad/output/craft-design/families.html` shows six example makers and mixed imports on
+  the same Orbiter. Fins keep the existing profile. Standalone preview only, no save, game or parallel branch edits.
+- CPU checks passed on the 15 views in six schools, mixed supplier selection and the 13 earlier parts views.
+  19 final browser frames with no GL errors. Changed the fin stripes from blended colours and moved overlapping marks.
+- Before integration confirm assignments, apply real per-program hues and sourcing, budget LOD and verify envelopes.
+
+## 2026-12-14 — Launchpad design integration v1.403.1 (Codex, craft-merge)
+
+- User approved merging the non-payload designs. Built from craft-design through 43897d71. Excluded the two satellite and probe studies and left that session's work alone.
+- Integrated six hardware schools for 17 part types including the ports, both open canopies, three launch suits and Cape 07 scenery. Traverse and Boreal are EVA lab options. The game retains its geographic site, attachment rules and distant meshes. See notes/look.md and mockups/craft-design/README.md.
+- Ran studio geometry checks, the integrated aerofx-74 check and WebGL previews. The generated viewers stay outside the repository in C:/Users/caioa/dev/launchpad/output/craft-merge/viewers.
+
+## 2026-12-15 — Launchpad craft workshops (Codex, craft-merge)
+
+- Published landing gear, maneuvering controls, Meridian, visiting vehicles, radial mounts and stage transitions under [craft-design](explorations/launchpad/mockups/craft-design/README.md). The separate satellite and probe work remains deferred.
+- Build the six standalone WebGL viewers with Node 24 and the shared workshops.mjs command. The exports read mesh references from the current checkout and keep the generated HTML outside Git.
+- Checked all six geometry suites and compared the rebuilt scripts with the reviewed viewers. These studies leave the live part catalog, saves and simulation unchanged.
+
+## 2026-12-15 — Launchpad flight hardware and station modules (Codex, craft-merge)
+
+- Integrated 14 existing part designs across six schools in app/vehicle-art.js, app/gl.js and app/render.js. See notes/look.md for v1.403.2. No catalog or simulation changes. Satellite designs and the new visiting vehicles remain separate.
+- Reviewed the assembled Heavy, Big Lunar joints, station modules, legs and bay doors. Preserved the legacy comparisons in mockups/craft-design. The six workshops, smoke suite and targeted look and platform tests passed. Added aerofx-89 in tests/look.mjs.
+- Next design pass could explore lunar surface vehicles and habitats. Rendered comparison sheets stay outside Git in C:/Users/caioa/dev/launchpad/output/craft-integration.
+
+## 2026-12-15 — Selene surface workshop (Codex, craft-merge)
+
+- Added the [Selene design study](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) to workshops.mjs and INDEX.md. The five files in mockups/craft-design/selene build a portable WebGL viewer with a crew lander, surface habitat and rover per manufacturer. The camera and lighting stay fixed across schools.
+- Checked 312 poses and rendered all six camps with the EVA suits for scale. The offline viewer and review images are in C:/Users/caioa/dev/launchpad/output/selene. No live catalog, simulation, payload or city changes.
+- Next step after design review is to choose which existing rover and landing parts should receive lighter versions of the study models.
+
+## 2026-12-15 — Selene surface operations (Codex, craft-merge)
+
+- Expanded the offline [Selene workshop](explorations/launchpad/mockups/craft-design/README.md#selene-surface-workshop) across all six manufacturers. Base combines a connected habitat, power station and field equipment. Unload shows the deck ramps, folding rack and a new overhead crane. Vehicles retains the original study.
+- The model checks cover 1,002 additional poses across 42 configurations, including wheel contact and passage travel. Checked playback, scrubbing, lighting and view changes in the exported viewer. Local output is in C:/Users/caioa/dev/launchpad/output/selene-ops.
+- No changes to game parts, saves, cities or payloads. Review the deployment concepts before choosing any for the game.
+
+## 2026-12-15 — Strata flight workshop (Codex, craft-merge)
+
+- Added the [Strata workshop](explorations/launchpad/mockups/craft-design/README.md#strata-flight-workshop) under mockups/craft-design/airspace and registered it in workshops.mjs and INDEX.md. The six manufacturers each have a spaceplane, lifting body and atmospheric craft. Includes an overhead view, articulated gear, apron and two flight backgrounds.
+- Checked 738 gear poses, rendered all 18 craft and inspected the controls. The local viewer and filtered gallery are in C:/Users/caioa/dev/launchpad/output/strata. No game code or saves changed.
+- Review the silhouettes and select which wings, cabins and landing gear to develop as separate parts.

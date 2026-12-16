@@ -1895,6 +1895,83 @@
     `${c.name} (${(c.pop / 1e3).toFixed(0)}k): grid ${[0, 1, 2].map(e => P['grid' + e].B.length + ' boxes, tallest ' + P['grid' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['grid' + e], 100) + ' over 100 m').join(' / ')}; old core ${[0, 1, 2].map(e => P['radial' + e].B.length + ', ' + P['radial' + e].B[0].top.toFixed(0) + ' m, ' + tall(P['radial' + e], 100)).join(' / ')}; grid 2010 mean height centre ${mean(core).toFixed(0)} m (sd ${sd(core).toFixed(0)}), edge ${mean(edge).toFixed(0)} m; on a block: grid ${(100 * onBlock(g2)).toFixed(1)} %, old core ${(100 * onBlock(r2)).toFixed(1)} %; ${wet} lots in water; ${ms.toFixed(0)} ms a plan; town of 20k: ${town.B.length} boxes, tallest ${town.B[0].top.toFixed(0)} m · ${Object.entries(res).map(([k, v]) => k + ' ' + v).join(' ')}`);
 }
 
+// aerofx-74. Run the integrated artwork in the same script order as the player.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot({ renderEvery: 1 }), r = H.run;
+  r('ttlFound()'); H.click({go:'assembly'});
+  const got = JSON.parse(r(`(()=>{const keys=Object.keys(PARTS).filter(key=>!PARTS[key].sc&&VEHICLE_ART.eligible({d:PARTS[key]}));
+const errors=[],chutes=new Set();
+for(let s=0;s<6;s++){
+  SCHOOL_FORCE=s;
+  for(const key of keys){
+    const d=PARTS[key],p={d,pos:[0,0,0],y0:0,h:d.h,i:7,phi:.7},a=[];
+    if(!VEHICLE_ART.emit(a,p,[p])||!a.length||a.length%(3*VX)||!a.every((v,i)=>Number.isFinite(v)&&(i%VX!==15||v===7)))errors.push([s,key]);
+    if(key==='chute')chutes.add(canopyFor(p).n);
+  }
+}
+SCHOOL_FORCE=0;stackDef=JSON.parse(JSON.stringify(PRESETS.Orbiter));editorChanged();HOOK.rebuild();
+const m=shipMesh;meshLod(m,10);const close=m.n;meshLod(m,500);const far=m.n;
+for(let i=0;i<5;i++){
+  const a=SUIT_ART.figure(i,false,0);
+  if(!a.length||!a.every(Number.isFinite)||(i>=3&&a.rig.bones.length*VX!==a.length))errors.push(['suit',i]);
+}
+const pad=[];CAPE_ART.site(pad,32);CAPE_ART.gantry(pad,32,10.5);
+stackDef=['les','chute','crew','shield','dec','t4','kestrel'];editorChanged();
+for(const screen of ['assembly','rollout']){
+  if(screen==='rollout')go(screen);
+  render();
+  const c=S.parts.find(p=>p.d.crew),f=padFrame(shipWorld());
+  const hatch=-dot(f.O,f.Y)-S.cm[1]+c.y0+c.h*.3;
+  if(!RIG.crewFig?.length || Math.abs(RIG.crew.h-hatch)>.001)errors.push([screen,hatch,RIG.crew?.h]);
+}
+return JSON.stringify({keys,errors,chutes:[...chutes],close,far,restored:m.vao===m.baseVao,site:pad.length>0&&pad.every(Number.isFinite),payload:VEHICLE_ART.eligible({d:{key:'core'}})});
+})()`));
+  check('aerofx-74: six hardware schools keep per-part IDs, switch back to the base VAO and leave payloads alone. Both canopies, the five suits and Cape rig build',
+    !H.errs.length && !got.errors.length && got.keys.length >= 17 && !got.payload && got.site &&
+    got.close > got.far && got.far > 0 && got.restored && got.chutes.length === 2, JSON.stringify([got,H.errs.slice(0,2)]));
+}
+
+// aerofx-89. Close hardware follows deployment, stack scale, fin sizes and side-stack orientation.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H=boot({renderEvery:1});
+  const got=JSON.parse(H.run(`(()=>{
+    const errors=[],sample=(key,opt={})=>{
+      const p={d:PARTS[key],pos:[1,2,3],y0:2,h:PARTS[key].h,i:27,phi:0,...opt},a=[];
+      if(!VEHICLE_ART.emit(a,p,[p])||!a.length||!a.every(Number.isFinite))errors.push(key);
+      const lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v);
+      let flap=false;
+      for(let i=0;i<a.length;i+=VX){
+        for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],a[i+j]);hi[j]=Math.max(hi[j],a[i+j])}
+        if(a[i+14]%32===FLAP_K)flap=true;
+        if(a[i+15]!==27)throw Error(key+' part ID');
+      }
+      return {lo,hi,flap,a,p};
+    };
+    for(let n=0;n<6;n++){
+      SCHOOL_FORCE=n;
+      const stow=sample('leg'),half=sample('leg',{dep:true,depT:simT-DEP_S.leg*.5});
+      const down=sample('leg',{phi:Math.PI/2,dep:true}),F=legFoot(down.p);
+      if(Math.abs(down.lo[1]-F[1])>1e-6||down.hi[2]<F[2]||down.hi[0]>1.23||
+          !(stow.hi[0]<half.hi[0]&&half.hi[0]<down.hi[2]-2))errors.push(['gear',n]);
+      const a=sample('rdec'),b=sample('rdec',{phi:Math.PI/2});
+      if(a.a.length!==b.a.length||Math.abs(a.hi[0]+2-b.hi[2])>1e-6)errors.push(['saddle',n]);
+      const sleeve=[],p=sample('istage').p;
+      VEHICLE_ART.cover(sleeve,p,1);
+      if(!sleeve.length||!sleeve.every((v,i)=>Number.isFinite(v)&&(i%VX!==15||v===27)))errors.push(['skirt',n]);
+    }
+    const s=sample('cfin'),l=sample('cfin',{d:finDef(PARTS.cfin,2)}),ring=sample('cfins25');
+    if(!s.flap||!l.flap||!ring.flap||s.hi[0]>=l.hi[0]||ring.hi[0]<4)errors.push('flap');
+    const bay=sample('bay'),open=sample('bay',{open:true}),shut=sample('bay');
+    if(open.hi[0]<=bay.hi[0]&&open.hi[2]<=bay.hi[2]||shut.hi[1]!==bay.hi[1])errors.push(['bay',bay.hi,open.hi]);
+    if(Math.abs(sample('cone25').hi[1]-5.2)>1e-6)errors.push('cone');
+    return JSON.stringify(errors);
+  })()`));
+  check('aerofx-89: extended gear meets the flight contact, moving hardware and turns survive template reuse, scaled parts retain their size and flap tags',
+    !got.length&&!H.errs.length,JSON.stringify([got,H.errs.slice(0,2)]));
+}
+
 // aerofx-82. Q509: exercise the actual placement code and the game's noise with a synthetic straight
 // access road through the grove. Trees are visual only, on the level shelf around the pad.
 {
@@ -2348,7 +2425,7 @@
   }
 }
 
-// aerofx-89. Residential roof geometry and street trees. Exercise the
+// aerofx-94. Residential roof geometry and street trees. Exercise the
 // actual roof mesh and row generator with both city layouts.
 {
   const H=html.replace(/\r\n/g,'\n'),block=name=>H.slice(H.indexOf('// ==== '+name+' BEGIN'),H.indexOf('// ==== '+name+' END'));

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docking hardware · Launchpad</title>
+<style>
+:root{color-scheme:dark;--ink:#eff4fa;--dim:#a0b1c1;--line:#293644;--base:#0e151e;--signal:#ff9758;--mono:12px Consolas,monospace}
+*{box-sizing:border-box}
+body{background:#090f17;color:var(--ink);font:14px "Segoe UI",sans-serif;margin:0;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;min-height:570px}
+header,nav,footer,.tools,.strip,.row{display:flex;align-items:center;gap:8px}
+header{background:var(--base);border-bottom:1px solid var(--line);padding:12px 22px;gap:14px}
+header svg{color:var(--signal)}
+header b{font-size:16px;font-weight:600;letter-spacing:.1px}
+.spacer{flex:1}
+button{font:inherit;border:1px solid var(--line);border-radius:6px;padding:8px 13px;color:#dce3ed;background:#141f2b;cursor:pointer;white-space:nowrap}
+button:hover{background:#243244;color:white}
+button[aria-pressed=true]{background:color-mix(in srgb,var(--signal) 14%,#101620);color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,#101620)}
+nav button{background:none;border-color:transparent;font-size:14px;font-weight:600;min-width:102px}
+nav button span{font:var(--mono);margin-right:10px;opacity:.73}
+small,.kicker{font:var(--mono);color:var(--signal);text-transform:uppercase;letter-spacing:1.7px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;min-height:0}
+section{position:relative;min-height:0;overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.tools{position:absolute;right:15px;top:15px;gap:5px}
+.tools button,.strip button{font-size:13px;padding:7px 10px}
+.stamp{position:absolute;left:21px;top:21px;pointer-events:none;line-height:1.6}
+.stamp span{color:var(--dim);font:var(--mono);display:block;margin-top:5px}
+.strip{position:absolute;bottom:14px;left:16px;gap:5px}
+aside{background:var(--base);border-left:1px solid var(--line);padding:25px 22px;overflow:auto;scrollbar-width:thin}
+h1{font-size:38px;letter-spacing:-1.3px;margin:4px 0 0;font-weight:600}
+h2{font-weight:500;font-size:16px;margin:2px 0 12px;color:#d5e3f1}
+p{color:#b1c1d0;font-size:14px;line-height:1.52;margin:8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#parts{display:grid;gap:4px;margin:10px 0}
+#parts button{text-align:left;background:transparent;border-color:transparent;padding:7px 9px;white-space:normal}
+#parts button span{font:var(--mono);color:var(--signal);margin-right:13px}
+#parts button:hover,#parts button[aria-pressed=true]{background:#1c2a39;border-color:#34475b}
+#hint{font-size:12px;line-height:1.5;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:16px 22px 14px;background:#0d141d;gap:22px}
+#play{background:var(--signal);color:#08131c;padding:13px 20px;font-weight:650;border:0;min-width:126px}
+#play:hover{filter:brightness(1.1)}
+#track{display:grid;grid-template-columns:51fr 32fr 17fr;font:var(--mono);color:var(--dim);width:100%}
+#track button{border:0;background:none;color:inherit;padding:3px 0;text-align:left;font:inherit}
+#track button:hover{color:var(--signal)}
+#track button:last-child{text-align:right}
+input{display:block;width:100%;margin:1px 0 0;accent-color:var(--signal);cursor:ew-resize}
+#phase{min-width:133px;text-align:right;letter-spacing:1.3px}
+#error{position:absolute;top:35%;left:10%;max-width:75%;color:#ffad78}
+#return{position:absolute;top:15px;right:15px;opacity:.22;display:none}
+#return:hover{opacity:1}
+.clean header,.clean aside,.clean footer,.clean .tools,.clean .strip,.clean .stamp{display:none}
+.clean #return{display:block}
+.clean main,.clean{display:block;height:100dvh}
+.clean section{height:100dvh}
+[hidden]{display:none!important}
+@media(max-width:970px){header{padding:10px 12px}nav button{min-width:0}main{grid-template-columns:minmax(0,1fr) 265px}aside{padding:16px}h1{font-size:30px}.stamp span{display:none}.tools button,.strip button{padding:6px 8px}}
+@media(max-width:800px){
+body{height:auto;min-height:0;display:flex;flex-direction:column}
+header{flex-wrap:wrap;gap:7px}header b{margin-right:auto}nav{order:3;width:100%}nav button{flex:1;padding:7px 4px}
+main{display:contents}section{height:58dvh;min-height:355px;order:1}aside{order:3;border:0;padding:18px}footer{order:2;padding:12px;gap:12px}#phase{display:none}#play{padding:11px 10px;min-width:91px}.stamp{display:none}.tools{top:8px;right:8px}.strip{bottom:8px;left:8px}.tools button,.strip button{font-size:12px;padding:6px}#track{display:flex;justify-content:space-between;font-size:10px}
+}
+
+#sheet{position:fixed;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:1px;background:#24313e;overflow:auto;z-index:3}
+#sheet>header{grid-column:1/-1;border:none}
+#sheet article{background:#0c141e;display:grid;grid-template-rows:auto minmax(0,1.5fr) auto minmax(0,1fr)}
+#sheet article button{display:block;padding:0;text-align:left;border:0;border-radius:0;background:none}
+#sheet article button:hover{box-shadow:0 0 0 2px inset var(--signal)}
+#sheet article div{display:flex;align-items:center;gap:13px;padding:14px 19px}
+#sheet article b{font-size:25px;font-weight:600;letter-spacing:-.6px}
+#sheet article span{color:#b2c0ce;font-size:14px}
+#sheet article canvas{pointer-events:none;width:100%;height:100%;object-fit:contain}
+#sheet article button:hover canvas{opacity:.87}
+@media(max-width:850px){#sheet{grid-template-columns:1fr;grid-template-rows:auto}#sheet article{min-height:680px}#sheet>header{position:sticky;top:0}#sheet article button{min-height:0}}
+@media(max-width:460px){header button{font-size:12px;padding:7px}header b{font-size:14px}header svg{width:21px}header .spacer{display:none}}
+</style></head><body>
+<header>
+<svg width="33" height="33" viewBox="0 0 36 36" stroke="currentColor" stroke-width="1.6" fill="none">
+<circle cx="18" cy="18" r="13"/><circle cx="18" cy="18" r="8"/><path d="M18 1V13M18 23V35M1 18H13M23 18H35"/>
+</svg>
+<b>Docking hardware</b><span class="spacer"></span>
+<nav id="types" aria-label="Port design"></nav>
+<span class="spacer"></span><button id="lineup">Compare</button><button id="clean">Clean view</button>
+</header><main>
+<section>
+<canvas aria-label="Interactive 3D docking hardware"></canvas>
+<div class="stamp"><small id="index"></small><span>LAUNCHPAD  /  INTERFACES</span></div>
+<div class="tools" id="modes"><button>Active</button><button>Receiver</button><button>Pair</button></div>
+<div class="strip"><button id="reset">Reset view</button><button id="front">Face</button><button id="spin">Spin</button><button id="cut">Section</button><button id="hatch">Remove hatch</button></div>
+<button id="return">Esc · Controls</button><div id="error" role="alert"></div>
+</section>
+<aside><small id="school"></small><h1 id="name"></h1><h2 id="kind"></h2>
+<p id="copy"></p><hr><small>Inspect parts</small>
+<div id="parts"></div><p id="hint">Select a component to highlight it. Drag to rotate, scroll to zoom, or Shift-drag to pan.</p>
+</aside></main>
+<footer><button id="play">▶ Dock pair</button>
+<div class="spacer"><input id="progress" type="range" min="0" max="1000" value="0" aria-label="Docking sequence">
+<div id="track"><button>Approach</button><button>Capture</button><div class="row"><button>Draw in</button><div class="spacer"></div><button>Lock</button></div></div>
+</div><small id="phase">Approach</small>
+</footer>
+<div id="sheet" role="dialog" aria-label="Compare designs" hidden></div>
+<script>

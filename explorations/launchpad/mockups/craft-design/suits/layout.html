@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad · Crew systems</title>
+<style>
+*{box-sizing:border-box}body{--accent:#e6bd78;background:#0b1017;color:#f2f4f6;font:15px/1.5 'Segoe UI',sans-serif;margin:0}h1,h2,p{margin:0}
+header,footer,nav,.row,.bar{display:flex;align-items:center;gap:8px}header,footer,.bar{justify-content:space-between}
+header{height:76px;padding:0 3.2vw;border-bottom:1px solid #25303d;background:#0d141d}header b{font-size:17px;letter-spacing:3px}header em{font-style:normal;color:#93a3b4;font-weight:400;font-size:14px;padding-left:15px;margin-left:11px;border-left:1px solid #465767}
+i{display:inline-block;color:var(--accent);font-style:normal;margin-right:9px}
+button{font:inherit;cursor:pointer;color:#b9c5d4;background:#141d27;border:1px solid #303d4c;border-radius:6px;padding:8px 14px}
+button:hover{color:white;border-color:#abc}button.on{background:#273340;border-color:var(--accent);color:white}button:disabled{opacity:.4;cursor:default}
+nav button{border-color:transparent;background:transparent;padding:7px 17px}
+small,label,footer,.label{font:12px Consolas,monospace;letter-spacing:1.65px;text-transform:uppercase;color:#8fa1b6}
+main{display:grid;grid-template-columns:minmax(0,1fr) 385px;min-height:650px;height:calc(100dvh - 76px)}
+figure{margin:0;position:relative;min-width:0;overflow:hidden}#stage{display:block;width:100%;height:100%;cursor:grab;touch-action:none}#stage:active{cursor:grabbing}
+figure .label{position:absolute;top:26px;left:3.2vw;pointer-events:none}figure footer{position:absolute;bottom:22px;left:3.2vw;right:3.2vw;font-size:11px;pointer-events:none}
+aside{display:flex;flex-direction:column;justify-content:center;border-left:1px solid #25303d;background:#101721;padding:26px 34px;gap:24px}
+h1{font-size:53px;font-weight:550;letter-spacing:-2px;line-height:1.27}
+aside p{color:#b2bfcc;line-height:1.55;margin-top:8px}aside .row{margin-top:9px;gap:6px}
+aside button{flex:1;font-size:14px;padding:9px 7px}
+#origin{color:var(--accent)}.group{display:grid;gap:13px;border-top:1px solid #2a3746;padding-top:16px}
+#sheet{padding:3.6vh 2.8vw 2.6vh}#sheet h2{font-weight:500;letter-spacing:-1px;font-size:34px}#cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:2.8vh 0}
+.card{display:block;padding:0;overflow:hidden;text-align:left;width:100%;background:#111924;color:white}
+.card canvas{width:100%;height:clamp(380px,58vh,55vw);display:block}.card h2,.card small{padding-left:17px}#sheet .card h2{font-size:26px;letter-spacing:-.5px;margin:10px 0 0}
+.card small{display:block;padding-bottom:15px;font-size:11px}.scaled .card canvas{height:clamp(225px,34vh,32vw);object-fit:contain}
+.scales{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0 0;padding-top:8px;border-top:1px solid #293341}
+.scales canvas:nth-child(1){width:72px;height:144px}
+.scales canvas:nth-child(2){width:40px;height:80px}
+.scales canvas:nth-child(3){width:24px;height:48px}
+.card i{font-size:13px;vertical-align:middle;letter-spacing:1px}
+[hidden]{display:none!important}#message{padding:40px;color:#f9dca2}
+body.all main{position:absolute;left:-300vw;top:0;width:100vw;pointer-events:none;visibility:hidden}
+@media(max-width:1080px){header em{display:none}nav button{padding:6px 10px}main{grid-template-columns:1fr 335px}aside{padding:20px}}
+@media(max-width:800px){header{flex-wrap:wrap;height:auto;padding:10px}nav{order:3;overflow:auto;width:100%}nav button{flex:1}main{display:block;height:auto}figure{height:63dvh}aside{padding:24px 6vw}figure footer{font-size:9px;letter-spacing:.4px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{align-items:start;flex-wrap:wrap}.card canvas{height:82vw}.card small{font-size:10px;letter-spacing:1px}#sheet footer{display:none}}
+</style></head><body>
+<header><div><b><i>✦</i>LAUNCHPAD</b><em>Crew systems</em></div><nav id="names"></nav><button id="compare">Compare suits</button></header>
+<main><figure><canvas id="stage" aria-label="Interactive astronaut model"></canvas>
+<div class="label" id="num"></div><footer><span>Drag to orbit · Wheel to zoom · Shift + drag to pan</span><span id="scale"></span></footer></figure>
+<aside>
+<div><small id="origin"></small><h1 id="title"></h1><label id="era"></label><p id="story"></p></div>
+<div class="group">
+<div><label>Pose</label><div id="poses" class="row"></div></div>
+<div><label>Equipment</label><div class="row"><button id="visor"></button><button id="lamp"></button></div></div></div>
+<div class="group">
+<div><label>Camera</label><div class="row" id="views"></div></div>
+<div class="row"><button id="spin">Turntable</button><button id="reset">Reset view</button></div></div>
+</aside></main>
+<section id="sheet" hidden>
+<div class="bar"><div><small>Flight wardrobe &nbsp; / &nbsp; Design study 01</small><h2>Pressure suits &amp; spacewalk gear</h2></div>
+<div class="row"><button id="mini">Small scale</button><button id="sheetFlip">Rear view</button><button id="sheetVisor">Lift visors</button></div></div>
+<div id="cards"></div><footer><span>Select a suit to inspect its equipment</span><span>01 – 03 &nbsp; Launch &nbsp; &nbsp; / &nbsp; &nbsp;04 – 05 &nbsp; EVA</span></footer>
+</section><div id="message" hidden></div>
+<script>

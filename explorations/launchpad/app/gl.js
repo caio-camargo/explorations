@@ -1844,6 +1844,9 @@ void main(){gl_FragDepth=log2(1.+vW)*uFc*.5;
  float a=vU.x*6.2832,R=max(vU.z,.05),s=a*R,v=vU.y,h=vU.w,sc=R/.625,fu=fwidth(vU.x),fs=fu*6.2832*R,fv=fwidth(v);bool side=abs(vNo.y)<.6;
  float fp=side?max(fs,fv):length(fwidth(vO.xz));   // on caps the around-axis rate differs per triangle: use the planar footprint
  vec3 T=vec3(-sin(a),0.,cos(a));float blk=0.,ltr=0.;vec4 rdl=vec4(0.);   // rdl: the roundel, laid on after the school's paint; ltr: the lettering, likewise
+ int skin=k;
+ if(k>=21&&k<=24)k=1; // retain the tank lettering, surface shading and frost
+ if(k==26)emis+=vec3(1.,.74,.44)*.1*uSf.y*(1.-.95*clamp(dot(uSunCol,vec3(.33))*uLit,0.,1.));
  if(uSeam>0.&&k>0){
   if(k==1&&side){                                         // propellant tank
    float b=.07*sc,paint=band(v,b,h-b,fv);
@@ -1993,6 +1996,52 @@ void main(){gl_FragDepth=log2(1.+vW)*uFc*.5;
    else if(sch==3)alb=mix(alb,mix(pow(vec3(.92),vec3(2.2)),pas,band(v,.045*sc,.075*sc,fv)),hz);
    else if(sch==4)alb=mix(alb,saf,hz);
    else alb=mix(alb,carb,hz);}}
+  if(k==25){
+    float span=max(abs(vO.x),abs(vO.z));
+    float w=max(fwidth(span),.0001);
+    vec3 ink=sch==0?vec3(.9,.19,.038):sch==1?vec3(.85,.098,.042):sch==2?vec3(.83,.58,.14):sch==3?vec3(.21,.59,.82):sch==4?vec3(.97,.46,.028):vec3(.063,.676,.53);
+    float tipStart=sch==3?1.28:sch==4?1.345:1.448;
+    if(sch==2)alb=mix(alb,vec3(.037),band(span,1.31,1.367,w));
+    alb=mix(alb,ink,smoothstep(tipStart-w,tipStart+w,span));
+  }
+  if(skin>=21&&skin<=24&&side){
+    if(ROUNDEL_ON&&skin<=22){
+      float size=h>3.*sc?.243:h>1.5*sc?.186:.13;
+      rdl=roundel(vec2(s-1.5708*R,v-h*(h>6.*sc?.576:h>3.*sc?.5:.55))/(size*sc),sch,fp/(size*sc),hue);
+    }else rdl=vec4(0.);
+    float t=clamp(v/h,0.,1.),gran=vn2(vec2(s*44.,v*43.))-.5;
+    float joint=max(1.-smoothstep(.10,.105,t),smoothstep(.895,.90,t));
+    vec3 accent=pow(hsv(hue,.62,.84),vec3(2.2));
+    if(sch==0){
+      float roll=sqw(vU.x*2.,fu*2.);
+      float b=min(h*.17,.86);
+      float dark=max(roll*(1.-smoothstep(b,b+fv,v)),(1.-roll)*smoothstep(h-b-fv,h-b,v));
+      alb=mix(vec3(.808,.801,.759),vec3(.015,.02,.03),dark);rough=.38;
+    }else if(sch==1){
+      float seam=max(lin(v,1.3,.005,fv),lin(s,.491,.004,fs));
+      alb=vec3(.204,.269,.177)*(1.-.44*seam)*(1.+.12*(hh(vec2(floor(s/.491),floor(v/1.3)))-.5));
+      alb=mix(alb,vec3(.08,.136,.107),joint*.55);rough=.51;
+    }else if(sch==2){
+      alb=up?vec3(.46,.5,.54):vec3(.118,.137,.05);metal=up?.64:0.;rough=.78;
+      float mark=serial(vec2(1.17-s,v-h*.33)/.021,pi)*smoothstep(.034,.009,fp);
+      alb=mix(alb,up?vec3(.09):vec3(.77),mark);
+      alb=mix(alb,vec3(.32),lin(v,.77,.005,fv)*.38);
+    }else if(sch==3){
+      float stripe=band(t,.338,.443,fv/h);
+      alb=mix(vec3(.831,.851,.84),vec3(.29,.61,.824),stripe);
+      alb=mix(alb,accent,band(t,.308,.318,fv/h));rough=.43;
+    }else if(sch==4){
+      alb=(up?vec3(.857,.84,.795):vec3(.438,.103,.038))*(1.+gran*.19);
+      alb=mix(alb,vec3(.91,.43,.035),joint);rough=.73;
+    }else{
+      float w=sqw((s+v)*42.,(fs+fv)*42.);
+      alb=vec3(.011,.016,.024)*(1.+.34*(w-.5));rough=.44;
+      alb=mix(alb,accent,band(t,.794,.829,fv/h));
+      float patchMask=1.-smoothstep(.07,.07+fp,length(vec2(s-1.20,v-h*.389)));
+      alb=mix(alb,vec3(.82,.5,.068),patchMask);
+      alb=mix(alb,vec3(.77),serial(vec2(1.18-s,v-h*.28)/.018,pi)*smoothstep(.035,.009,fp));
+    }
+  }
  alb=mix(alb,rdl.rgb,rdl.a);
  if(ltr>0.)alb=mix(alb,dot(alb,vec3(.3,.59,.11))>.1?vec3(.012,.012,.014):vec3(.75),ltr);   // (Q637) black on a light paint, white on a dark one
  // (Q316, BEAUTY B1.4) the skin under the paint, on tanks, nose cones and adapters. Paint on sheet metal is told from
@@ -3410,11 +3459,33 @@ function engine(out,p,prof,o){let ti=0;for(let i=1;i<prof.length;i++)if(prof[i][
   PK=K}
 // one roof half of a cargo bay: a quarter-dome on side sd (±x), swung by th about its hinge on the rim; two-sided
 // (Q24) the inside is grey insulation, so a half mid-swing reads as a door, not a white eggshell; hinge brackets on the rim
-function bayDoor(out,o,R,top,H,sd,th,col){const c=Math.cos(th),sn=Math.sin(th),nu=6,na=12,cin=[.36,.37,.39,1];
-  const P=(u,a)=>{const r=R*Math.cos(u*Math.PI/2),yy=H*Math.sin(u*Math.PI/2),dx=r*Math.cos(a)-R,dy=yy;   // in the half's own frame (x toward its hinge)
+function bayDoor(out,o,R,top,H,sd,th,col,trim){const c=Math.cos(th),sn=Math.sin(th),nu=6,na=12,cin=[.36,.37,.39,1];
+  const P=(u,a,inset=0)=>{const r=(R-inset)*Math.cos(u*Math.PI/2),yy=(H-inset)*Math.sin(u*Math.PI/2),dx=r*Math.cos(a)-R,dy=yy;   // in the half's own frame (x toward its hinge)
     return[o[0]+sd*(R+dx*c+dy*sn),o[1]+top-dx*sn+dy*c,o[2]+r*Math.sin(a)]};
   for(let i=0;i<nu;i++)for(let j=0;j<na;j++){const u0=i/nu,u1=(i+1)/nu,a0=-Math.PI/2+j/na*Math.PI,a1=-Math.PI/2+(j+1)/na*Math.PI,A=P(u0,a0),B=P(u1,a0),Cc=P(u1,a1),D=P(u0,a1);
-    let n=norm(cross(sub(B,A),sub(D,A)));if(sd<0)n=mul(n,-1);for(const[x,y,z]of[[A,B,Cc],[A,Cc,D]]){pv(out,x,n,col);pv(out,y,n,col);pv(out,z,n,col);pv(out,z,mul(n,-1),cin);pv(out,y,mul(n,-1),cin);pv(out,x,mul(n,-1),cin)}}
+    let n=norm(cross(sub(B,A),sub(D,A)));if(sd<0)n=mul(n,-1);for(const[x,y,z]of[[A,B,Cc],[A,Cc,D]]){pv(out,x,n,col);pv(out,y,n,col);pv(out,z,n,col);
+      if(!trim){pv(out,z,mul(n,-1),cin);pv(out,y,mul(n,-1),cin);pv(out,x,mul(n,-1),cin)}
+    }
+    // A separate liner on the detailed doors avoids coincident faces. The painted lip follows the hinge.
+    if(trim){
+      const ni=mul(n,-1),A=P(u0,a0,.016),B=P(u1,a0,.016),C=P(u1,a1,.016),D=P(u0,a1,.016);
+      for(const v of [C,B,A,D,C,A])pv(out,v,ni,cin);
+      if(!j||j===na-1){
+        const a=j?a1:a0;
+        tube(out,P(u0,a),P(u1,a),.014,trim.edge,6);
+      }
+    }
+  }
+  if(trim){
+    const h=o[1]+top,X=o[0]+sd*R,z=o[2];
+    tube(out,[X,h,z-.51],[X,h,z+.51],.034,trim.metal,10,true);
+    for(const dz of [-.44,0,.44]){
+      const r=Math.sqrt(R*R-dz*dz);
+      box(out,[o[0]+sd*(r+R)*.5,h-.054,z+dz],(R-r)*.5+.039,.059,.066,trim.edge);
+      tube(out,[X,h,z+dz-.062],[X,h,z+dz+.062],.052,trim.accent,10,true);
+    }
+    return;
+  }
   for(const zz of[-.55,0,.55])rbox(out,[o[0]+sd*(R+.02),o[1]+top+.02,o[2]+zz*R],.04,.05,.07,C.D,0)}
 // a lathe over part of the turn (a0..a1), both faces: a payload fairing's shell cut away in the Assembly, or one of its
 // halves falling away (vehicle, Q337); the inside is grey insulation
@@ -3445,7 +3516,15 @@ function partBody(out,p){
     case'cone':lathe(out,OGIVE_FX?ogive(.625,1.6,1.25,C.W,C.D):[[.625,0,C.W],[.6,.3,C.W],[.5,.75,C.W],[.3,1.25,C.W],[.3,1.25,C.D],[0,1.6,C.D]],o);break;
     case'fins':case'cfins':lathe(out,[[.625,0,C.D],[.625,.9,C.D]],o);{const sp=d.span,ch=d.chord;
       for(let i=0;i<4;i++)fin(out,o,i*Math.PI/2,R0,sp,ch,.035,i%2?C.BK:C.W,{flap:!!d.ctl,fcol:i%2?C.W:C.BK})}break;
-    case'rdec':rbox(out,[x,y+h/2,z],.14,h/2,.22,C.Y,p.phi);break;
+    case'rdec':{
+      const a=p.phi||0,g=.125*VEHICLE_ART.spread(p),k=PK.k;
+      PK.k=GREEBLE_K;
+      for(const s of [-1,1]){
+        rbox(out,[x+s*g*Math.cos(a),y+h/2,z+s*g*Math.sin(a)],.026,.19,.14,C.D,a);
+        rbox(out,[x,y+h/2+s*.119,z],g,.039,.119,C.ST,a);
+      }
+      PK.k=k;break;
+    }
     // reaction wheel (Q23): a squat machined housing between bolted flanges, a gold-foil band, four motor pods
     case'rwheel':lathe(out,[[.625,0,C.D],[.625,.035,C.D],[.6,.035,C.ST],[.6,.1,C.ST],[.6,.1,C.AU],[.6,.2,C.AU],[.6,.2,C.ST],[.6,.265,C.ST],[.625,.265,C.D],[.625,.3,C.D]],o);
       for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;rbox(out,[x+Math.cos(a)*.63,y+h/2,z+Math.sin(a)*.63],.035,.07,.06,C.D,a)}break;
@@ -3681,7 +3760,19 @@ function shipAO(a,rg){const I=[];
 // occlusion is baked under each (darkest where it meets the skin). partsMesh puts them after everything else in the
 // buffer, so meshLod drops them by drawing fewer vertices beyond GREEBLE_FAR metres. GREEBLE_FX = false: none (A/B)
 let GREEBLE_FX=true;const GREEBLE_K=18,GREEBLE_FAR={high:150,low:60};
-function meshLod(mesh,d){if(mesh.nMain!=null)mesh.n=d>(GREEBLE_FAR[typeof quality==='string'?quality:'high']||150)?mesh.nMain:mesh.nAll}
+function meshLod(mesh,d){
+  if(mesh.nMain==null)return;
+  const close=d<=(GREEBLE_FAR[typeof quality==='string'?quality:'high']||150);
+  if(mesh.baseVao){
+    if(close&&!mesh.near){
+      mesh.near=mesh.buildNear();mesh.buildNear=null;mesh.nAll=mesh.near.n;
+      const b=mesh.near.bb;
+      for(let i=0;i<3;i++){mesh.bb[i]=Math.min(mesh.bb[i],b[i]);mesh.bb[3+i]=Math.max(mesh.bb[3+i],b[3+i])}
+    }
+    mesh.vao=close?mesh.near.vao:mesh.baseVao;
+  }
+  mesh.n=close?mesh.nAll:mesh.nMain;
+}
 function greebles(out,p,parts){if(!GREEBLE_FX||p.pose||p.tdir||!p.pos||!p.d)return;
   const d=p.d,key=d.base||d.key,R=d.r||.625,h=d.h,x=p.pos[0],y=p.y0,z=p.pos[2],k=R/.625,sch=partSchool(p),n0=out.length;
   const tank=d.kind==='tank'&&/^t\d/.test(key)&&h>=1.5*k,pod=key==='pod'||key==='crew';if(!tank&&!pod)return;
@@ -3720,27 +3811,40 @@ function greebles(out,p,parts){if(!GREEBLE_FX||p.pose||p.tdir||!p.pos||!p.d)retu
     if(free(5.498)){rbox(out,P(5.498,rs(.12)+.01*k,.12*k),.012*k,.05*k,.07*k,C.ST,5.498);tube(out,P(5.498,rs(.12)+.02*k,.12*k),P(5.498,rs(.12)+.05*k,.12*k),.024*k,C.D,8,true)}}
   for(let i=n0;i<out.length;i+=VX){const r=Math.hypot(out[i]-x,out[i+2]-z),t=clamp((r-(pod?rs((out[i+1]-y)/k):R))/(.07*k),0,1);out[i+14]+=.45*.5*(1-t)}   // the occlusion under each
   PK=K0}
-function partsMesh(parts){const a=[],rg=[],g=[];UPPER=upperOf(parts);for(const p of parts){const n0=a.length;partShape(a,p);rg.push([p,n0,a.length]);greebles(g,p,parts);
+function partsMesh(parts,detail=false){const a=[],rg=[],g=[];UPPER=upperOf(parts);for(const p of parts){const n0=a.length;
+    // Keep tilted frame accessories (including payloads) on their native bracket path.
+    const art=detail&&!p.pose&&VEHICLE_ART.emit(a,p,parts);
+    let up;
+    if(INTERSTAGE_FX&&p.d.kind==='dec')up=parts.find(q=>q!==p&&q.d.kind==='engine'&&!q.tdir&&Math.abs(q.y0-(p.y0+p.h))<1e-3&&Math.abs(q.pos[0]-p.pos[0])<1e-3&&Math.abs(q.pos[2]-p.pos[2])<1e-3);
+    // Suppress the old explicit shell when the joint already draws a skirt.
+    if(!art&&up&&p.shell)partShape(a,{...p,shell:0});
+    else if(!art)partShape(a,p);rg.push([p,n0,a.length]);
+    if(!art)greebles(g,p,parts);
     if(p.tdir){const q=tiltQ(p.tdir),m=[p.pos[0],p.y0+p.h,p.pos[2]];for(let i=n0;i<a.length;i+=VX){
       const v=qrot(q,[a[i]-m[0],a[i+1]-m[1],a[i+2]-m[2]]),nn=qrot(q,[a[i+3],a[i+4],a[i+5]]);a[i]=v[0]+m[0];a[i+1]=v[1]+m[1];a[i+2]=v[2]+m[2];a[i+3]=nn[0];a[i+4]=nn[1];a[i+5]=nn[2]}}
-    // the interstage cover (Q102 step 4): a decoupler with an engine sitting right on top of it gets a cover around that
-    // engine at the stack's radius: Cape a closed ribbed skirt, Steppe an open lattice (the engine shows through); Arsenal vent windows, Coastal smooth with a pastel stripe, Mountain bolts and spin rockets, Isle flush carbon (Q228, the paint in MESH_FS). It is
-    // the decoupler's (its part index and school), so it falls away with the lower stage. Drawing only: outline, aero and
-    // PARTS untouched. INTERSTAGE_FX = false leaves the engine bare, as before.
-    if(INTERSTAGE_FX&&p.d.kind==='dec'){const up=parts.find(q=>q!==p&&q.d.kind==='engine'&&!q.tdir&&Math.abs(q.y0-(p.y0+p.h))<1e-3&&Math.abs(q.pos[0]-p.pos[0])<1e-3&&Math.abs(q.pos[2]-p.pos[2])<1e-3);
-      if(up){const R=p.d.r+.004,H=up.h,y0=up.y0,x=p.pos[0],z=p.pos[2],sch=partSchool(p);PK={o:[x,y0,z],k:KIND.collar,R,h:H,i:p.i??-1,sch};
-        if(sch!==1){const c=[.08,.08,.09,1];lathe(a,[[R,0,c],[R,H,c]],[x,y0,z],32,[false,false]);
+    // The skirt belongs to the lower part, so its ID and separation follow that stage.
+    if(art&&(up||p.shell))VEHICLE_ART.cover(a,p,up?up.h:p.shell);
+    else if(up){
+      const R=p.d.r+.004,H=up.h,y0=up.y0,x=p.pos[0],z=p.pos[2],sch=partSchool(p);PK={o:[x,y0,z],k:KIND.collar,R,h:H,i:p.i??-1,sch};
+        if(!VEHICLE_ART.lattice(sch)){const c=[.08,.08,.09,1];lathe(a,[[R,0,c],[R,H,c]],[x,y0,z],32,[false,false]);
           if(sch===0)for(let k=0;k<24;k++){const g=k/24*6.2832;rbox(a,[x+Math.cos(g)*(R+.008),y0+H/2,z+Math.sin(g)*(R+.008)],.008,H/2-.02,.018,c,g)}   // Cape's ribs
           if(sch===4)for(let k=0;k<4;k++){const g=(k+.5)/4*6.2832,P=yy=>[x+Math.cos(g)*(R+.05),y0+yy,z+Math.sin(g)*(R+.05)];tube(a,P(H-.36),P(H-.08),.045,[.3,.31,.32,1],8)}}   // Mountain's spin rockets
         else{const c=[.17,.2,.17,1],P=(g,yy)=>[x+Math.cos(g)*R,y0+yy,z+Math.sin(g)*R];lathe(a,[[R,0,c],[R,.07,c]],[x,y0,z],32,[false,false]);lathe(a,[[R,H-.07,c],[R,H,c]],[x,y0,z],32,[false,false]);
           for(let k=0;k<12;k++){const g=k/12*6.2832,dg=6.2832/12;tube(a,P(g,.07),P(g+dg,H-.07),.022,c,6);tube(a,P(g+dg,.07),P(g,H-.07),.022,c,6)}}   // lattice
-        PK=PK0}}
+      PK=PK0}
     // reinforced joints show as a dark collar (two for heavy) around a stack joint, a darker box at a side joint
     if(p.jr&&p.parent&&parts.includes(p.parent)){const J=p.jP,rj=Math.min(p.d.r,p.parent.d.r)+.025,c=[.3,.32,.36,1];
       if(Math.abs(p.jA[1])>0.5)for(let k=0;k<p.jr;k++){const yy=J[1]+(k-(p.jr-1)/2)*.2;PK={o:[J[0],yy-.06,J[2]],k:KIND.collar,R:rj,h:.12,i:p.i??-1};lathe(a,[[rj,yy-.06,c],[rj,yy+.06,c]],[J[0],0,J[2]],28,[true,true])}
       else{PK={o:J,k:KIND.collar,R:.25,h:.5,i:p.i??-1};rbox(a,J,.1,.25+.1*p.jr,.25,c,p.phi||0)}PK=PK0}}
   UPPER=null;if(AO_FX)shipAO(a,rg);const nMain=a.length/VX;for(const v of g)a.push(v);   /* (Q316) the greebles last, so a far ship is drawn without them */ const bb=a.length?[1e30,1e30,1e30,-1e30,-1e30,-1e30]:[0,0,0,0,0,0];for(let i=0;i<a.length;i+=VX)for(let k=0;k<3;k++){const x=a[i+k];if(x<bb[k])bb[k]=x;if(x>bb[k+3])bb[k+3]=x}   // (Q316) its bounds, for the shadow map's fit
-  const me=makeMesh(a);me.bb=bb;me.nMain=nMain;me.nAll=me.n;return me}
+  const me=makeMesh(a);me.bb=bb;me.nMain=nMain;me.nAll=me.n;
+  // Keep the cheap silhouette for distant ships. Build the detailed buffer only when seen up close.
+  if(!detail&&GREEBLE_FX&&typeof VEHICLE_ART!=='undefined'&&parts.some(p=>!p.pose&&VEHICLE_ART.eligible(p))){
+    const free=me.free;
+    me.baseVao=me.vao;me.buildNear=()=>partsMesh(parts,true);
+    me.free=()=>{free();if(me.near)me.near.free()};
+  }
+  return me}
 // ---- flight marks: what a flight leaves on the hardware. Render-side only, never read by the sim; kept per part object,
 // so they ride along onto debris and landed stages, and a new flight (new parts) starts clean.
 //   soot  — a burning engine, and the base of the parts within 3 m above it on its stack line; worse at altitude, where
@@ -4478,6 +4582,7 @@ function plumeShape(d,thr,pa){const f=pfxOf(d),re=d.exit,n=f.pe/Math.max(pa,1e-5
     ln=(PROPS[f.prop]||PROPS.kerolox).len||1,L=re*(10+12*thr)*(2.4+(ln-2.4)*a),
     rb=re*Math.sqrt(clamp(n,.3,1))+tn*(PL_B[0]*re*(1-Math.exp(-L/(PL_B[1]*re)))+PL_B[2]*L)+(PL_AIR+PL_TAIL)*pa*L;return[n,tn,L,rb*1.12+re*.3]}
 const FIRE=(()=>{const a=[],pr=[];for(let i=0;i<=10;i++){const t=i/10*Math.PI;pr.push([Math.sin(t),-Math.cos(t),[1,.55+.3*Math.sin(t),.15]])}lathe(a,pr,[0,0,0],18,[false,false]);return makeMesh(a)})();
+function canopyFor(p){return typeof VEHICLE_ART==='undefined'?CANOPY:VEHICLE_ART.canopy(p)}
 const CANOPY=(()=>{const a=[];lathe(a,[[1,0,C.O],[.92,.35,C.O],[.92,.35,C.W],[.7,.7,C.W],[.7,.7,C.O],[.38,.92,C.O],[0,1,C.W]],[0,0,0],24,[false,false]);return makeMesh(a)})();
 // a straight tube from A to B (struts, pipes, masts, legs): seg sides, optional flat end caps
 function tube(out,A,B,r,col,seg=6,caps=false){const d=sub(B,A),L=len(d),Y=mul(d,1/L),X=norm(cross(Math.abs(Y[1])<.9?[0,1,0]:[1,0,0],Y)),Z=cross(X,Y);
@@ -4541,6 +4646,7 @@ function buildPad(TH,sch=0,pw=null){const a=[],OR=[.78,.3,.12],CO=[.48,.47,.44,2
    lathe(a,[[11,0,CO],[11,1.8,CO],[11,1.8,DK],[10.8,2.4,DK],[10.8,2.4,CO],[9.6,5,CO],[7.5,7.4,CO],[4.5,8.9,CO],[0,9.6,CO]],[BX,0,BZ],36,[false,false]);
    tube(a,[BX,9.5,BZ],[BX,16,BZ],.06,STL,4);strip(a,[BX,BZ-26],[BX,-194],6,.04,AS);strip(a,[BX+24,BZ+4],[-7,-2],.7,.08,CO)}
   }
+  if(sch===0&&typeof CAPE_ART!=='undefined')CAPE_ART.site(a,TH);
   // floodlight poles around the apron, their heads aimed at the pad (lit at night: PAD_LIGHTS, padLights, PAD_GLOW)
   for(const[x,z]of PAD_LIGHTS){tube(a,[x,0,z],[x,16,z],.15,STL,6);box(a,[x,16.4,z],.8,.4,.3,C.D)}
   return makeMesh(a)}
@@ -5145,7 +5251,7 @@ const PAD_GLOW=(()=>{const a=[],L=[1,.9,.72];for(const[x,z]of PAD_LIGHTS){const 
 // The moving parts of the pad, each built in its own frame so animating it is just a matrix: three swing arms hinged at
 // the tower's west face (pointing west at angle 0, folded north along the face at 90°), four hold-down arms pivoting on
 // their table posts, and the mobile service gantry rolling along its rails. rig (padRig) says where the rocket is.
-function buildRig(TH,rig,sch=0){if(sch===1)return steppeRig(TH,rig);if(sch>=2)return schoolRig(TH,rig,sch);const OR=[.78,.3,.12],RD=[.6,.16,.1],STL=[.45,.46,.48,1];
+function buildRig(TH,rig,sch=0){if(sch===1)return steppeRig(TH,rig);if(sch>=2)return schoolRig(TH,rig,sch);const OR=[.78,.3,.12],RD=[.096,.412,.438],STL=[.45,.46,.48,1];
   const arms=swingArms(TH,rig,OR),{crew,crewFig}=crewArm(rig,arms,sch,OR),{holds,posts}=holdDowns(rig,OR);
   // the gantry, centred on z = 0 here: four lattice columns on rail trucks, work decks across its back half (the open
   // front closes around the rocket in service position), girders, a roof, a bridge crane
@@ -5156,6 +5262,7 @@ function buildRig(TH,rig,sch=0){if(sch===1)return steppeRig(TH,rig);if(sch>=2)re
   for(const y of[GH*.33,GH*.66]){box(g,[0,y,z0],GX,.25,.25,RD);for(const x of[-GX,GX])box(g,[x,y,(z0+z1)/2],.25,.25,(z1-z0)/2,RD)}
   box(g,[0,GH+.25,0],GX+1.2,.25,7,RD);box(g,[0,GH+1.5,0],1,1,5,STL);box(g,[0,GH+2.6,3],.4,.15,4,RD);
   // service position: the decks (front edge at z = 1 here) stop 0.5 m short of the stack's widest reach, boosters included
+  if(typeof CAPE_ART!=='undefined')CAPE_ART.gantry(g,GH,GX);
   const gantry=makeMesh(g),zS=Math.min(-3.3,-((rig?rig.zr:R0)+1.5));
   return{arms,holds,posts,gantry,zS,crew,crewFig,free(){for(const x of arms)x.mesh.free();for(const x of holds)x.mesh.free();posts.free();gantry.free();if(crew)crew.mesh.free();if(crewFig)for(const x of crewFig)x.mesh.free()}}}
 // Cape's swing arms (three, at 30, 55 and 80 % of the tower) in colour col; also Mountain's umbilical tower's (Q231)
@@ -5257,7 +5364,11 @@ function schoolRig(TH,rig,sch){const STL=[.45,.46,.48,1],DK=[.1,.1,.1,2],ext=rig
 // 12.5–60 m. While a rocket stands there (or is being built) the pad holds it: swing arms reach from the tower to the
 // widest thing at each arm's height (boosters included), and hold-downs clamp its base. Ship x is pad x (east) here.
 let PAD=buildPad(32),RIG=buildRig(32,null),padTH=32,padSch=0,padPw=null,padKey='',padShip=null,padMode=null,padT0=-1e9,padNight=0;
-function padRig(TH){const base=mode==='editor'?(typeof LIFT==='number'?LIFT:3):0,ps=S.parts.filter(p=>p.on);if(!ps.length)return null;
+function padRig(TH){
+  // The builder can leave a gap below a pinned design. Rollout sets it down again.
+  // Match the displayed foot to the site, rounding away planet-scale floating point noise.
+  const base=mode==='editor'&&S.pf&&S.site?Math.max(0,Math.round((len(S.pf)-TELLUS.R-S.site.h+S.yBot)*1000)/1000):0;
+  const ps=S.parts.filter(p=>p.on);if(!ps.length)return null;
   const bot=ps.filter(p=>p.y0<.01),core=bot.find(p=>Math.abs(p.pos[0])<.05&&Math.abs(p.pos[2])<.05)||bot[0];
   const xAt=h=>{let x=null;for(const p of ps){const y0=p.y0+base;if(h>=y0&&h<=y0+p.h){const e=p.pos[0]+p.d.r;if(x==null||e>x)x=e}}return x};
   const hold=holdPlan(ps,core,base),rB=core?core.d.r:R0;
@@ -6802,4 +6913,3 @@ function mat4(R,U,Fw,t){return[R[0],R[1],R[2],0,U[0],U[1],U[2],0,Fw[0],Fw[1],Fw[
 function mmul(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
 // shift: a body-frame offset (or just a y offset) applied before rotating, e.g. −(centre of mass)
 function modelQ(q,pos,shift=0,sc=[1,1,1]){const X=qrot(q,[1,0,0]),Y=qrot(q,[0,1,0]),Z=qrot(q,[0,0,1]),sh=typeof shift==='number'?[0,shift,0]:shift;return mat4(mul(X,sc[0]),mul(Y,sc[1]),mul(Z,sc[2]),add(pos,qrot(q,sh)))}
-

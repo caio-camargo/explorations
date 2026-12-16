@@ -316,7 +316,7 @@ function roundConn(o,c,col){for(const[r,z0,z1,cl]of[[.055,0,.02,col],[.03,.02,.0
 // Selene era, late once a crew has landed there (CREW.md: middle ≈ the Selene era, late ≈ after it)
 let CREW_GEN_FORCE=null;   // reference views pin a generation
 function crewGen(){if(CREW_GEN_FORCE!=null)return CREW_GEN_FORCE;const D=typeof PROG!=='undefined'&&PROG.done||{};if(D.crewland)return 2;return typeof MISSIONS!=='undefined'&&MISSIONS.some(M=>M.ep>=4&&D[M.id])?1:0}
-function crewMeshes(n,sch){const out=[],g=crewGen();for(let k=0;k<Math.min(n,2);k++){const a=crewFigure(suitOf(sch,g),k?'wave':'stand',k);out.push({mesh:makeMesh(a),k})}return out}
+function crewMeshes(n,sch){const out=[],g=crewGen();for(let k=0;k<Math.min(n,2);k++){const a=(typeof SUIT_ART!=='undefined'&&SUIT_ART.launch(sch,g,k))||crewFigure(suitOf(sch,g),k?'wave':'stand',k);out.push({mesh:makeMesh(a),k})}return out}
 function drawPadCrew(drawMesh,camW){if(!RIG||!RIG.crew||!RIG.crewFig||mode!=='editor'||HOOK.noRig)return;const F=padFrame(camW),A=RIG.crew;
   RIG.crewFig.forEach(({mesh,k})=>{const yaw=k?-Math.PI/2+.9:-Math.PI/2+.35,c=Math.cos(yaw),s=Math.sin(yaw),X=[5.5-A.L+.75+k*1.15,A.h,k?.32:-.28];
     drawMesh(mesh,padMat(F,[c,0,-s],[0,1,0],[s,0,c],X),F.site)})}
