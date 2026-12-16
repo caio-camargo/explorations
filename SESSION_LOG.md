@@ -9730,3 +9730,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - The first pair passed the 428-section smoke suite, 11 independent orbit cases and both saved satellite checks. Q661, Q667 and Q672 passed 11 targeted sections and 11 orbit cases together at 345f78ee. The original practice lesson remains available.
 - [Five assignments](explorations/launchpad/QUEUE.md#station-rendezvous-assignments) cover combined verification, a lesson using the new Target card, Q660 unlock navigation, R8 browser readiness and a Q669 full-flight comparison. Q47 remains open for a human. Game changes stay local.
+
+## 2026-12-16 · Launchpad · First flight and Assembly, round four
+
+- The local Target card lesson passed all four browser exercises. The first-hour review combined R8 and Q660 on 345f78ee. All 12 targeted sections and 11 independent orbit checks passed on 7b404495.
+- [Five assignments](explorations/launchpad/QUEUE.md#round-four) cover the combined checks, optional Sounding tutorial, separate Assembly palette trial, compact Target card and an edge-quality comparison on main. Q47 remains open for unaided human play. No game code published.
