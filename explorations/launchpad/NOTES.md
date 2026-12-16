@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.100 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
+**Version**: v2.0.101 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -19,7 +19,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 | [`notes/economy.md`](notes/economy.md) | The program, contracts, money, know-how, industry, powers and rivals, dispatch, crew plans, mission design, balance runs | 67 |
 | [`notes/world.md`](notes/world.md) | Terrain and each body's ground, launch sites, geography, the sea, the planet's scale, frame-time studies | 21 |
 | [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 26 |
-| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 120 |
+| [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 121 |
 | [`notes/platform.md`](notes/platform.md) | Tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction | 17 |
 
 ---
@@ -514,6 +514,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.407 — Selene regolith, boulders in rough landing cells and bright impact rays (2026-12-14) → [notes/look.md](notes/look.md)
 - v1.406 — Broken crater rims from above and clusters of boulders in the highlands (2026-12-14) → [notes/look.md](notes/look.md)
 - v1.405 — Tellus mountain detail, snow on sheltered ground, volcanic channels and rock texture. Views 313–317 (2026-12-14) → [notes/look.md](notes/look.md)
+- v1.439 — Connect parachute lines to the pack (2026-12-16, look & sound, Q678, PLAYTEST #192) → [notes/look.md](notes/look.md)
 
 ## Platform & QA: [`notes/platform.md`](notes/platform.md)
 

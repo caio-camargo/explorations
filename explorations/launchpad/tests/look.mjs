@@ -2083,6 +2083,59 @@ return JSON.stringify({keys,errors,chutes:[...chutes],close,far,restored:m.vao==
     got.close > got.far && got.far > 0 && got.restored && got.chutes.length === 2, JSON.stringify([got,H.errs.slice(0,2)]));
 }
 
+// aerofx-98. Q678. The skirt lines and the metre-scale riser must meet on the rendered meshes,
+// even when a spent stage has turned away from the airflow and its canopies fan out.
+{
+  const { boot } = await import(new URL('./apphost.mjs', import.meta.url));
+  const H = boot(), src = html.slice(html.indexOf('const CHUTE_RISER='), html.indexOf('// a straight tube from A to B'));
+  const got = JSON.parse(H.run(`(()=>{
+    const errors=[], shapes=[], save=makeMesh, s=newShip(PRESETS.Sounding), p=s.chutePart;
+    // Inspect the vertices normally uploaded to GL, including the two static meshes built at boot.
+    const plain=(()=>{const makeMesh=a=>a;${src}
+      return [CANOPY,CHUTE_RISER]})();
+    shapes.push(plain[0]);
+    makeMesh=a=>{shapes.push(a);return save(a)};
+    for(let i=0;i<6;i++){SCHOOL_FORCE=i;canopyFor(p)}
+    makeMesh=save;
+    const ends=shapes.map(a=>{
+      let n=0;
+      for(let i=0;i<a.length;i+=VX)if(a[i+1]<-1.9){
+        if(len(sub(a.slice(i,i+3),[0,-2,0]))>.005)errors.push('loose line');
+        n++;
+      }
+      return n;
+    });
+    const strap=plain[1].filter((_,i)=>i%VX===1);
+    const world=add(bodyPos(s.body,simT),s.r), camW=add(world,[12,4,-21]);
+    const draws=[],draw=(mesh,m)=>draws.push([mesh,m]),at=(m,y)=>madd(m.slice(12,15),m.slice(4,7),y);
+    let count=0, gap=0;
+    function verify(pack){
+      const [[cloth,C],[riser,R]]=draws.splice(0,2);
+      if(riser!==CHUTE_RISER||cloth!==canopyFor(pack))errors.push('wrong mesh');
+      const base=add(sub(world,camW),qrot(s.q,sub([pack.pos[0],pack.y0+.13,pack.pos[2]],s.cm)));
+      gap=Math.max(gap,len(sub(at(C,-2),at(R,1))),len(sub(at(R,0),base)));
+      count++;
+    }
+    s.q=qaxis(norm([1,2,-4]),1.2);s.chute=true;
+    for(let i=0;i<6;i++){
+      SCHOOL_FORCE=i;
+      for(const area of [.06,6,600]){
+        s.chuteA=area;shipCanopy(s,world,camW,draw);verify(p);
+      }
+    }
+    p.on=false;shipCanopy(s,world,camW,draw);
+    if(draws.length)errors.push('detached pack');
+    const packs=[{...p,pos:[1,0,-.5]},{...p,pos:[-1,0,.5]}];
+    const stage={...s,parts:packs,chA:1200,v:add(surfVel(s.body,s.r),[9,-17,4])};
+    debrisCanopies(stage,camW,draw);packs.forEach(verify);
+    return JSON.stringify({count,gap,ends,errors:errors.slice(0,3),extra:draws.length,lo:Math.min(...strap),hi:Math.max(...strap)});
+  })()`));
+  check('aerofx-98: both skirt designs and the plain canopy gather every line at the riser',
+    got.ends.length===3 && got.ends.every(n=>n>0) && got.lo===0 && got.hi===1 && !got.errors.length, JSON.stringify(got));
+  check('aerofx-98: Sounding at three inflation areas and a tilted two-pack stage connect eye to pack',
+    got.count===20 && got.gap!=null && got.gap<.001 && !got.extra && !H.errs.length, JSON.stringify(got));
+}
+
 // aerofx-89. Close hardware follows deployment, stack scale, fin sizes and side-stack orientation.
 {
   const { boot } = await import(new URL('./apphost.mjs', import.meta.url));

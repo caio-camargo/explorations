@@ -192,12 +192,30 @@ function splashContact(s){
 function splashFx(s){const b=s.body;if(b!==TELLUS)return;
   const k=clamp((s.touchV||5)/8*Math.sqrt(s.mass/3000),.3,2.5),P=waterImpact(b,s.r,s.radius,k,s===S?s:null);
   FXSND.push({k:'splash',b,r:P,sz:k,own:s===S})}
+// Q678. Seat the riser just below the open pack floor (y=.171). Mounted packs use the closed
+// mesh, whose centre already includes the mount pose. Only the canopy follows the airflow on debris.
+function chuteSeat(s,p){return sub(p.pose?partC(p):[p.pos[0],p.y0+.13,p.pos[2]],s.cm)}
+function drawCanopy(p,q,P,k,seat,camW,drawMesh){
+  const CANOPY=canopyFor(p);
+  drawMesh(CANOPY,modelQ(q,sub(P,camW),0,[k,k*.6,k]),P);
+  const D=add(sub(P,seat),qrot(q,mul(CHUTE_EYE,k*.6))),L=len(D);
+  if(L<1e-6)return;
+  const Y=mul(D,1/L),X=norm(cross(Math.abs(Y[1])<.9?[0,1,0]:[1,0,0],Y));
+  drawMesh(CHUTE_RISER,mat4(X,D,cross(X,Y),sub(seat,camW)),seat);
+}
+function shipCanopy(s,world,camW,drawMesh){
+  const p=s.chutePart;if(!p?.on)return;
+  const k=Math.sqrt(s.chuteA/Math.PI),seat=chuteSeat(s,p);
+  const P=add(world,qrot(s.q,[seat[0],s.yTop+1+k*1.2,seat[2]]));
+  drawCanopy(p,s.q,P,k,add(world,qrot(s.q,seat)),camW,drawMesh);
+}
 // (Q335, from Q300 v1.142) a spent stage under its chutes: one canopy per chute part (the sim's d.chA is their total
 // area), trailing up the airflow from the chute on risers ~1.3 canopy diameters long, spread a little apart when there are several
 function debrisCanopies(d,camW,drawMesh){const b=d.body,va=sub(d.v,surfVel(b,d.r)),sp=len(va);if(sp<.5)return;const up=mul(va,-1/sp),q=qFromTo([0,1,0],up),
     ch=d.parts.filter(p=>p.d.kind==='chute');if(!ch.length)return;const k=Math.sqrt(d.chA/ch.length/Math.PI),side=norm(cross(up,Math.abs(up[1])<.9?[0,1,0]:[1,0,0])),B=bodyPos(b,simT);
-  ch.forEach((p,i)=>{const CANOPY=canopyFor(p),a=i/ch.length*6.2832,off=ch.length>1?add(mul(side,Math.cos(a)*k*.9),mul(cross(up,side),Math.sin(a)*k*.9)):[0,0,0],
-    P=add(add(add(B,d.r),qrot(d.q,sub(partC(p),d.cm))),add(mul(up,k*2.6+2),off));drawMesh(CANOPY,modelQ(q,sub(P,camW),0,[k,k*.6,k]),P)})}
+  ch.forEach((p,i)=>{const a=i/ch.length*6.2832,off=ch.length>1?add(mul(side,Math.cos(a)*k*.9),mul(cross(up,side),Math.sin(a)*k*.9)):[0,0,0],
+    world=add(B,d.r),P=add(add(world,qrot(d.q,sub(partC(p),d.cm))),add(mul(up,k*2.6+2),off));
+    drawCanopy(p,q,P,k,add(world,qrot(d.q,chuteSeat(d,p))),camW,drawMesh)})}
 // (Q335) anything afloat (the ship, or a spent stage) laps the sea along its waterline: small white puffs half sunk round
 // the hull, ~12 a second, living ~2 s, as the splash's ring does. On its side, the hull's length lies along the sea.
 function surfFx(o,b,r,q,L0,rad,dt){if(b!==TELLUS||!dt)return;o.mkSurf=(o.mkSurf||0)+dt*12;const R=Math.random,up=norm(r),ax=qrot(q,[0,1,0]),ah=sub(ax,mul(up,dot(ax,up))),hl=len(ah)*L0/2,

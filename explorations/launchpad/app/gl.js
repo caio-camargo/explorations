@@ -5045,7 +5045,21 @@ function plumeShape(d,thr,pa){const f=pfxOf(d),re=d.exit,n=f.pe/Math.max(pa,1e-5
     rb=re*Math.sqrt(clamp(n,.3,1))+tn*(PL_B[0]*re*(1-Math.exp(-L/(PL_B[1]*re)))+PL_B[2]*L)+(PL_AIR+PL_TAIL)*pa*L;return[n,tn,L,rb*1.12+re*.3]}
 const FIRE=(()=>{const a=[],pr=[];for(let i=0;i<=10;i++){const t=i/10*Math.PI;pr.push([Math.sin(t),-Math.cos(t),[1,.55+.3*Math.sin(t),.15]])}lathe(a,pr,[0,0,0],18,[false,false]);return makeMesh(a)})();
 function canopyFor(p){return typeof VEHICLE_ART==='undefined'?CANOPY:VEHICLE_ART.canopy(p)}
-const CANOPY=(()=>{const a=[];lathe(a,[[1,0,C.O],[.92,.35,C.O],[.92,.35,C.W],[.7,.7,C.W],[.7,.7,C.O],[.38,.92,C.O],[0,1,C.W]],[0,0,0],24,[false,false]);return makeMesh(a)})();
+// Q678. Both patterned skirts and the plain fallback gather at the same eye. The riser to the
+// canister is drawn separately in metres, so it stays visible as the chute reefs and expands.
+const CHUTE_EYE=[0,-2,0];
+function canopyCord(out,edge,a){
+  const mid=[.115*Math.sin(a),-1.77,.115*Math.cos(a)];
+  tube(out,edge,mid,.0025,[.92,.89,.8,2],5);
+  tube(out,mid,CHUTE_EYE,.004,[.16,.188,.219,2],5);
+}
+const CHUTE_RISER=(()=>{const a=[];
+  tube(a,[0,0,0],[0,.95,0],.06,[.16,.188,.219,2],8,true);
+  tube(a,[0,.94,0],[0,1,0],.074,[.78,.48,.23,2],8,true);
+  return makeMesh(a)})();
+const CANOPY=(()=>{const a=[];lathe(a,[[1,0,C.O],[.92,.35,C.O],[.92,.35,C.W],[.7,.7,C.W],[.7,.7,C.O],[.38,.92,C.O],[0,1,C.W]],[0,0,0],24,[false,false]);
+  for(let i=0;i<12;i++){const t=i*Math.PI/6;canopyCord(a,[Math.sin(t),0,Math.cos(t)],t)}
+  return makeMesh(a)})();
 // a straight tube from A to B (struts, pipes, masts, legs): seg sides, optional flat end caps
 function tube(out,A,B,r,col,seg=6,caps=false){const d=sub(B,A),L=len(d),Y=mul(d,1/L),X=norm(cross(Math.abs(Y[1])<.9?[0,1,0]:[1,0,0],Y)),Z=cross(X,Y);
   const N=a=>add(mul(X,Math.cos(a)),mul(Z,Math.sin(a))),P=(a,y)=>add(add(A,mul(Y,y)),mul(N(a),r));

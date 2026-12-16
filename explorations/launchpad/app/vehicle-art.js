@@ -903,10 +903,7 @@ function canopy(p){
   };
   const cord=(a,b,r,c)=>tube(out,a,b,r,c,5);
   for(let j=0;j<n;j++){
-    const edge=point(j,0,0),a=tau*j/n;
-    const mid=[.11*Math.sin(a),-1.77,.11*Math.cos(a)];
-    cord(edge,mid,.0025,silk);
-    cord(mid,[.08*Math.sin(a),-2,.08*Math.cos(a)],.004,dark);
+    canopyCord(out,point(j,0,0),tau*j/n);
     for(let k=0;k<10;k++){
       const t=k/10,v=(k+1)/10;
       const c=id===1?(j%4<2?flame:silk):k<1?dark:k===1||k>=8||j%8===0?flame:silk;

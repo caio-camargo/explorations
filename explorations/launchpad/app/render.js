@@ -249,7 +249,7 @@ function render(){spoolFrame();
     setMarks(m,S.parts);gl.uniform1f(m.uSeam,1);drawMesh(shipMesh,Mship,p);
     for(const a of S.att||[]){const am=satMesh(a.e);setMarks(m,am.parts);drawMesh(am.mesh,modelQ(qmul(S.q,a.q),sub(add(p,qrot(S.q,sub(a.p,S.cm))),camW),mul(a.e.cm,-1)),p)}   // docked bodies
     gl.uniform1f(m.uSeam,0);if(SH)gl.uniform4f(m.uShB,0,0,0,0);
-    if(S.chute&&S.chuteA>0){const k=Math.sqrt(S.chuteA/Math.PI);drawMesh(canopyFor(S.parts.find(p=>p.on&&p.d.kind==='chute')),modelQ(S.q,sub(p,camW),[-S.cm[0],S.yTop+1+k*1.2,-S.cm[2]],[k,k*.6,k]),p)}}
+    if(S.chute&&S.chuteA>0)shipCanopy(S,p,camW,drawMesh)}
   profMark('others');
   // the other vessels in this flight (and whatever they have docked)
   if(near&&mode==='flight')for(const v of FLEET){if(!v.alive)continue;const p=add(bodyPos(v.body,simT),v.r);if(len(sub(p,camW))>1e5)continue;

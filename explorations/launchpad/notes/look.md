@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.27 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.28 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -4124,3 +4124,18 @@ warm timings do not measure that delay.
   visible and 7.15–7.53 ms hidden. On Low (755 × 421) the ranges
   were 6.16–6.55 ms and 6.63–6.78 ms. These are short samples
   after the route plan, meshes and city atlas are cached.
+
+## v1.439 — Connect parachute lines to the pack (2026-12-16, look & sound, Q678, PLAYTEST #192)
+
+The dark cords ended in an open ring one metre above the craft, with a radius of 1.11 m at 600 m².
+On a spent stage, spreading the canopies put those loose ends even farther from their packs.
+The plain canopy had no lines.
+
+Both patterned skirts and the plain one now gather their lines at a common point in the canopy mesh.
+A separate riser runs from inside the pack to that point. Its width stays fixed in metres as the chute
+opens. The active craft uses its live chute part. Each detached pack follows the stage rotation while
+its canopy follows the airflow and keeps its lateral spread. Deployment, drag and staging are unchanged.
+
+The aerofx-98 check inspects the generated vertices and compares the transformed endpoints on Sounding
+at 0.06, 6 and 600 m² across six schools, then on a tilted stage with two detached packs. TESTING 482
+covers the remaining visual judgement.
