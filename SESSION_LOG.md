@@ -9715,3 +9715,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 ## 2026-12-16 · Launchpad · Station rendezvous review
 
 - Recorded [PLAYTEST #191 and a reproducible Station 1 case](explorations/launchpad/archive/queue-2026-12.md#station-rendezvous-review). Q671 covers pass prediction. Q672 and Q667 cover timing cues and map labels. The controlled test is separate from the player’s report. No game code changed.
+
+## 2026-12-16 · Launchpad · Rendezvous assignments
+
+- [Five sessions](explorations/launchpad/QUEUE.md#station-rendezvous-assignments) took the prediction fix, independent QA, Guided lesson, map study and staging fix. Two code branches are local. The three remaining assignments use separate output folders. Compare predictions with the numerical scan before reviewing the lesson.
+- Reserved canopy’s night atmosphere identifiers and the Q671 and Q658 test numbers. No release or integration in this handoff.
