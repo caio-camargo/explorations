@@ -9755,3 +9755,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - The combined checks passed on 0d8e8da7. The launch tabs on 090ae9fc passed 104 browser checks. Mission follows the selected job on 572ab3b2. Rollout still contradicted the selection. The Beeper lesson reached orbit and identified a possible early separation cue. Q675 mix C is local at 9d760cf5.
 - [Seven assignments](explorations/launchpad/QUEUE.md#round-six) split Assembly, flight advice and Rollout by file. The other four sessions cover an unaided comparison, optional construction practice, palette artwork and startup measurement. The first-hour usability check remains open. Only coordination documents went to main.
+
+## 2026-12-16 · Launchpad · Assembly and recovery, v1.441
+
+- Combined the rocket editor, payload editor and parachute repair on the Pages baseline. Stage order, burn previews, part search, launch checks and the Q663 illustrations are included. Other local trials remain separate.
+- The focused run passed 16 sections, including opening, separation, payload edits, saving and preview. [Q681](explorations/launchpad/UI.md#22-less-text-in-play) follows the player’s request for less text. Keep Q47 open for unaided play.

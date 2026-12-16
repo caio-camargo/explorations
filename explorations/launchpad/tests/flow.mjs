@@ -2032,4 +2032,17 @@
   check('flow-77: real mount geometry, preview samples, cancel, carry, reopen and return preserve career state',
     fits&&preview&&moving&&canceled&&clear&&carry&&reopened&&!panel()&&r('PROG.funds')===funds&&!H.errs.length,
     JSON.stringify({fits,preview,moving,canceled,clear,carry,reopened,errors:H.errs}));
+  // A linked block follows the saved payload. Only an explicit, confirmed save can empty it.
+  r("BLD.load({v:2,root:{k:'fair',c:[{...payNode(PROG.payloads[0]),at:'u'}]}})");
+  const linked=()=>r('JSON.stringify([PROG.payloads[0],stackDef.root.c[0].pd,S.mass])'),original=linked();
+  const emptyBench=()=>r("BLD.benchOpen(PROG.payloads[0]);BLD.load({v:2,root:null})");
+  r("confirm=()=>{throw Error('Unexpected prompt on navigation')}");
+  emptyBench();r("go('program')");
+  const left=r("screenNow()==='program'")&&linked()===original;
+  r("go('assembly');confirm=()=>false");emptyBench();el('pbSave').click();
+  const kept=!panel()&&linked()===original;
+  r("confirm=()=>true");emptyBench();el('pbSave').click();
+  const cleared=!panel()&&r("!PROG.payloads[0].d.root&&!stackDef.root.c[0].pd.root&&PROG.payloads[0].m===0");
+  check('flow-77: leaving an empty bench preserves linked hardware unless saving empty is confirmed',
+    left&&kept&&cleared&&!H.errs.length,JSON.stringify({left,kept,cleared,errors:H.errs}));
 }

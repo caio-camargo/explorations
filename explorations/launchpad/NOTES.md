@@ -436,8 +436,8 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.432 — Find newly unlocked parts in folded Assembly categories (2026-12-16, flow, Q238) → [notes/flow.md](notes/flow.md)
 - v1.433 — Assembly launch checks and event readings (2026-12-16, flow, Q237) → [notes/flow.md](notes/flow.md)
 - v1.437 — Preview and reorder Space presses in Assembly (2026-12-16, flow, Q343) → [notes/flow.md](notes/flow.md)
-- v1.441 — Paper Assembly and illustrated parts (2026-12-16, flow, Q680 and Q663) → [notes/flow.md](notes/flow.md)
 - v1.440 — Payload bench and orbit preview (2026-12-16, flow, Q679) → [notes/flow.md](notes/flow.md)
+- v1.441 — Paper Assembly and illustrated parts (2026-12-16, flow, Q680 and Q663) → [notes/flow.md](notes/flow.md)
 
 ## Look & sound: [`notes/look.md`](notes/look.md)
 

@@ -1,5 +1,5 @@
 # UI — hierarchy and restraint
-**Version**: 0.2.3 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-10-11 · **Updated**: 2026-11-18
+**Version**: 0.2.4 · **Author**: Caio Camargo + Claude (design desk) · **Created**: 2026-10-11 · **Updated**: 2026-12-16
 **Status**: **D16 answered 2026-10-11 (Caio): defaults on all three** (§ 5). Lanes build from it.
 **Purpose**: Caio (2026-10-11): "the menus and UIs need more attention. There's a lot going on; remove unnecessary
 information, use structure to signal information hierarchy." Research, an audit of today's screens, rules every
@@ -109,6 +109,23 @@ they need to be." Every string a player reads follows these; Q603 is the pass th
 5. **Measure:** `node review/2026-11-12/copy_words.cjs` lists every run of 8 or more words in the panels and every
    tooltip of 15 or more. Test flow-63 fails on a part's sentence over 14 words or a glossary entry over 32.
 
+## 2.2 Less text in play
+
+Start with the control. Cut any sentence that repeats its label. Keep the immediate consequence visible.
+Use a familiar icon for a reversible tool such as Undo or Redo. Keep words on Launch, Merge, Clear and
+the two ways to save a payload. Give each icon an accessible name and a short hint on focus or hover.
+A player using touch must be able to find every essential action and warning without hovering.
+
+| Order | Keep visible | Move out of the way | Check with a player |
+|---|---|---|---|
+| 1 · Both benches | Part name, cost, fit, stage action, blockers | Shortcuts in tooltips. Building sequences in optional practice. | Build Sounding, predict Space, fit a camera and return to the rocket. |
+| 2 · Rollout and flight | Selected goal, current state, one timely cue, warning and value | Put repeated control tips in Help. Teach ascent and recovery in lessons. | Launch, stage and recover without dismissing instructions. |
+| 3 · Program and debrief | Result, reward, newly available part, next action | Open detailed reports on demand. Explain the campaign in the walkthrough. | Find the new part and use it on the next flight. |
+
+For each pass, compare the same save and screen at 1024×700 and 1440×900. Count visible words and
+record the first wrong turn with help off. Repeat with keyboard and touch. Restore a short label if a
+player has to guess. Run the copy checks in §2.1 and record remaining issues under PLAYTEST #167.
+
 ## 3. Each screen's reads (the spec)
 
 | Screen | Read 1 (biggest) | Read 2 (while working) | Read 3 (on click or hover) | Cut or hide |
@@ -213,4 +230,5 @@ documents) · Oxygen Not Included overlays (wiki.gg) · Mini Metro (killscreen.c
 277 · HighFleet review (pcgamer.com) · KSP2 UI feedback threads (forum.kerbalspaceprogram.com) · CK3 nested tooltips
 (gamingonlinux.com; Paradox Tinto Talks #77).
 - 0.2.1 (2026-11-12): § 2.1, the copy rule (D43).
+- 0.2.4 (2026-12-16) · Added the three passes for Q681 and the unaided player checks.
 - 0.2.3 (2026-11-18): rule 11 points to ELEMENTS.md.

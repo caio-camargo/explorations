@@ -627,8 +627,8 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 /* Q679. Only the payload work surface owns these panels. */
 #editor:not(.bench) .pbOnly{display:none}
 #editor.bench{--pbSide:clamp(252px,23vw,350px);--pbTop:68px;--pbBase:78px;--pbInk:#1f3542;--pbMetal:#1b2f3d;--pbGold:#ffc065;--pbLine:#476070;color:#f7f3e9;font:14px/1.3 'IBM Plex Sans',sans-serif}
-#editor.bench :is(#bldhelp,#bldbin,#edFoot,#edTabs,#edPoll,#edHandling,#edAim,#edTools),#editor.bench .left>:not(#pbShelf,#partFind,#partCount,#palette,#presets){display:none!important}
-#editor.bench:not([data-shelf="all"]) :is(#partFind,#partCount,#palette),#editor.bench:not([data-shelf="starters"]) #presets,
+#editor.bench :is(#bldhelp,#bldbin,#edFoot,#edTabs,#edPoll,#edHandling,#edAim,#edTools),#editor.bench .left>:not(#pbShelf,#partFind,.deskCount,#palette,#presets){display:none!important}
+#editor.bench:not([data-shelf="all"]) :is(#partFind,.deskCount,#palette),#editor.bench:not([data-shelf="starters"]) #presets,
 #editor.bench[data-review=tools] #edChecks,#editor.bench[data-review=checks] #edPart,#editor.bench.pbClear :is(#edPane,.panel.left){display:none}
 #editor.bench button{font:600 14px/1.25 'IBM Plex Sans',sans-serif;border:1px solid #526b7a;background:#294150;color:#f3f6f7;border-radius:3px;padding:7px 9px;letter-spacing:normal;white-space:normal}
 #editor.bench button:hover{background:#35576d;border-color:#a2c9dc}
@@ -687,7 +687,7 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 #editor.bench .pbCheck details{margin:3px 0 0;border:0}
 #editor.bench #edChecks .pbCheck summary{display:block;padding:0;color:#2a5e76;font-weight:600}
 #editor.bench .pbCheck button{display:block;margin-top:5px}
-#editor.bench #edPart{flex:1;max-height:none;overflow:auto;padding:12px}
+#editor.bench #edPart{order:0;flex:1;max-height:none;overflow:auto;padding:12px}
 #editor.bench #stack{display:flex;flex-direction:column;gap:8px}
 #editor.bench #stack .bsel{order:-1}
 #editor.bench #stack .sub,#editor.bench #stack .dim{font-size:13px;color:#bdcfda}

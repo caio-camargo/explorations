@@ -568,7 +568,7 @@ const payload=(()=>{
     nameField.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')nameField.blur()};
     nameField.oninput=()=>{const e=payById(st.bench.id);if(e&&nameField.value.trim()){e.name=nameField.value.trim();HOOK.save?.()}};
     nameField.onblur=()=>{if(st.bench)nameField.value=payById(st.bench.id).name};
-    el('pbSave').onclick=()=>benchClose(false);el('pbCarry').onclick=()=>benchClose(true);
+    el('pbSave').onclick=()=>benchClose(false,true);el('pbCarry').onclick=()=>benchClose(true);
     el('pbUndo').onclick=()=>restore(st.undo,st.redo);el('pbRedo').onclick=()=>restore(st.redo,st.undo);
     el('pbTop').onclick=()=>{topView();render()};el('pbCenter').onclick=center;
     el('pbPanels').onclick=()=>panels(ed.classList.contains('pbClear'));
@@ -787,9 +787,11 @@ function grabPay(e){if(!e||!e.d||!e.d.root){note('An empty payload: open it on t
 function benchOpen(e){if(st.bench)return;if(!e)e=payNew(null,null);
   st.bench={id:e.id,back:{def:stackDef,undo:st.undo,redo:st.redo,gap:st.gap,pin:st.pin,sym:st.sym}};st.sym=1;st.undo=[];st.redo=[];st.held=null;st.sel=null;st.pin=null;st.gap=0;   // sym: symmetry off on the bench (Q618, D47)
   stackDef=cl(e.d&&e.d.root?e.d:{v:2,root:null});st.reframe=true;payload.open(e);editorChanged()}
-function benchSave(){if(!st.bench)return null;const e=payById(st.bench.id);if(!e)return null;
+function benchSave(explicit){if(!st.bench)return null;const e=payById(st.bench.id);if(!e)return null;
+  // Leaving Assembly also saves. Only a deliberate save may empty a linked payload.
+  if(isEmpty(stackDef)&&e.d?.root&&(!explicit||!confirm(`Save “${e.name}” empty? Linked rockets will lose its parts.\nCancel keeps the saved parts.`)))return e;
   e.d=isEmpty(stackDef)?{v:2,root:null}:cl(design());e.m=isEmpty(stackDef)?0:S.mass/1000;HOOK.save&&HOOK.save();return e}
-function benchClose(pick){if(!st.bench)return;cancelMove();payload.close();lastPoint=null;const e=benchSave(),b=st.bench.back;st.bench=null;
+function benchClose(pick,explicit=false){if(!st.bench)return;cancelMove();payload.close();lastPoint=null;const e=benchSave(explicit),b=st.bench.back;st.bench=null;
   stackDef=b.def;st.undo=b.undo;st.redo=b.redo;st.gap=b.gap||0;st.pin=b.pin;if(b.sym)st.sym=b.sym;st.held=null;st.sel=null;st.reframe=true;st.grab=st.stick=st.lastM=null;
   const n=isV2(stackDef)?paySync(stackDef):0;if(pick&&e&&e.d.root)st.held=payNode(e);editorChanged();palette();
   note(pick&&st.held?`${e.name}: click a glowing node to put it on`:n?`${e.name} updated on the rocket`:'Back to the rocket')}
@@ -1435,9 +1437,13 @@ function staging(box){
     node.addEventListener('dragend',clearDrag)};
   S0.forEach((s,i)=>{
     gap(i);const r=document.createElement('div');r.className='srow';wrap.appendChild(r);zone(r,i,true);
-    const h=btn(r,String(i+1),false,()=>{},'Inspect stage '+(i+1)+' · drag to move · Alt + ↑ / ↓');
-    h.className='snum';h.ariaLabel='Inspect stage '+(i+1);h.ariaKeyShortcuts='Alt+ArrowUp Alt+ArrowDown';h.setAttribute?.('aria-describedby','edStageHelp');
-    start(r,{stage:i});inspect?.bind(r,h,i,j=>move(i,j));
+    start(r,{stage:i});
+    if(inspect){
+      const h=btn(r,String(i+1),false,()=>{},'Inspect stage '+(i+1)+' · drag to move · Alt + ↑ / ↓');
+      h.className='snum';h.ariaLabel='Inspect stage '+(i+1);h.ariaKeyShortcuts='Alt+ArrowUp Alt+ArrowDown';h.setAttribute?.('aria-describedby','edStageHelp');
+      inspect.bind(r,h,i,j=>move(i,j))
+    }else{
+      const h=document.createElement('span');h.className='snum';h.textContent=String(i+1);r.appendChild(h)}
     const chips=document.createElement('div');chips.className='sactions';r.appendChild(chips);
     s.forEach((a,j)=>{
       const c=document.createElement('span');c.className='schip '+a.kind;c.innerHTML=`<span>${esc(a.label)}</span>`;

@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.300 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.301 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 <a id="station-rendezvous-assignments"></a>
@@ -10,19 +10,19 @@
 
 ## Round six
 
-**December 16 · Local work** · [Previous round](archive/queue-2026-12.md#assembly-and-first-flight-round-five) · [Shared claims](../../ACTIVE_WORK.md#currently-active). Use 090ae9fc for Assembly work. Orbital starts at 572ab3b2 to retain the Mission card fix. Leave the release unchanged.
+**December 16 · v1.441** · [Previous round](archive/queue-2026-12.md#assembly-and-first-flight-round-five) · [Shared claims](../../ACTIVE_WORK.md#currently-active)
 
-**Ready to try** · On 0d8e8da7, the combined build passed m1, cards, the 14-card handoff, compact Meet and graphics recovery. The Q237 Checks, Stages and Part tabs passed 104 browser checks on 090ae9fc. The optional `beeper-guided.html` lesson reached orbit with the same flight, rewards and saved designs with guidance on and off. Keep Q47 open for a player’s unaided experience.
+**Assembly and recovery** · The Pages release brings both editors, the stage preview and parachute attachment together. Compare against b3839243 for the old editor. Keep the Q237 trial on 090ae9fc as a separate comparison. Record where an unaided player first needs help (Q47).
 
 | Owner | Assignment | Evidence for review |
 |---|---|---|
-| Flow · Q343 | On `q343-stage-actions`, highlight hardware for the selected stage and support deliberate moves and merges. | Compare Space with the preview for Crossfeed, chutes, fairings and a custom sequence. Undo, save and reload. |
+| Flow · Q681 | [Cut repeated instructions](UI.md#22-less-text-in-play) starting with both editors. | Compare visible words and wrong turns. Retain warning values and control names. |
 | Flight · Q676 | On `q676-stage-advice`, compare dropping Beeper’s empty booster when prompted with retaining the fins. | Record attitude, pressure and orbit result. Change the advice only if the trace warrants it. |
 | Orbital · Q677 | On `q677-rollout-goals`, reconcile In Play and Flies for with the selected goal on Rollout. | Check 200 and 350 km in both orders, Weather, incidental credit and a single payout. |
 | Guided · Q491 | Offer optional practice building Orbiter from an empty table. | Recover from a misplaced part and a launch check. Hide and resume help and save the design. |
-| Graphics · Q663 | Try silhouettes in a working copy of the Q237 palette. | Compare actual placement, hover, search, NEW badges and scroll at both widths. |
+| Graphics · Q663 | Check the integrated artwork in Q680. | Keep part names visible for similar silhouettes. |
 | Platform · R11 | Measure time to the first usable screen with R8. | Compare normal and safe startup, identify the main delay and verify recovery. |
-| QA · Q47 | Prepare a single entry page for the release and Q237. | Confirm both start and reload independently. Leave the player’s first point of confusion for the human run. |
+| QA · Q47 | Keep the old comparison pinned. Add a fresh v1.441 run. | Record the first point of confusion before offering guidance. |
 
 **Review order** · Flow alone edits the Assembly source. Flight owns in-flight advice. Orbital owns Rollout. Follow the [integration sequence](#next-unblockers) and share the browser lock. Q675 sound remains a separate comparison, with A (original), B (rumble) and C (blend).
 
@@ -33,15 +33,13 @@
 | Start together | First handoff | Next |
 |---|---|---|
 | **QA · Q47** | Record the first point of confusion on an unaided fresh career, elapsed time, wrong turns and hints. Compare like-for-like builds. | Repeat with Q670 available. Check the later Weather satellite study separately with a returning player. |
-| **Vehicle · Q658** | Q658 and Q661 supply stable identities and a tested mapping from presses to hardware. | Flow uses both in Q343. Flight checks the in-flight advice separately. |
-| **Flow · Q660** | The unlock review, parts list and launch checks are together on 090ae9fc. | Compare with the release in Q47. Keep the silhouettes in their own trial. |
+| **Vehicle · Q658** | Stage identities, burn events and Q343 are together in v1.441. | Review the in-flight cue separately. |
+| **Flow · Q660** | The unlock review remains local. | Compare the new-part handoff against v1.441. |
 | **Platform · R8** | The combined flight and recovery checks passed on 0d8e8da7. | R11 on fresh profiles. Coordinate the renderer with Q19 and the loader with Q636. |
 
 **Guided · Q670 and Q491** · The Sounding and Beeper lessons are available. Try the unaided route first. The Orbiter construction exercise offers help separately, after the player has tried the table.
 
-**Parallel visual check** · The Q663 study passed 56 layouts, with three pairs still relying on labels. Check real picking and scrolling before adopting the art. Q669 stays opt-in pending integrated GPU tests. The prior Low trial raised median GPU time from 3.64 to 8.09 ms.
-
-**Release review** · Compare the release and Q237 without help before making a release decision. Review graphics and audio independently. The checks below are for local integration only.
+**Parallel visual check** · Q669 stays opt-in pending integrated GPU tests. The prior Low trial raised median GPU time from 3.64 to 8.09 ms.
 
 **What to reuse** · The local Assembly study is a playable comparison, outside Git. On the study machine see `output/reviews/weather-assembly-2026-12-14.md` and `output/playtests/` (especially `patch-stages.mjs`, `table-stages.js`, `assembly*.js`, `patch-goal.mjs` and `test-stage-moves.mjs`). Compare with [the agreed layout](ELEMENTS.md#64-the-assembly-on-the-roles-2026-12-09-queue-d22) and [the kit](mockups/kit/assembly.html). Reproduce against main and port small source changes and tests. Keep the generated page, separate saves, Weather shortcuts and traffic renderer out of the port.
 
@@ -50,13 +48,13 @@
 **Later** · Panel help Q554, later lessons, the full office redesign, additional hardware and visual polish wait behind the route above. Selene resumes with Q608, Q613/Q614 and landing contracts in Q615. Q91 G5 gates driving, Q531 → Q533 gates the walk. The yard trainer is practice only.
 
 ## Next unblockers
-1. **Q343** starts on 090ae9fc with Q238, Q237 and Q661 together. Verify reorder, explicit merge, undo and stable identities before combining other branches.
-2. **Q659 → Q677** follows Q343. Carry both the Mission card and Rollout fixes forward. Reconcile both branches’ added tests, version and TESTING rows. Check Q676 separately before any integration, then repeat Q47.
+1. **Q681** starts on v1.441. Follow Q47 observations and check the bench with guidance off. Port remaining work by scope. Q658, Q661, Q238, Q237, Q343 and the Q663 art are already included.
+2. **Q659 → Q677** remains local. Carry both the Mission card and Rollout fixes forward. Reconcile both branches’ added tests, version and TESTING rows. Check Q676 separately before any integration, then repeat Q47.
 3. **R11.** Use R8 to separate first-frame costs from startup failures on fresh profiles. Outside this batch Q416 still feeds Q417, Q423 and Q424. Q417 also needs Q338. Q416 also frees the Q425 plan.
 
 ## Merge order
 
-**Released** · <a id="q656"></a>The [December graphics batch](archive/queue-2026-12.md) and [v1.421.1](https://github.com/caio-camargo/explorations/commit/7ec1e343) are on main. The [tester](https://caio-camargo.github.io/explorations/explorations/launchpad/index.html?tester) and [simpler shading](https://caio-camargo.github.io/explorations/explorations/launchpad/index.html?tester&safe) both reached the title. Treat the following as separate reviews, outside this batch.
+**Pages** · <a id="q656"></a>[Play v1.441](https://caio-camargo.github.io/explorations/explorations/launchpad/index.html?tester). [Prior releases](archive/queue-2026-12.md). The following branches have separate reviews.
 
 | Branch | What remains before integration |
 |---|---|
@@ -66,7 +64,7 @@
 | `craft-design`, `deco` · studies | Review the standalone satellite bench and face lab independently. Check exports and geometry. D40 covers the portrait trial. |
 | Older work | Q19/Q561 cover terrain and filtering. Reproduce vehicle Q502/Q457 fixes before reuse, preserve Q565 timing. Q550 still needs the solids decisions applied. |
 
-**Allocate** · Next Q678 and PLAYTEST 192. Keep TESTING 466 for canopy, 467–475 for the local combined build, 476 for Q237, 477 for Q659 and 478 for Q675. Reserve v1.436 / 479 / vehicle-59 for Q676, v1.437 / 480 / flow-75 for Q343 and v1.438 / 481 / flow-76 for Q677. Start at **482** and v1.439 or the next free numbers after fetching, whichever are higher. Keep views 313–475 and 520–537 intact. Check branch-local IDs separately from `node check_numbers.mjs`.
+**Allocate** · Next Q682, PLAYTEST 193, TESTING 485 and v1.442 or the next free numbers after fetching. Keep earlier reservations through TESTING 484, flow-78, vehicle-59, aerofx-98 and views 313–475 and 520–537. Check branch-local IDs separately from `node check_numbers.mjs`.
 
 ## How a session uses this
 
@@ -79,6 +77,8 @@
 ## Flags (read before merging)
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
+
+**0.1.301 · 2026-12-16** — Integrated both benches and the parachute fix. Planned the next copy passes.
 
 **0.1.300 · 2026-12-16** — Assigned stage controls, two guidance checks, manual building, palette verification, startup timing and the Q47 comparison.
 
@@ -109,9 +109,13 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 ### Flow
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
+| Q681 | **Less text in play** (#167). [Three passes](UI.md#22-less-text-in-play). Check both editors first, then Rollout and flight, then Program and debrief. Keep essential decisions visible. Move shortcuts to accessible hints and multi-step help to optional practice. | M1 | M | 🖥 | ready · Flow with Guided and QA |
+| ~~Q680~~ | **Rocket Assembly** (#40, #41). Illustrated parts, searchable library, designs and compact tools. | M1 | M | 🖥 | v1.441 · flow-78 |
+| ~~Q679~~ | **Satellite bench.** Fit and inspect parts, rehearse in orbit, save or pick up the payload. | M1 | M | 🖥 | v1.440 · flow-77 |
+| ~~Q678~~ | **Attach the parachute lines** (#192). Follow each pack through deployment and separation. | M1 | S | ⚙ | v1.439 · aerofx-98 |
 | Q660 | **Review unlocks in both directions** (PLAYTEST #171). Use the reproduced 14-card flight and account for each reward. In `app/unlock.js` support previous, next, keyboard arrows and a visible position. Revisit a card without paying twice, keep Escape and the jump to Assembly. Verify one-card and multi-card debriefs with `cards`. | M1 | S | 🖥 | bf0a678e local · flow-70 · first-hour-review |
-| Q238 | **Find the part that just opened** (#40, #173–174, D61). Persist category folds per career. Show unseen parts even when folded, with counts and the unlocking mission. Clear NEW on deliberate hover or pickup. Test search across closed groups, empty results, a reload and an older save. Keep mission and contract badges in the office pass. Art follows in Q663. | M1 | M | 🖥 | 03ce95ae local · flow-72 · Q47 comparison open |
-| Q237 | **Make the launch decision legible** (#41, #172, D60–61, ELEMENTS §6.4). Build Checks, Stages and Part with tools above the view. Closed Checks show every blocker, first caution and count. Group locked parts by unlocking mission. Show one key reading and expand for detail. Test a weak engine, missing chute and locked part at 1280×800 and with an advanced stack. Existing launch rules decide the verdict. | M1 | M | 🖥 | 090ae9fc local · flow-73 · 104 browser checks · Q47 open |
+| ~~Q238~~ | **Find the part that just opened** (#40, #173–174, D61). Persist category folds per career. Show unseen parts even when folded, with counts and the unlocking mission. Clear NEW on deliberate hover or pickup. Test search across closed groups, empty results, a reload and an older save. Keep mission and contract badges in the office pass. Art follows in Q663. | M1 | M | 🖥 | v1.432 · flow-72 |
+| ~~Q237~~ | **Make the launch decision legible** (#41, #172, D60–61, ELEMENTS §6.4). Build Checks, Stages and Part with tools above the view. Closed Checks show every blocker, first caution and count. Group locked parts by unlocking mission. Show one key reading and expand for detail. Test a weak engine, missing chute and locked part at 1280×800 and with an advanced stack. Existing launch rules decide the verdict. | M1 | M | 🖥 | v1.433 · flow-73 |
 | Q677 | **One target on Rollout** (Q659). With two accepted jobs and just 350 km selected, Flight shows 350 km while In Play suggests 200 km and Flies for lists both. Identify this flight’s goals separately from the program backlog. Check reversed selections, no selection and Weather. Keep payment and incidental credit unchanged. | M1 | S | 🖥 | → Orbital 2026-12-16 · q677-rollout-goals |
 | Q659 | **Keep the selected orbit through the flight** (Q547–549 follow-up). Take 200 km and 350 km jobs at the same inclination. Deselect 200 km. Check Assembly, Rollout, the cockpit, Debrief and payment against 350 km, then switch selections. Reproduce on current main before changing any guidance. In the Weather case show the polar requirement through ascent. Keep payout rules unchanged. | M1 | S | 🖥 | 572ab3b2 local · flow-74 · 15 scenarios · In Play tracked in Q677 |
 | Q636 | Reconcile the single loading screen (#177). Keep v1.421.1 context checks, interrupted-start fallback, the WebGL error screen and retries. Compare the study's immediate cover and q477's boot work. Check a throttled load for editor flashes through first real frame, ?eva-lab, a failed context with untouched storage, RCS and robot readiness. No second overlay. | M2 | S | 🖥 | held on q477, coordinate index.html with the Assembly owner |
@@ -151,11 +155,11 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 ### Vehicle
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q658 | **Saved payload ignores the requested stage order.** The save holds the requested order, but main falls back to automatic staging before reopening. Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | 30192c7a local · both builder cases passed on e3723940 |
-| Q661 | **Which step starts each stage?** Relate `stageStats` to real ignition and booster-drop events instead of matching rows by index. Verify every Crossfeed transition, including the two starts at a drop, plus a custom sequence. Label sea-level TWR explicitly. Give Q343 a tested step-to-parts mapping. | M1 | S | ⚙ | 53a5a83a local · vehicle-58 · station-round3 |
+| ~~Q658~~ | **Saved payload ignores the requested stage order.** The save holds the requested order, but main falls back to automatic staging before reopening. Load a saved payload, reorder two stages, undo and redo, save, reopen and compare the actual firing order. Repeat with a detachable payload part and an old design. Check the adapter identity and duplicate local IDs in `sim/vessel.js` (`stageAtoms`). Keep automatic staging intact. Reuse the study's regression cases. | M1 | S | ⚙ | v1.425 · vehicle-57 |
+| ~~Q661~~ | **Which step starts each stage?** Relate `stageStats` to real ignition and booster-drop events instead of matching rows by index. Verify every Crossfeed transition, including the two starts at a drop, plus a custom sequence. Label sea-level TWR explicitly. Give Q343 a tested step-to-parts mapping. | M1 | S | ⚙ | v1.426 · vehicle-58 |
 | Q676 | **When to drop Beeper’s booster** (Q491). Reproduce the difference between the empty-stage cue and the guide’s advice to retain the fins. Compare matched inputs at different separation times before revising advice. Check Crewed Lunar and Crossfeed. Preserve manual control, physics and presets. | M1 | S | ⚙ | → Flight 2026-12-16 · q676-stage-advice |
-| Q343 | **Predict what Space will do** (#81). Hover or select a stage to isolate the hardware that fires or drops, including chutes and fairings. Drag or use arrows to reorder. Merge only by an explicit action. Verify undo and a save/reload against Q658. Compare the highlighted parts with what actually happens on the pad. | M1 | M | 🖥 | → Flow 2026-12-16 · q343-stage-actions |
-| Q662 | **One Assembly number format** (ELEMENTS §6.4 item 10). Use the same separators and unit spacing on cards and checks. Test the kg/t, N/kN and 10,000 boundaries and avoid repeating thrust in an engine label. | M1 | S | ⚙ | after Q237 |
+| ~~Q343~~ | **Predict what Space will do** (#81). Hover or select a stage to isolate the hardware that fires or drops, including chutes and fairings. Drag or use arrows to reorder. Merge only by an explicit action. Verify undo and a save/reload against Q658. Compare the highlighted parts with what actually happens on the pad. | M1 | M | 🖥 | v1.437 · flow-75 |
+| Q662 | **One Assembly number format** (ELEMENTS §6.4 item 10). Use the same separators and unit spacing on cards and checks. Test the kg/t, N/kN and 10,000 boundaries and avoid repeating thrust in an engine label. | M1 | S | ⚙ | ready |
 | Q345 | **The aim** (D23; UI.md § 3.1, `mockups/builder/?aim=1`; with flow, economy): the Checks tab's first line and its overlay: a job (contracts, program missions) or your own aim in up to three legs (orbit / hop / flyby / land / meet; come home), saved with the design, legs marked on the stages, fed to procedures, Rollout and Dispatch (replaces `flightAims`' silent pick). **Δv needs are the program's guess**: true need × (1+e), e hidden, seeded per program × destination × knowledge, inside the stated bound (`predErr`); a study tightens it, a flown leg is known. Needs a Δv-need estimate per leg (patched conics from the pad's latitude, losses by experience) | M1 | L | 🖥 | after Q237 for slices 4–7. Selection and card basics shipped in Q547–Q549. Coordinate with Q659. |
 | Q621 | **Bench slice 5: thrust and balance** (D47, Q605's plan; vehicle): the thrust code reads `partAxis`; thrusters and motors on mounts and tilts; *Plumes are clear* and *Thrust through the balance point*; **balance weights built in** (Caio 2026-11-13: lopsided designs get heavier and still fly); `bwt` and `addBalance` retire, old designs keep theirs. Test: the miss in centimetres, and a flown case beside `vehicle-28` | M2 | M | ⚙ | ready (views shipped in v1.378) |
 | Q622 | **Bench slice 6: more frames** (D47, Q605's plan; Caio 2026-11-13; vehicle): a sphere; more than one frame, stacked or on a face. No mock-up yet. Test: a part on a sphere, one frame blocking a camera on another | M2 | M | ⚙ | ready (Q618 ✓ v1.353) |
@@ -338,7 +342,7 @@ Collisions between beats: `render()`'s pass order, shared shader helpers, bloom,
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
 | Q669 | **Distant edges in the Assembly playtest** (PLAYTEST #190). The local study has an opt-in `&edges=1` comparison. With Low terrain, panning over Cape and Kaos Beach at 1860×966 on one laptop GPU took about 6.7 and 7.9 ms respectively vs 4.5 and 3.8 ms at 60% without MSAA (median smoothed GPU readings, 60 frames per view). Test sustained flight with adaptive resolution and graphics recovery. Reproduce separately on a released build before proposing changes there. | M1 | S | 🖥 | cd25e087 local · aerofx-97 · opt-in only pending integrated GPU test |
-| Q663 | **Part silhouettes** (#40, D50). Check profile outlines for unique shapes, kind marks for plain cylinders and mesh outlines for shells and side mounts. Compare on one compact list with both simple and late parts. Share art with the palette owner without editing the live palette in parallel. | M1 | M | 📝 | → Graphics 2026-12-16 · verify silhouettes in a working palette copy |
+| ~~Q663~~ | **Part silhouettes** (#40, D50). Check profile outlines for unique shapes, kind marks for plain cylinders and mesh outlines for shells and side mounts. Compare on one compact list with both simple and late parts. Share art with the palette owner without editing the live palette in parallel. | M1 | M | 📝 | v1.441 · artwork in Q680 |
 | Q205 | **The Foundry school** (D10, POWERS 1.1.0): steel, weld rings, a tiled belly, flaps in `partShape`/`partBody`; its signature design and the catching tower | M1 | L | 🖥 | ready (plan first) |
 | Q158 | Q102 step 6: signature designs per school for rivals (Cape tall stack, Steppe cluster on conical strap-ons; and the four from Q227's mock-ups, POWERS § "School briefs") | — | M | 🖥 | blocked: nothing draws rivals' rockets yet |
 | Q411 | **Deploying animates** (Caio 2026-10-13; with the probe design pass, Q396): today folding parts snap (`p.dep` is a boolean: wing ~1296, boom antenna ~1315, legs ~1334 in `app/gl.js`); a deploy fraction 0 → 1 over a few seconds (wings unfold panel by panel, booms swing then lock, masts extend, legs swing down, bay doors open), sim-timed so it pauses and warps; the sim counts a part out only at 1. With Q341 and PROBES S3 | M2 | M | 🖥 | ◐ v1.219 (the drawing: wings panel by panel, the antenna swings and extends, legs swing; sim-timed; the sim's count at 1 left to vehicle, see Proposed; notes/look.md § v1.219; test aerofx-41; TESTING 300) |

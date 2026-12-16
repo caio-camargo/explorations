@@ -2597,6 +2597,22 @@ the result. The simulation, Rollout verdict, parts palette and flight HUD are un
 Flow-75 compares the visible rows against stage() for Crossfeed, spin, group commands, a custom fairing-first
 payload, history, program reload and explicit merge. Human follow-up is TESTING 480.
 
+## v1.440 — Payload bench and orbit preview (2026-12-16, flow, Q679)
+
+The payload editor uses the native design tree, mounts, tilt, power, fairing and launch rules.
+The Kit proposes slots on a frame. The complete palette and starters remain available for
+other designs. Fitted exposes parts hidden by the model. A move can be cancelled, while a
+completed move takes one Undo. Save & return updates linked blocks. Emptying a saved payload requires confirmation. Leaving the editor preserves its saved parts if the bench is empty. Save & pick up holds a block.
+
+Orbit preview samples the direction to the ground and the Sun over a reference orbit. Rotation
+affects only the preview. Its camera, light, occlusion and solar estimate do not write to the
+payload, attitude controls, or mission record. Flight uses its own power model. Bench orientation
+is still the design's existing attitude field. No new save fields. The work surface is scoped to
+`#editor.bench`, with a separate modal for the optical test.
+
+Flow-77 checks the locked starter, a 226.2 kg working payload, cancellation, reopen and returning
+to the same rocket. TESTING 483 covers pointing, pointer placement and the two display sizes.
+
 ## v1.441 — Paper Assembly and illustrated parts (2026-12-16, flow, Q680 and Q663)
 
 The rocket table uses the Form palette from ELEMENTS § 6.4. The Q663 drawings use part profiles and
@@ -2608,19 +2624,3 @@ Escape restores the panels after a clear view. The payload editor keeps its own 
 The launch poll, stage calculations, handling, part selection, career data and save format stay with their
 existing owners. Test flow-78 covers the library switch, a locked engine, view changes, clear and undo,
 and returning to the rocket after opening the payload bench.
-
-## v1.440 — Payload bench and orbit preview (2026-12-16, flow, Q679)
-
-The payload editor uses the native design tree, mounts, tilt, power, fairing and launch rules.
-The Kit proposes slots on a frame. The complete palette and starters remain available for
-other designs. Fitted exposes parts hidden by the model. A move can be cancelled, while a
-completed move takes one Undo. Save & return updates linked blocks. Save & pick up holds a block.
-
-Orbit preview samples the direction to the ground and the Sun over a reference orbit. Rotation
-affects only the preview. Its camera, light, occlusion and solar estimate do not write to the
-payload, attitude controls, or mission record. Flight uses its own power model. Bench orientation
-is still the design's existing attitude field. No new save fields. The work surface is scoped to
-`#editor.bench`, with a separate modal for the optical test.
-
-Flow-77 checks the locked starter, a 226.2 kg working payload, cancellation, reopen and returning
-to the same rocket. TESTING 483 covers pointing, pointer placement and the two display sizes.
