@@ -9315,6 +9315,12 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Checked 738 gear poses, rendered all 18 craft and inspected the controls. The local viewer and filtered gallery are in C:/Users/caioa/dev/launchpad/output/strata. No game code or saves changed.
 - Review the silhouettes and select which wings, cabins and landing gear to develop as separate parts.
 
+## 2026-12-15 — Strata modular aircraft (Codex, craft-merge)
+
+- Added [Strata assembly](explorations/launchpad/mockups/craft-design/README.md#strata-assembly) under mockups/craft-design/airframe and registered it in workshops.mjs and the index. Six independent choices each for cockpit, fuselage, wings, tail, gear and nacelles, plus a clean-wing option and independent paint.
+- Verified all 570 cross-category pairs in 54 builds, 1,134 gear poses and matching sockets. Checked picking, part isolation, undo, redo, paint and build code restoration in the offline export. The viewer and renders are in C:/Users/caioa/dev/launchpad/output/strata-parts.
+- The study leaves the game and saves untouched. Review the mixed assemblies before selecting any modules for the game.
+
 ## 2026-12-14 — Launchpad impact effects v1.403.2 (Codex, local effects branch)
 
 - In app/state.js, gl.js and render.js, scaled crash fire, smoke, sparks, ground dust and water displacement. Flight reset paths in mission.js and program-ui.js clear the water events. Safe splashdowns throw spray that falls into a patch of fading foam. No change to landing or damage rules.
@@ -9350,3 +9356,10 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - app/gl.js renders a straight expansion off each shoulder, a deeper band near its surface and a much narrower rear fade. The opening, strength and timing respond to Mach, altitude and the local cloud field. Moisture is a visual approximation. Flight physics and fin trails are unchanged.
 - C:/Users/caioa/dev/launchpad/output/effects/cone.html compares 18aef0d2 with this shader in views 335–337. Both use the same airflow and wake. The air selector changes only the revised cone.
 - Updated tests/look.mjs aerofx-14 and aerofx-72, sim/core.js, notes/look.md, NOTES.md and TESTING 454. Focused and smoke tests, numbering, header, index and link checks passed. Reviewed the High WebGL comparison at Mach 1 with the Orbiter, Heavy and pitch sweep. Local effects branch only.
+
+## 2026-12-15 — Launchpad v1.403.8, effects integration (Q657)
+
+- Integrated the flight hardware and both Strata studies through fe1a1b25. Preserved the upstream and effects logs, the six effects versions v1.403.3–8, and the standalone viewers.
+- Moved the live views from 320–337 to 520–537 in views.js, including the offsets and selectors in tests/look.mjs. Updated notes/look.md, NOTES.md and TESTING.md. Q657 now points to rows 457–461. Their From and Owner cells are filled. The next free number is 464 after the two reservations.
+- The first smoke run caught a stale TESTING counter. After correcting it, the two-job smoke suite, targeted effects, hardware, version and documentation tests, numbers and check_docs passed. High WebGL returned no errors in all 18 views with the current hardware. Reviewed the dry impact, shallow splash, four impressions and Orbiter condensation.
+- Next gate is full branch CI before the fast-forward. The coordinator owns the final queue status.
