@@ -9750,3 +9750,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - Q675 mix C on `q675-engine-rumble` keeps the roll of B, restores some continuous roar and varies the crackle in clusters. The comparison player keeps all three versions synchronized for each of four flights. In a fixed 52-second burn, the correlation of crackle energy three seconds apart fell from 0.855 in B to 0.008 in C.
 - Keep the sound on the local branch for listening under TESTING 478. No gameplay changes went to main.
+
+## 2026-12-16 · Launchpad · Assembly and flight guidance, round six
+
+- The combined checks passed on 0d8e8da7. The launch tabs on 090ae9fc passed 104 browser checks. Mission follows the selected job on 572ab3b2. Rollout still contradicted the selection. The Beeper lesson reached orbit and identified a possible early separation cue. Q675 mix C is local at 9d760cf5.
+- [Seven assignments](explorations/launchpad/QUEUE.md#round-six) split Assembly, flight advice and Rollout by file. The other four sessions cover an unaided comparison, optional construction practice, palette artwork and startup measurement. The first-hour usability check remains open. Only coordination documents went to main.
