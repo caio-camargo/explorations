@@ -1,5 +1,5 @@
 # Launchpad notes — Vehicle
-**Version**: 1.0.34 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.36 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for parts, the construction screen, staging, attitude control and avionics, aero, nodes, legs, power, the pilot's modes.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -3259,3 +3259,51 @@ buttons in the existing card, and the overlay's models are flat; the look is you
   (stack-width, hinged or dropped, lighter than a fairing) would be a new part for look & sound and the palette: a line
   under QUEUE *Proposed*. Not run in the browser: the fairing over the head is the standard fairing's drawing.
 - Test `vehicle-56`.
+
+## v1.425 — Saved payloads keep their staging through edits and reloads (2026-12-16, vehicle, Q658)
+
+The Assembly stored the requested order in `stg`. On the very first rebuild, `payExpand` replaced the saved
+block with an adapter that had no ID. `stageAtoms` saw temporary keys such as `i:#0` and rejected the whole edit.
+On the small Weather fixture the first press lit Petrel even after moving the fairing ahead of ignition.
+
+The adapter now takes the block's rocket ID. Parts inside it get staging keys scoped to that block, so two
+copies of the same bench design can detach independently. For example, rocket drop `d:4` and payload drop
+`d:payload:14:4` can coexist. Missing or repeated local numbers fall back to paths in the expanded tree.
+A path identifies a position only while that tree keeps its shape. The keys live on the expanded copies.
+The bench design and program save format are unchanged.
+
+A payload order saved with temporary keys stays automatic until the player edits it again. This preserves
+the behavior of old flights instead of unexpectedly applying a partial order. Automatic event generation is unchanged.
+
+`vehicle-57` checks the builder history, program save and reload, bench synchronization and the effects of
+`stage()` on attached engines, fairings and removed parts. It covers a second copy with repeated and missing
+local IDs, a swap of the first two stages, legacy designs and a rocket without a payload. See TESTING 468 for the UI check.
+
+## v1.426 — Match burn forecasts to staging events (2026-12-16, vehicle, Q661)
+
+For Q343, use `stageStats(stack).steps[i]` for Assembly row `i`. It corresponds to `assemble(stack).events[i]`,
+including presses with no burn. Each list contains part indices (`p.i`) in this assembly. Recompute after an edit
+or reload. Persist only the design's existing staging IDs.
+
+- `drop` includes every part leaving with a segment. `ignite` lists newly lit engines still attached after those drops.
+- `fair` refers to the rings whose shells separate. `chute` lists the parachutes armed by a chute event.
+  `group` lists attached action group targets. A target can already be in position or blocked in flight.
+- Find the corresponding burn with `stages.find(x => x.eventIndex === i)`. Its `engines` are the engines with
+  fuel at the start of the burn, including those still running. A drop can start a new burn interval on its own.
+  `twrSeaLevel` (also `twr` for compatibility) uses sea-level thrust and the mass at the start of that interval
+  even on the vacuum plan. The Assembly owner should label this **Sea-level TWR**.
+
+`dvPlan` and `stageStats().stages` keep `ev` as the count of completed presses, matching the live ship's
+`evIdx` at that point. The initiating `eventIndex` is `ev - 1`, or `null` on a pre-press placeholder with
+`ev === 0`. A live plan's first row can describe the remainder of the current burn. As before, the burn
+forecast assumes successful ignition and ends at the chute. The step map covers the whole programmed order.
+
+`burnPlan` pairs vacuum and sea-level readings by `ev` for Assembly, ascent estimates and placement.
+The 0.5 m/s cutoff applies to the vacuum row. A 0.54 m/s vacuum burn with 0.49 m/s in air keeps both
+readings and leaves the next press's figures intact. Early fairing release removes shell mass from later burns.
+
+Vehicle-58 compares each press with `stage()`, draining fuel between presses. Crossfeed lights five engines,
+drops to three and then one on presses 2 and 3, lights the upper engine on 4 and arms the chute on 5.
+Heavy also drops boosters while its core continues. The saved Weather launcher sheds 105 kg on press 1
+and burns on presses 2 and 3 both after editing and after program reload. A merged press drops the lower
+engine before ignition and opens the retained bay.

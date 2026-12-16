@@ -1,5 +1,5 @@
 # Launchpad notes — Flow
-**Version**: 1.0.32 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-09
+**Version**: 1.0.34 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -2528,3 +2528,53 @@ The Assembly now says what the flight is for, instead of `flightAims()` picking 
   (slice 7). `ORBIT_MISSIONS` is no longer read.
 - **Not checked:** a long list (five or more contracts) in the column's height at 1258 × 700; a real program with a
   contract done mid-session (only the headless drop-off).
+
+## v1.432 — Find newly unlocked parts in folded Assembly categories (2026-12-16, flow, Q238)
+
+Isolated D61 trial for comparison. Each part category starts folded. The header gives the available count
+and how many parts are new. A folded category still lists its unseen parts. The separate payload library
+keeps its existing commands. Locked parts stay under “Not open yet” with the mission or era they require.
+
+The builder reads the same mission grants as the cards (`PART_GATE` and completed missions), subject to
+`partOpen` and the bench filter. A starter part or a tester override earns no badge. `PROG.partList`
+saves open category keys and seen part keys per career. The field resets with New program. A pre-trial
+save starts folded. Its last report and queued desk grants remain discoverable, and earlier grants start seen.
+Search and the last pickup are temporary. No change to the design, payout, staging or launch checks.
+
+- A second over a row after mouse movement removes the mark and updates the count in place. Leaving
+  early cancels the timer. Picking up a part from the list or the cards also clears its mark. After Escape
+  the last pickup stays available until a fold, search edit or room change.
+- Press / to search by part name, key, category or granting mission. Results include folded and locked
+  groups. Escape clears the query. Up/Down move through rows and Enter picks the first match from the
+  search field or activates a focused button. Filtering never writes the category choices.
+- Flow-72 exercises the real builder in the app host, covering starter parts, the nine first-flight grants,
+  hover, pickup, cancellation, search, legacy data, reload and a second career. Flow-70 covers the
+  two-mission Sounding flight and the Q660 cards.
+
+The Q660 comparison exposed a preview side effect. Drawing the held part called `design()`, changing the
+live Sounding preset into a numbered tree before placement. `trial()` now uses `dView()`. The rendered test
+checks that Escape leaves the original preset intact. The saved copy of Sounding survived on both versions.
+
+In isolated Chrome at 1280 × 800 and 1600 × 960 the 14-card Sounding report handed Kestrel to Assembly
+by D and by the button. After Escape it could be found and picked up again. The nine marks became eight
+after pickup and seven after reading Tank 8 t. A short pass over Tank 4 t left it new. A search for Kestrel
+and a search for the locked Condor both preserved the Tanks fold. Reload kept the seven marks, the open
+category, the saved design, both mission results and 103.7042M. Removing the new field in the isolated
+profile surfaced all nine last-report parts. These are automated checks. Q47's human comparison is still open.
+
+## v1.433 — Assembly launch checks and event readings (2026-12-16, flow, Q237)
+
+Local D60 comparison on assembly-round5, alongside Q238. The right pane keeps the site, Build and Launch,
+all Rollout stops, the first caution and both counts in sight across tabs. Checks starts open. Each summary
+keeps one reading, with the reasons, fixes and supporting figures inside. Parts uses the same mission or era
+groups as the palette. The launch verdict comes from `rollChecks()` and only a bad row produces NO-GO.
+The passenger warning and engineering advice do not add stops. No new save data or gate.
+
+The tools sit over the view. Arrow keys, Home and End move focus within the tab strip. Selecting a part
+opens Part. With no selection it shows whole-craft control and touchdown. The payload bench retains its
+own controls and checks. Stages keeps the existing editor and adds Q661 figures by zero-based `eventIndex`.
+A drop can begin a burn on continuing engines. A press without a burn gets no borrowed Δv or thrust.
+TWR is at sea level. Burn details give vacuum and sea-level Δv, mass and time.
+
+Test flow-73 covers the poll, grouping, selection, Crossfeed and a custom fairing-first sequence.
+Human comparison remains under TESTING 476. Stage highlighting and reorder changes belong to Q343.

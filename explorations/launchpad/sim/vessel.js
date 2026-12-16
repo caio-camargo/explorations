@@ -397,9 +397,19 @@ function payStandOn(root){const chain=[root];for(let n=root;;){const d=(n.c||[])
 function payHang(top,b){if(!b||!b.fr)return 0;let g=0;const P={d:b,x:0,y0:0,z:0};
   for(const c of top.c||[]){if(!mountAt(c.at))continue;const d=nodeDef(c),m=Math.max(1,c.at.n|0);if(!mountOK(d))continue;
     for(let j=0;j<m;j++){const ps=mountPose(P,c.at,d,j,m,c.ti);if(ps)g=Math.max(g,-partBox({pose:ps,d}).lo)}}return g}
+// Q658. The adapter represents the block itself. Bench IDs are local to one payload,
+// so give expanded nodes a staging-only key scoped to this copy of the block.
+const PAY_STAGE_ID=Symbol('payload stage');
 function payExpand(des){if(!payHas(des.root))return des;
-  const mark=(n,blk)=>{const c={...n,c:(n.c||[]).map(x=>mark(x,blk))};delete c.id;Object.defineProperty(c,'payOf',{value:blk});return c};
-  const walk=n=>{if(isPay(n)){const pr=n.pd&&n.pd.root,ad={k:'padapt',at:n.at,c:(n.c||[]).map(walk)};if(n.j)ad.j=n.j;Object.defineProperty(ad,'payOf',{value:n});
+  const mark=(n,blk,path='root',seen=new Set())=>{
+    // Prefer the bench ID across edits. Older trees can omit or repeat it.
+    const key=Number.isSafeInteger(n.id)&&!seen.has(n.id)?n.id:path;
+    seen.add(key);
+    const c={...n,c:(n.c||[]).map((x,i)=>mark(x,blk,path+'.'+i,seen))};
+    delete c.id;
+    if(blk.id!=null)c[PAY_STAGE_ID]='payload:'+blk.id+':'+key;
+    Object.defineProperty(c,'payOf',{value:blk});return c};
+  const walk=n=>{if(isPay(n)){const pr=n.pd&&n.pd.root,ad={k:'padapt',id:n.id,at:n.at,c:(n.c||[]).map(walk)};if(n.j)ad.j=n.j;Object.defineProperty(ad,'payOf',{value:n});
       if(pr){const top=mark(payStandOn(pr),n);top.at='u';ad.c.push(top);const b=nodeDef(top);ad.k=payAdapter(b?b.r:R0);const g=payHang(top,b)-(PARTS[ad.k].h-RING_LIP);if(g>1e-6)ad.ah=+g.toFixed(3)}return ad}   // the ring narrows to what stands on it (Q505)
     const c={...n,c:(n.c||[]).map(walk)};Object.defineProperty(c,'src',{value:n});return c};
   return{...des,root:walk(des.root)}}
@@ -524,7 +534,11 @@ function assemble(stack){
 function stageAtoms(auto,keys,sPar,segs,parts,stg,ag=[]){
   // a design that was never edited has no node ids yet: name its atoms by segment so they stay distinct (display only —
   // a custom order needs real ids, and the builder assigns them on the first edit)
-  const tmp=new Map(),nn=n=>{if(n.id!=null)return n.id;if(!tmp.has(n))tmp.set(n,'#'+tmp.size);return tmp.get(n)},nid=k=>keys[k]?nn(keys[k].dn):'root';
+  const tmp=new Map(),nn=n=>{
+    const id=n[PAY_STAGE_ID]??n.id;
+    if(id!=null)return id;
+    if(!tmp.has(n))tmp.set(n,'#'+tmp.size);
+    return tmp.get(n)},nid=k=>keys[k]?nn(keys[k].dn):'root';
   const atoms=[],byId=new Map();
   const add=(id,i,f)=>{let a=byId.get(id);if(!a){a={id,i,d:[],g:[],c:false,radial:false};byId.set(id,a);atoms.push(a)}f(a)};
   auto.forEach((e,i)=>{if(e.decouple.length)add('d:'+nid(e.decouple[0]),i,a=>{a.d.push(...e.decouple);a.radial=!!e.radial});
@@ -534,7 +548,10 @@ function stageAtoms(auto,keys,sPar,segs,parts,stg,ag=[]){
   const eng=ks=>{const nm={};for(const p of parts)if(ks.includes(p.seg)&&p.d.kind==='engine'){const n=p.d.name.split(' ')[0];nm[n]=(nm[n]||0)+1}
     return Object.entries(nm).map(([n,c])=>c>1?`${n}×${c}`:n).join(' + ')};
   for(const a of atoms){a.label=a.ag?a.gname:a.c?'chute':a.f?'fairing':a.d.length?'drop '+segs[a.d[0]].label.split(' (')[0]:'ignite '+(eng(a.g)||'—');a.kind=a.ag?'g':a.c?'c':a.f?'f':a.d.length?'d':'i'}
-  const ok=Array.isArray(stg)&&atoms.every(a=>!a.id.includes('#'));
+  // Old payload saves can contain an edit that never fired. Keep it automatic
+  // until the player edits again, instead of applying just the surviving rows.
+  const ok=Array.isArray(stg)&&atoms.every(a=>!a.id.includes('#'))&&
+    !(parts.some(p=>p.dn.payOf)&&stg.some(row=>Array.isArray(row)&&row.some(id=>/^[idf]:#\d+$/.test(id))));
   let out;
   if(!ok)out=auto.map((e,i)=>atoms.filter(a=>a.i===i));
   else{const used=new Set();out=[];
@@ -611,22 +628,33 @@ function cantDir(deg,phi){const t=deg*Math.PI/180;return[-Math.sin(t)*Math.cos(p
 
 // Δv plan: play the event list forward, burning every ignited segment together (boosters and core in parallel)
 // and staging each time the segments the next event drops have run dry. pr = pressure ratio (0 vac, 1 sea level).
-function dvPlan(s,pr){
+// ev counts completed presses, as in s.evIdx. eventIndex names the initiating s.events entry.
+// A live plan can start between presses. ev=0 is the initial state, with no initiating event.
+function dvPlan(s,pr,minDv=0.5){
   const on=onArr(s),fuel=fuelArr(s),ign=s.segs.map(g=>g.ignited),out=[];let ev=s.evIdx,grp=flowGroups(s,on),rank=dropRank(s,ev);
   const other=p=>{let m=0;for(const k in p.res)if(k!=='fuel')m+=p.res[k]*RES[k].density;return m};   // ablator etc. ride along
-  const mass=()=>s.parts.reduce((m,p,i)=>on[i]?m+dryMass(p)+fuel[i]+other(p):m,0);
+  const dryMasses=s.parts.map(dryMass);
+  const mass=()=>s.parts.reduce((m,p,i)=>on[i]?m+dryMasses[i]+fuel[i]+other(p):m,0);
   const gF=g=>{let f=0;for(let i=0;i<fuel.length;i++)if(on[i]&&grp[i]===g)f+=fuel[i];return f};
   const engs=()=>s.parts.filter((p,i)=>on[i]&&p.d.kind==='engine'&&ign[p.seg]&&gF(grp[i])>1e-9);
-  const fire=()=>{const e=s.events[ev++];for(const k of e.decouple)s.parts.forEach((p,i)=>{if(p.seg===k)on[i]=false});for(const k of e.ignite)ign[k]=true;grp=flowGroups(s,on);rank=dropRank(s,ev)};
+  const fire=()=>{const e=s.events[ev++];
+    for(const k of e.decouple)s.parts.forEach((p,i)=>{if(p.seg===k)on[i]=false});
+    for(const k of e.ignite)ign[k]=true;
+    // A custom order can shed the shell before a burn. The ring stays on board.
+    for(const i of e.fair||[])if(on[i]&&s.parts[i].profF&&!s.parts[i].fj)dryMasses[i]-=s.parts[i].xm||0;
+    grp=flowGroups(s,on);rank=dropRank(s,ev)};
   // a segment is ready to drop once its own tanks are empty (with crossfeed its engines would run on, on others' fuel)
   const segDry=k=>{const T=s.parts.filter((p,i)=>on[i]&&p.seg===k&&p.cap.fuel);return T.length?T.every(p=>fuel[p.i]<=1e-9):!s.parts.some((p,i)=>on[i]&&p.seg===k&&p.d.kind==='engine'&&ign[k]&&gF(grp[i])>1e-9)};
   if(s.evIdx===0&&!engs().length&&s.events[ev]&&s.events[ev].ignite.length&&!s.events[ev].decouple.length)fire();
-  let st={dv:0,burn:0,m0:mass(),twr:0,ev},guard=0,first=true;   // ev: events fired when this step starts (Q342)
-  const tw=()=>{const T=[0,0,0];for(const p of engs()){const d=tdirOf(p),f=engineMdot(p.d)*p.d.ispA*lvl().isp*G0;T[0]+=f*d[0];T[1]+=f*d[1];T[2]+=f*d[2]}return len(T)/(mass()*G0)};st.twr=tw();
+  const start=()=>{const E=engs(),T=[0,0,0],m0=mass();
+    for(const p of E){const d=tdirOf(p),f=engineMdot(p.d)*p.d.ispA*lvl().isp*G0;T[0]+=f*d[0];T[1]+=f*d[1];T[2]+=f*d[2]}
+    const twrSeaLevel=len(T)/(m0*G0);
+    return{dv:0,burn:0,m0,twr:twrSeaLevel,twrSeaLevel,ev,eventIndex:ev?ev-1:null,engines:E.map(p=>p.i)}};
+  let st=start(),guard=0,first=true;
   while(guard++<400){
     const E=engs(),next=s.events[ev],dry=next&&next.decouple.length&&next.decouple.every(segDry);
     if(!E.length||dry){if(!next||next.chute)break;
-      if(st.dv>0.5||first){st.m1=mass();out.push(st)}first=false;fire();st={dv:0,burn:0,m0:mass(),twr:0,ev};st.twr=tw();continue}
+      if(st.dv>minDv||first){st.m1=mass();out.push(st)}first=false;fire();st=start();continue}
     // each flow group burns its lowest-rank tier of tanks; the step ends when the first tier empties (proportional draining
     // empties a whole tier at once), so the plan is exact piecewise — no time step
     const md={},Tv=[0,0,0];let M=0;for(const p of E){const g=grp[p.i],m=engineMdot(p.d),d=tdirOf(p),f=m*(p.d.ispV+(p.d.ispA-p.d.ispV)*pr)*lvl().isp*G0;md[g]=(md[g]||0)+m;M+=m;Tv[0]+=f*d[0];Tv[1]+=f*d[1];Tv[2]+=f*d[2]}
@@ -635,10 +663,31 @@ function dvPlan(s,pr){
       for(const p of s.parts){const i=p.i;if(on[i]&&grp[i]==g&&fuel[i]>1e-9&&rank[p.seg]===r)tf+=fuel[i]}dt=Math.min(dt,tf/md[g])}
     const m0=mass();for(const g in md)drawFuel(s,on,fuel,grp,rank,+g,md[g]*dt);
     st.dv+=T/M*Math.log(m0/mass());st.burn+=dt}
-  if(st.dv>0.5||first){st.m1=mass();out.push(st)}
+  if(st.dv>minDv||first){st.m1=mass();out.push(st)}
   return out}
-function stageStats(stack){const s=newShip(stack),v=dvPlan(s,0).filter(x=>x.dv>0.5),a=dvPlan(s,1).filter(x=>x.dv>0.5);
-  return{stages:v.map((x,i)=>({dvV:x.dv,dvA:a[i]?a[i].dv:0,twr:x.twr,burn:x.burn,m0:x.m0,mf:x.m1})),mass:s.mass/1000}}
+// A burn just above the vacuum cutoff can fall below it in air. Keep its sea-level
+// reading and match by press even when the plans omit different rows (Q661).
+function burnPlan(s){
+  const air=new Map(dvPlan(s,1,0).map(x=>[x.ev,x.dv]));
+  return dvPlan(s,0).filter(x=>x.dv>0.5).map(x=>({...x,dvA:air.get(x.ev)??0}))}
+// Assembly preview, one entry per Space press, including steps with no burn.
+// All arrays address s.parts by p.i. As in stage(), drop before looking for targets.
+function stageSteps(s){
+  const on=onArr(s),lit=s.segs.map(g=>g.ignited);
+  return s.events.map((e,eventIndex)=>{
+    const drop=[],ignite=[],chute=[],fair=[],group=[];
+    for(const p of s.parts)if(on[p.i]){
+      if(e.decouple.includes(p.seg)){drop.push(p.i);on[p.i]=false;continue}
+      if(p.d.kind==='engine'&&!lit[p.seg]&&e.ignite.includes(p.seg))ignite.push(p.i);
+      if(e.chute&&p.d.kind==='chute')chute.push(p.i);
+      if(e.fair?.includes(p.i)&&p.profF&&!p.fj)fair.push(p.i)}
+    for(const k of e.ignite)lit[k]=true;
+    for(const g of s.ag)if(e.ag?.includes(g.id))for(const p of agParts(s,g))if(on[p.i]&&!group.includes(p.i))group.push(p.i);
+    return{ev:eventIndex+1,eventIndex,drop,ignite,chute,fair,group}})}
+function stageStats(stack){const s=newShip(stack);
+  const stages=burnPlan(s).map(x=>({ev:x.ev,eventIndex:x.eventIndex,engines:x.engines,
+    dvV:x.dv,dvA:x.dvA,twr:x.twr,twrSeaLevel:x.twrSeaLevel,burn:x.burn,m0:x.m0,mf:x.m1}));
+  return{stages,steps:stageSteps(s),mass:s.mass/1000}}
 
 // ---- launch warnings (vehicle session, Q48): what the design can't do for the flight it's aimed at; the Rollout screen lists
 // them with its own checks. Orbit: the stages' Δv against the least Δv any of the program's flights has taken to low orbit (the

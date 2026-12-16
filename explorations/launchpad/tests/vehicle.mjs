@@ -1564,3 +1564,166 @@ return out`);
     covered && latchIn === 0 && latchOut === 1 && hc.port === 0 && hc.top === 'fair' && hb.top === 'port' && hb.port > 1.5 * hc.flux && db > 1.03 * dc && db > 1.2 * dn,
     `under the fairing ${covered}, ports free ${latchIn} → ${latchOut} after the jettison; drag area at Mach 1.5 bare ${db.toFixed(2)} m², covered ${dc.toFixed(2)} (the fairing is wider), a nose cone on the port ${dn.toFixed(2)}; heating at Mach 4, 30 km: bare port ${(hb.port / 1e3).toFixed(1)} kW/m², the fairing's nose ${(hc.flux / 1e3).toFixed(1)} (the port ${hc.port})`);
 }
+
+// vehicle-57. Q658. Exercise the builder's real history without rendering the Assembly.
+// A saved stg array alone isn't proof. Check the events and what stage() actually changes.
+{
+  const builder = readFileSync(new URL('./builder.js', import.meta.url), 'utf8')
+    .replace('return{partCardHTML,', 'return{edit,restore,partCardHTML,');
+  const D = new Function('document', src + '\n' + builder + `
+    let stackDef, synced;
+    function editorChanged(){ synced=paySync(stackDef); S=newShip(stackDef) }
+    return {BLD,PRESETS,payNew,payNode,designSave,designLib,progLoad,progJSON,HOME,toV2,assemble,newShip,stage,
+      get design(){return stackDef},get synced(){return synced}};
+  `)({getElementById: () => null});
+  const B = D.BLD, ids = a => a.stages.map(row => row.map(atom => atom.id));
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const first = (rows,i) => [rows[i], ...rows.filter((_,j) => i !== j)];
+  function presses(d) {
+    const ship = D.newShip(d);
+    return ship.events.map(() => {
+      const before = ship.parts.filter(p => p.on), lit = ship.segs.map(g => g.ignited);
+      const fair = before.filter(p => p.profF && !p.fj);
+      D.stage(ship);
+      return {fair: fair.some(p => p.fj), drop: before.filter(p => !p.on).map(p => p.i),
+        lit: before.filter(p => p.on && p.d.kind === 'engine' && !lit[p.seg] && ship.segs[p.seg].ignited).map(p => p.dn.k)};
+    });
+  }
+  const weather = {v:2,root:{k:'frame',c:[{k:'core6',at:'u',c:[]},{k:'scam',at:{f:'s1',s:.5,t:.5},c:[]}]}};
+  for (const key of ['Weather','old unnumbered','old temporary','detachable','twins','swap','no payload']) {
+    const radial = key === 'detachable', twins = key === 'twins', swap = key === 'swap', plain = key === 'no payload';
+    const rocket = radial ? structuredClone(D.PRESETS['TV Satellite']) :
+      D.toV2(swap ? ['fair','t2','petrel','dec','t4','kestrel'] : ['fair','t2','petrel']);
+    let pd = weather;
+    if (radial) {
+      pd = rocket.root.c.find(n => n.k === 'pay').pd;
+      rocket.root.c = rocket.root.c.filter(n => n.k !== 'pay');
+      // Both the rocket's lower decoupler and this pair of tanks have node 4.
+      pd.root.c[0].c[0].c[0].c.push({k:'sph4',id:4,at:{y:.3,a:0,n:2,dec:true},c:[]});
+    }
+    if (twins) {
+      // Two copies of one bench design, including an old duplicate and an unnumbered attachment.
+      pd = D.toV2(['core6','sph7']);
+      for (const [i,id] of [4,4,undefined].entries())
+        pd.root.c[0].c.push({k:'sph4',id,at:{y:.3,a:i*2,n:1,dec:true},c:[]});
+    }
+    const entry = plain ? null : D.payNew(key,pd);
+    if (entry) rocket.root.c.push({...D.payNode(entry),at:'u'});
+    if (twins) rocket.root.c[0].c.push({...D.payNode(entry),at:{y:.4,a:0,n:1}});
+    if (key !== 'old unnumbered') B.ensureIds(rocket);
+    if (key === 'old temporary') rocket.stg = [['f:1'],['i:#0'],['d:#0']];
+    B.load(D.designSave(key,rocket).stack);
+    const auto = D.assemble({...rocket,stg:undefined}), original = presses({...rocket,stg:undefined});
+    const automatic = () => !D.assemble(D.design).custom && same(presses(D.design),original);
+    const untouched = automatic();
+    // For twins move the second independent payload drop ahead of the first.
+    const from = swap ? 1 : twins ? 2 : auto.stages.findIndex(row => row.some(a => a.kind === 'f'));
+    const expected = first(structuredClone(original),from);
+    if (swap) expected[1].lit = []; // The first drop now takes the lower engine away.
+    else if (!twins) expected[0].fair = true;   // The fairing is still attached on the first press.
+    let requested;
+    B.edit(() => {
+      const d = B.design(), order = ids(D.assemble(d));
+      requested = first(order,from);
+      d.stg = B.stgEdit(order,{stage:from},{gap:0});
+    });
+    const matches = () => {
+      const a = D.assemble(D.design);
+      return a.custom && same(D.design.stg,requested) && same(ids(a),requested) && same(presses(D.design),expected);
+    };
+    const local = requested.flat().filter(id => id.startsWith('d:payload:'));
+    const distinct = twins ? local.length === 6 && new Set(local).size === 6 :
+      !radial || (requested.flat().includes('d:4') && local.length === 1 && local[0].endsWith(':4'));
+    const edited = matches();
+    B.restore(B.st.undo,B.st.redo);
+    const undone = automatic();
+    B.restore(B.st.redo,B.st.undo);
+    const redone = matches();
+    D.designSave(key,D.design);
+    if (entry) entry.name += ' revised'; // Force synchronization on reopen.
+    const loaded = D.progLoad(D.progJSON(),D.HOME) === null;
+    B.load(D.designLib().saved[0].stack);
+    const reopened = matches();
+    check('vehicle-57: '+key+' preserves the requested stage actions through edit, undo/redo and program reload',
+      untouched && distinct && edited && undone && redone && loaded && reopened && D.synced === (plain ? 0 : twins ? 2 : 1),
+      'edit/undo/redo/reopen '+[edited,undone,redone,reopened].join('/')+' requested '+JSON.stringify(requested)+
+      ' got '+JSON.stringify(ids(D.assemble(D.design)))+' first press '+JSON.stringify(presses(D.design)[0]));
+  }
+}
+
+// vehicle-58. Q661. Compare the Assembly step map with real presses and the engines still
+// drawing fuel after each separation. Only the burn between presses skips the flight dynamics.
+{
+  const builder = readFileSync(new URL('./builder.js', import.meta.url), 'utf8');
+  const D = new Function(src + '\n' + builder + `
+    return {PRESETS,PARTS,G0,newShip,stage,stageStats,dvPlan,placeSteps,activeEngines,engineMdot,
+      onArr,fuelArr,dropRank,drawFuel,geom,BLD,toV2,assemble,payNode,payNew,designSave,designLib,progJSON,progLoad,HOME};
+  `)();
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b), near = (a,b) => Math.abs(a-b)<1e-8;
+  const indices = ps => ps.map(p => p.i);
+  function verify(name,design,expected) {
+    const s = D.newShip(design), {steps,stages} = D.stageStats(design);
+    const v = D.dvPlan(s,0), a = D.dvPlan(s,1), rows = stages.map(x => [x.ev,x.engines.length]);
+    check('vehicle-58: '+name+' burn starts and engine counts', same(rows,expected) && steps.length === s.events.length &&
+      same(v.filter(x => x.dv>0.5).map(x => x.ev),expected.map(x => x[0])),JSON.stringify(rows));
+    if (!s.events[0].ignite.length) check('vehicle-58: no initiating event before the first press',
+      v[0].ev === 0 && v[0].eventIndex === null && v[0].dv === 0);
+    for (const [i,e] of s.events.entries()) {
+      const before = s.parts.filter(p => p.on), lit = s.segs.map(g => g.ignited);
+      const shells = before.filter(p => p.profF && !p.fj), step = steps[i];
+      D.stage(s);
+      const drop = indices(before.filter(p => !p.on)), fair = indices(shells.filter(p => p.fj));
+      const ignite = indices(before.filter(p => p.on && p.d.kind==='engine' && !lit[p.seg] && s.segs[p.seg].ignited));
+      const chute = indices(before.filter(p => p.on && p.d.kind==='chute' && s.chute));
+      const ev = s.evIdx, label = 'vehicle-58: '+name+' press '+ev;
+      check(label+' hardware', ev===i+1 && step.ev===ev && step.eventIndex===i && same(step.drop,drop) &&
+        same(step.ignite,ignite) && same(step.fair,fair) && same(step.chute,chute),JSON.stringify(step));
+      const row = stages.find(x => x.ev===ev);
+      if (!row) continue;
+      const engines = D.activeEngines(s), live = D.dvPlan(s,0)[0], vac = v.find(x => x.ev===ev), air = a.find(x => x.ev===ev);
+      const twr = engines.reduce((t,p) => t+p.d.thrust*p.d.ispA/p.d.ispV,0)*1000/(s.mass*D.G0);
+      check(label+' burn', row.eventIndex===i && live.ev===ev && live.eventIndex===i &&
+        same(indices(engines),row.engines) && same(vac.engines,row.engines) && same(air.engines,row.engines) &&
+        near(row.m0,s.mass/1000) && near(row.dvV,vac.dv) && near(row.dvA,air.dv) && near(row.dvV,live.dv) &&
+        near(twr,row.twrSeaLevel) && near(twr,row.twr) && near(twr,vac.twrSeaLevel) && near(twr,air.twrSeaLevel),
+        'engines '+row.engines+' TWR '+row.twrSeaLevel+' vs '+twr+' Δv '+row.dvV+' vs '+live.dv);
+      // Drain at full throttle for this interval. Heavy consumes core fuel during the booster burn.
+      const on = D.onArr(s), fuel = D.fuelArr(s), rank = D.dropRank(s,ev);
+      for (const p of engines) D.drawFuel(s,on,fuel,s.grp,rank,s.grp[p.i],D.engineMdot(p.d)*row.burn);
+      for (const p of s.parts) if (p.cap.fuel) p.res.fuel = fuel[p.i];
+      D.geom(s);
+      check(label+' burnout mass',near(s.mass/1000,row.mf),s.mass/1000+' vs '+row.mf);
+    }
+  }
+  verify('Crossfeed',D.PRESETS.Crossfeed,[[1,5],[2,3],[3,1],[4,1]]);
+  verify('Heavy',D.PRESETS.Heavy,[[1,3],[2,1],[3,1]]);
+  const d = D.toV2(['fair','t2','petrel','dec','t4','kestrel']);
+  const entry = D.payNew('Weather',{v:2,root:{k:'frame',c:[{k:'core6',at:'u',c:[]},{k:'scam',at:{f:'s1',s:.5,t:.5},c:[]}]}});
+  d.root.c.push({...D.payNode(entry),at:'u'});
+  D.BLD.ensureIds(d);
+  const ids = D.assemble(d).stages.map(row => row.map(a => a.id));
+  d.stg = D.BLD.stgEdit(ids,{stage:2},{gap:0});
+  verify('edited fairing first',d,[[2,1],[3,1]]);
+  D.designSave('Weather launcher',d);
+  check('vehicle-58: reload program',D.progLoad(D.progJSON(),D.HOME)===null);
+  const reopened = D.designLib().saved[0].stack;
+  verify('reopened fairing first',reopened,[[2,1],[3,1]]);
+  // A drop wins over ignition on the same press. A group can still open the surviving bay.
+  const merged = D.toV2(['bay','t2','petrel','dec','t4','kestrel']);
+  D.BLD.ensureIds(merged);
+  merged.ag = [{id:1,name:'Doors',op:'out',n:[merged.root.id]}];
+  merged.stg = [[...D.assemble(merged).stages.flat().map(a => a.id),'g:1']];
+  const ship = D.newShip(merged), step = D.stageStats(merged).steps[0];
+  D.stage(ship);
+  check('vehicle-58: dropped engine excluded from merged ignition and surviving bay addressed',
+    step.drop.length>0 && step.ignite.length===1 && same(step.ignite,indices(D.activeEngines(ship))) &&
+    step.group.length===1 && same(step.group,indices(ship.parts.filter(p => p.on && p.open))),JSON.stringify(step));
+  // Private sim only. A trace of fuel puts the first burn above 0.5 m/s in vacuum and below in air.
+  D.PARTS.t4.res0.fuel = .0008;
+  const [lo,hi] = D.stageStats(reopened).stages, air = D.dvPlan(D.newShip(reopened),1);
+  const placed = D.placeSteps(reopened);
+  check('vehicle-58: a tiny burn cannot steal the next sea-level reading',
+    lo.ev===2 && lo.dvV>.5 && lo.dvA>0 && lo.dvA<.5 && !air.some(x => x.ev===2) &&
+    hi.ev===3 && near(hi.dvA,air.find(x => x.ev===3).dv) && same(placed.map(x => x.dvA),[lo.dvA,hi.dvA]),
+    JSON.stringify([lo,hi]));
+}

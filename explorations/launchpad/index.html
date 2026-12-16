@@ -33,6 +33,16 @@ button.big{display:block;width:100%;margin-top:12px;padding:9px;font-size:14px;l
 button.big:hover{filter:brightness(1.15)}
 #palette button{display:flex;justify-content:space-between;width:100%;margin:2px 0;text-align:left}
 #palette button span{color:var(--dim)}
+#partFind{box-sizing:border-box;width:100%;margin-top:6px;padding:5px 7px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:3px;font:inherit;color:var(--fg)}
+#partFind::placeholder{color:var(--dim)}#partCount{font-size:11px;color:var(--dim)}
+#palette .pcat{font-size:11px;font-weight:600;letter-spacing:.06em}
+#palette button.pcat{background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;color:var(--acc);font-size:11px;font-weight:bold;padding:5px 1px;margin:3px 0}
+#palette button.pcat:hover{background:rgba(127,209,255,.10)}#palette button.plock{color:var(--warn)}
+#palette button.pitem{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:5px;padding:4px 6px}
+#palette .pitem b{font-weight:normal}#palette .pitem span{font-size:11px}
+#palette .pitem small{grid-column:1/-1;color:var(--dim);font-size:10.5px}
+#palette .pitem strong{display:inline-block;border:1px solid;padding:0 3px;color:var(--fg);font-size:9px;letter-spacing:.06em}
+#partFind:focus-visible,#palette button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .left{left:12px;top:12px;width:250px;max-height:calc(100% - 50px);overflow:auto}
 .right{right:12px;top:12px;width:300px;max-height:calc(100% - 50px);overflow:auto}
 .row{display:flex;align-items:center;gap:4px;padding:2px 4px;border-radius:3px}
@@ -434,6 +444,43 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 #roll #sitePick{font:16px/1.15 var(--f-lit);color:var(--ph)}#roll #sitePick button{font-size:10.5px}
 #roll .ri{font-style:normal;opacity:.62;cursor:help}#roll #rollPlay .glass{white-space:normal}
 #roll select{width:100%;font:12px 'B612',sans-serif;color:var(--ink);background:#1b1c1e;border:1px solid #111;border-radius:3px;padding:3px 4px}#roll #sitePick .dim{color:var(--ph);opacity:.75}
+/* Q237. The launch poll, tabs and site stay in sight while the selected pane scrolls. */
+#edTools{top:12px;left:300px;right:384px;padding:6px 9px}
+#edTools .bbar{flex-flow:row wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0}
+#edTools .bgrp{gap:4px}
+#edTools button{min-height:23px}
+#edPane{display:flex;flex-direction:column;width:344px;bottom:12px;max-height:none;overflow:hidden;padding:0}
+#edPane [role=tabpanel]{overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 12px 12px;flex:1}
+#edPane button:focus-visible,#edPane summary:focus-visible,#edTools button:focus-visible,#edPane [role=tabpanel]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+#edTabs{display:flex;background:#101d2b;border-bottom:1px solid var(--line)}
+#edTabs button{flex:1;padding:10px 3px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim);font-weight:bold;font-size:11px;border:none;border-radius:0;border-bottom:2px solid transparent;background:none}
+#edTabs button[aria-selected=true]{color:var(--acc);background:#142637;border-color:var(--acc)}
+#edTabs button:hover,#edPane summary:hover{background:rgba(127,209,255,.09)}
+#edPane #edFoot{position:static;margin:0;padding:8px 12px 10px}
+#edPoll{padding:10px 12px;background:rgba(0,0,0,.25);border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}
+#edPoll:empty{display:none}
+.edVerdict{display:flex;align-items:center;justify-content:space-between}
+.edVerdict b{font-size:14px;letter-spacing:.12em;border:1px solid;padding:1px 5px}
+.edIssue{margin-top:5px}
+#edPane summary{cursor:pointer}
+#edChecks details{border-bottom:1px solid var(--line)}
+#edChecks details[open]{padding-bottom:10px}
+#edChecks summary{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:2px 7px;list-style:none;padding:9px 0;font-weight:bold}
+#edChecks summary::before{content:'▸';color:var(--acc)}
+#edChecks details[open]>summary::before{content:'▾'}
+#edChecks summary small{grid-area:2/2/3/4;font-size:12px;color:var(--dim);font-weight:normal}
+#edChecks summary em{font-size:10.5px;font-style:normal;text-transform:uppercase;letter-spacing:.04em}
+#edChecks .edWhy{margin:4px 0 6px}
+#edStages .srow{padding:7px 0}
+#edStages .edStageData{width:100%}
+#edStages .edBurn{font-size:11.5px;margin:3px 0 0 20px}
+#edStages .edBurn summary{color:var(--acc)}
+#edStages .edBurn div{margin:4px 0}
+#edTotals,#edHandling{padding-top:10px}
+#edPane.bench #edTabs,#edPane.bench #edPoll,#edPane.bench #edAim{display:none}
+#edPane.bench #edPart{order:-1;flex:0 1 auto;max-height:50%}
+@media(max-width:1100px){#edPane{width:290px}#edTools{left:298px;right:328px}}
+@media(max-width:900px){#edPane{width:250px}#edTools{left:248px;right:280px;padding:4px}}
 </style>
 </head>
 <body>
@@ -444,13 +491,31 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
   <div class="panel left">
     <h1>LAUNCHPAD <button id="bLog" style="float:right;letter-spacing:0;font-size:11px">Logbook</button></h1><div class="sub">design table</div>
     <div id="hqStrip"></div>
-    <h2 title="Click a part, then click the rocket to place it. Right-click a part on the rocket for its options.">Parts</h2><div id="target"></div><div id="palette"></div>
+    <h2 title="Click a part, then click the rocket to place it. Right-click a part on the rocket for its options.">Parts</h2><div id="target"></div>
+    <input id="partFind" type="search" aria-label="Find parts" aria-keyshortcuts="/" placeholder="Find parts  /" autocomplete="off" spellcheck="false">
+    <div id="partCount" role="status"></div><div id="palette"></div>
     <h2>Presets</h2><div id="presets"></div>
   </div>
-  <div class="panel right">
+  <div class="panel" id="edTools" role="group" aria-label="Assembly tools"></div>
+  <div class="panel right" id="edPane">
+    <div id="edTabs" role="tablist" aria-label="Assembly">
+      <button id="tabChecks" role="tab" aria-controls="edChecks">Checks</button>
+      <button id="tabStages" role="tab" aria-controls="edStages">Stages</button>
+      <button id="tabPart" role="tab" aria-controls="edPart">Part</button>
+    </div>
+    <div id="edPoll" role="status"></div>
+    <div id="edChecks" role="tabpanel" aria-labelledby="tabChecks" tabindex="0">
+      <details id="edAim"><summary id="edGoal">Flight aim</summary>
     <div id="aimWrap"><h2 title="Tick what this flight is for: the checks here and on the Rollout answer for it. An unticked job still pays if the flight meets it.">This flight is for</h2><div id="aimBox"></div></div>
-    <h2>Build</h2><div id="stack"></div>
-    <h2 id="statsHd">Stages <span class="dim">(Δv vac / sea level)</span></h2><div id="stats"></div>
+      </details>
+      <div id="stats"></div>
+    </div>
+    <div id="edStages" role="tabpanel" aria-labelledby="tabStages" class="hidden" tabindex="0">
+      <div id="edTotals"></div><div id="edSequence"></div>
+    </div>
+    <div id="edPart" role="tabpanel" aria-labelledby="tabPart" class="hidden" tabindex="0">
+      <div id="stack"></div><div id="edHandling"></div>
+    </div>
     <div id="edFoot"><div id="siteLine" class="dim"></div><button id="bRoll" class="big" data-go="rollout" title="build it for real: the launch site, the checks, then LAUNCH">BUILD AND LAUNCH ▶ [L]</button></div>
   </div>
 </div>

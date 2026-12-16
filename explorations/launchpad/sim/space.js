@@ -1270,8 +1270,7 @@ function satTick(d,R,dd=d){satPowTick(d);stationTick(d);const sats=satsUp().filt
 // lat, lon (degrees, landed), T (program time at the flight's t = 0)}. Returns {ok, why, drop, target}.
 const PLACE_ALT={Tellus:200e3,Selene:30e3,Nyx:20e3},PLACE_BEHIND=3000,PLACE_GAP=100e3;
 // the design's burns in order (dvPlan's steps with Δv, vacuum; dvA the first at sea level) and the event each starts on
-function placeSteps(stack){const s=newShip(stack),v=dvPlan(s,0).filter(x=>x.dv>0.5),a=dvPlan(s,1).filter(x=>x.dv>0.5);
-  return v.map((x,i)=>({ev:x.ev,dv:x.dv,dvA:a[i]?a[i].dv:x.dv,m0:x.m0}))}
+function placeSteps(stack){return burnPlan(newShip(stack)).map(x=>({ev:x.ev,dv:x.dv,dvA:x.dvA,m0:x.m0}))}
 // the Δv spent before the craft is where it starts: the climb to orbit (the logbook's, else DV_ORBIT_EST), then for a
 // moon the Hohmann transfer, the capture onto the orbit (or the flyby: none) and for a landing the descent
 function placeNeed(B,where,alt){const L=PROG.log&&PROG.log.orbit,n0=L&&L.v>0?L.v:DV_ORBIT_EST;if(!B||!B.parent)return n0;

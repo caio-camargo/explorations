@@ -144,31 +144,68 @@ function aimHTML(){const a=aimOf(stackDef,S),offers=(PROG.offers||[]).length;
     `${r.on&&r.clash?`<div class="warn">needs a different orbit from ${r.clash.by}: another flight</div>`:''}</div></label>`).join('')+
     (a.dropped?`<div class="dim">${a.dropped} ticked job${a.dropped>1?'s':''} done or expired since</div>`:'')+
     (offers?`<div class="dim">${offers} more offer${offers>1?'s':''} on the Program's contract board</div>`:'')}
-function editorChanged(){
-  const empty=BLD.isEmpty(stackDef),bench=BLD.bench();
-  if(!bench&&isV2(stackDef))paySync(stackDef);   // blocks follow their payload's bench copy (Q416)
-  if(!empty){resetShip();S.ana=bench?null:analyze(S)}
-  BLD.panel();
-  {const r=$('bRoll');if(r){r.disabled=!!bench;r.style.opacity=bench?.45:'';r.textContent=bench?'ON THE PAYLOAD BENCH':'BUILD AND LAUNCH ▶ [L]';r.title=bench?'on the payload bench: Done goes back to the rocket':'build it for real: the launch site, the checks, then LAUNCH'}
-    const h=$('statsHd');if(h)h.style.display=bench?'none':''}
-  {const w=$('aimWrap');if(w){w.style.display=bench||empty?'none':'';if(!bench&&!empty)$('aimBox').innerHTML=aimHTML()}}
-  if(bench){$('stats').innerHTML=benchHTML(empty);BLD.frameCam();renderProgram();return}
-  if(empty){$('stats').innerHTML='<div class="dim">empty</div>';return}
-  const{stages,mass}=stageStats(stackDef);let tot=0,html='';
-  stages.forEach((s,i)=>{tot+=s.dvV;const tw=s.twr<1?'bad':s.twr<1.3?'warn':'ok',x=s.twr.toFixed(2);
-    const W=i===0?(s.twr<1?{t:`Stage 1 can't lift itself: thrust ${x}× its weight`,d:'Under 1 it sits on the pad with its engines running.',fix:['a stronger engine, or boosters on the side','less propellant in this stage','a lighter upper stage or payload']}
-        :{t:`A slow climb: thrust ${x}× its weight`,d:'A slow climb burns propellant just holding the rocket up.',fix:['boosters on the side','a stronger engine','one tank fewer on this stage']})
-      :{t:`Stage ${i+1} pushes ${x}× its weight`,d:s.twr<1?'An upper stage can fly under 1 if it lights high and fast; lit low, it sags back toward the air.':'A little slow if it lights low: it sags before it gains speed.',fix:['a stronger engine','less propellant in this stage','light it later, higher and faster']};
-    html+=`<div class="seg"><b>Stage ${i+1}</b> <span class="dim">${s.m0.toFixed(2)} t → ${s.mf.toFixed(2)} t</span><br>${term('dv','Δv')} <b>${s.dvV.toFixed(0)}</b> / ${s.dvA.toFixed(0)} m/s · ${term('twr','TWR')} ${whyMark(tw,x,W,'span')} · ${s.burn.toFixed(0)} s</div>`});
-  {const c=vesselCost(S.parts),ok=c.cost<=PROG.funds+1e-9;html+=`<div class="dim" style="margin-top:6px">${prepDays(c.cost).toFixed(1)} days to stack</div>`+studyLine(S);{const t=ok?'Launch<span class="kbd">L</span>':'Over budget';if($('launch').innerHTML!==t)$('launch').innerHTML=t}$('launch').style.opacity=ok?1:.55;
-   html+=`<div style="margin-top:6px">Cost ${ok?`<b class="acc">${fmtM(c.cost)}</b>`:whyMark('bad',fmtM(c.cost),{t:`Over budget: ${fmtM(c.cost)} with ${fmtM(PROG.funds)} in the account`,d:'The launch is refused until the program can pay for it.',fix:['cheaper parts: fewer or smaller engines and tanks','parts that come home on a chute cost less the second time','wait for money: contracts and the budget fill the account']})} <span class="dim">of ${fmtM(PROG.funds)} · ${fmtM(c.dry*REFURB)} back if it all lands intact</span>${importsLine(S.parts)}${knowhowLine(S.parts)}</div>`}
-  html+=`<div style="margin-top:6px">Total ${term('dv','Δv')} <b class="acc">${tot.toFixed(0)} m/s</b> · ${mass.toFixed(2)} t</div>
-    ${orbitLine()}
-    ${powerLine(S)}
-    ${lifeLine(S)}
-    <div class="sub">${logHintHTML()}</div>`;
-  if(!S.parts.some(p=>p.d.torque))html+=S.ana&&S.ana.ctl.steer?whyMark('warn','No reaction wheels: no steering on a coast.',{t:'Nothing turns it on a coast in space',d:'Engines steer only while burning, fins only in air: on a coast it can\'t point for the next burn.',fix:['a reaction wheel','RCS thrusters and a gas bottle']},'div'):whyMark('warn','No steering at all.',{t:'It can\'t steer at all',d:'It flies wherever the air and the thrust send it: no turn toward orbit, no pointing for a burn.',fix:['an engine that gimbals','a reaction wheel','steerable fins for the climb','RCS thrusters and a gas bottle']},'div');
-  BLD.frameCam();
+// Q237: tabs and the launch poll are presentation only. Rollout owns the checks.
+const ED_TABS=['Checks','Stages','Part'];
+let edPlan=null,edTab='Checks',edSelected=null;
+function edShowTab(name,focus=false){
+  const pane=$('edPane'),bench=!!BLD.bench();
+  edTab=name;pane.dataset.tab=name;pane.classList.toggle('bench',bench);
+  for(const key of ED_TABS){
+    const t=$('tab'+key),on=key===name;
+    t.ariaSelected=String(on);t.tabIndex=on?0:-1;
+    $('ed'+key).classList.toggle('hidden',bench?key==='Stages':!on)}
+  if(focus)$('tab'+name).focus()}
+for(const name of ED_TABS){
+  const t=$('tab'+name);
+  t.onclick=()=>edShowTab(name);
+  t.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const i=ED_TABS.indexOf(name),n=ED_TABS.length;
+    edShowTab(ED_TABS[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowRight'?1:-1)+n)%n],true)}}
+// A right-click also changes the selection without reassembling the craft.
+function edSelection(n){
+  if(n!==edSelected&&!BLD.bench()){
+    $('edPart').scrollTop=0;
+    if(n)edShowTab('Part',ED_TABS.some(key=>document.activeElement===$('tab'+key)))}
+  $('edHandling').classList.toggle('hidden',!!n);
+  edSelected=n}
+function edPoll(checks){
+  const bad=checks.filter(c=>c[0]==='bad'),warn=checks.filter(c=>c[0]==='warn');
+  const groups=bad.some(c=>c[3]==='Parts')?closedParts([...new Set(S.parts.map(p=>p.d.key))]).flatMap(c=>c.groups):[];
+  const locked=groups.map(g=>({name:partOpen(g.keys[0]).short,parts:g.keys.map(k=>PARTS[k].name)}));
+  const label=bad.length?'NO-GO':'GO';
+  const line=([v,t,W,station])=>{
+    // A long repair suggestion is already in the why-card and the expanded row.
+    if(station==='Joints'&&typeof W?.fix==='string'&&t.endsWith(W.fix))t=t.slice(0,-W.fix.length).trimEnd();
+    const info=station==='Parts'&&locked.length
+      ?'Locked · '+locked.map(g=>`${tipEsc(g.name)} ×${g.parts.length}`).join(' · '):t;
+    return `<div class="edIssue ${v}">${v==='bad'?'■':'▲'} ${W?whyMark(v,info,W,'span'):info}</div>`};
+  $('edPoll').innerHTML=`<div class="edVerdict"><b class="${bad.length?'bad':'ok'}">${label}</b>
+    <span>${bad.length} to fix · ${warn.length} to watch</span></div>`+bad.map(line).join('')+(warn.length?line(warn[0]):'');
+  return locked}
+
+// Q661: no burn on a command-only press. A drop can start the next burn with no new ignition.
+function edBurn(i){
+  const step=edPlan?.steps[i];if(!step)return'';
+  const burn=edPlan.stages.find(s=>s.eventIndex===i);
+  if(!burn)return '<div class="edBurn dim">No planned burn</div>';
+  const count=burn.engines.length,continuing=burn.engines.filter(p=>!step.ignite.includes(p)).length;
+  return `<details class="edBurn"><summary>Δv ${burn.dvV.toFixed(0)} m/s · Sea-level TWR ${burn.twrSeaLevel.toFixed(2)}</summary>
+    <div>${count} engine${count===1?'':'s'}${continuing?' · '+continuing+' continuing':''} · ${burn.burn.toFixed(0)} s</div>
+    <div>Δv in vacuum / sea level<br>${burn.dvV.toFixed(0)} / ${burn.dvA.toFixed(0)} m/s</div>
+    <div>Mass ${burn.m0.toFixed(2)} → ${burn.mf.toFixed(2)} t</div></details>`}
+// Keep just the first caution in the pinned poll. The matching sections carry the full reasons.
+function edChecksHTML(checks,locked,c){
+  const{stages,mass}=edPlan,total=stages.reduce((sum,s)=>sum+s.dvV,0);
+  const row=(id,title,value,stations,details)=>{
+    const list=checks.filter(c=>stations.includes(c[3]));
+    const level=list.some(x=>x[0]==='bad')?'bad':list.some(x=>x[0]==='warn')?'warn':'';
+    const reasons=list.map(([v,t,W,station])=>{
+      if(station==='Parts'&&locked.length)return locked.map(g=>`<div class="edWhy bad"><b>${tipEsc(g.name)}</b><br>${g.parts.map(tipEsc).join(', ')}</div>`).join('');
+      return `<div class="edWhy ${v}">${W?whyMark(v,t,W,'span'):t}</div>`}).join('');
+    return `<details name="edReading" id="check-${id}"><summary>${title}<em class="${level}">${level==='bad'?'No-go':level?'Watch':''}</em>
+      <small>${value}</small></summary>${reasons}${details}</details>`};
   const a=S.ana,cal=r=>(r.ycm-r.ycp)/(2*S.radius),cc=v=>v<0?'bad':v<0.5?'warn':'ok',lc=f=>f>1?'bad':f>.7?'warn':'ok';
   const stW=(v,when)=>({t:v<0?`Unstable ${when}: ${(-v).toFixed(2)} calibers the wrong way`:`Barely stable ${when}: ${v.toFixed(2)} calibers`,
       d:v<0?'The air pushes ahead of the balance point: it wants to fly tail-first, and only steering holds it.':'It flies nose-first, but a gust or a turn can tip it past recovery.',
@@ -177,20 +214,67 @@ function editorChanged(){
   const jn=w=>w.p?`${w.kind} · ${w.p.d.name} / ${w.p.parent.d.name}`:'';
   const jW=(w,when,own)=>({t:`${w.p?`The joint ${w.p.d.name} / ${w.p.parent.d.name}`:'A joint'} at ${(w.frac*100).toFixed(0)}% of its rating ${when}`,
     d:w.frac>1?'Past its certified rating: it may hold; the further past, the likelier it breaks.':'Near its certified rating: a turn or a gust on the way up adds to it.',fix:jointFix(w,own)});
-  html+=`<h2 title="Joint loads are against certified ratings: 70% of what a part takes, until an instrument package has flown with it.">Aerodynamics &amp; structure</h2>
+  const stability=`
     <div>${term('stab','Stability')} <span class="dim">in calibers</span><br>
     full ${stM(cal(a.ful),'full on the pad')} · stage-1 dry ${stM(cal(a.emp),'with stage 1 burned out')} · M1.6 ${stM(cal(a.sup),'at M1.6, past the speed of sound')}</div>
+    ${trimHTML(S)}${airHTML(a.air)}
+    ${Math.min(cal(a.ful),cal(a.emp),cal(a.sup))<0?'<div class="sub">Unstable: it flips unless something steers it.</div>':''}`;
+  const joints=`
     <div style="margin-top:4px">Liftoff ${whyMark(lc(a.lift.cert.frac),`${(a.lift.cert.frac*100).toFixed(0)}%`,jW(a.lift.cert,'at liftoff',false))} <span class="dim">${jn(a.lift.cert)}</span></div>
     <div>${term('maxq','Max-q')} ${(a.mq.q/1000).toFixed(0)} kPa · M${a.mq.M.toFixed(1)} · 5° ${whyMark(lc(a.mq.cert.frac),`${(a.mq.cert.frac*100).toFixed(0)}%`,jW(a.mq.cert,'at max-q, 5° off the airflow',a.mq.own))} <span class="dim">${a.mq.own?'its own peak · ':''}${jn(a.mq.cert)}</span>${a.mq.cert.frac>0.7?`<div class="sub">${a.mq.cert.frac>1?jointFix(a.mq.cert,a.mq.own):'Near its rating (a turn or a gust adds to it): '+jointFix(a.mq.cert,a.mq.own).replace(/^./,c=>c.toLowerCase())}</div>`:''}
-</div>
-    ${trimHTML(S)}
-    ${fitHTML(S)}
-    ${standHTML(S)}
-    ${controlHTML(a.ctl,Math.min(cal(a.ful),cal(a.sup))>0)}
-    ${airHTML(a.air)}
-    ${Math.min(cal(a.ful),cal(a.emp),cal(a.sup))<0?'<div class="sub">Unstable: it flips unless something steers it.</div>':''}`;
-  renderProgram();
-  $('stats').innerHTML=html;if(atRoll)renderRollout()}   // (a site picked in the Rollout rebuilds the ship: refresh the checks)
+</div>`;
+  let steering='';
+  if(!S.parts.some(p=>p.d.torque))steering+=S.ana&&S.ana.ctl.steer?whyMark('warn','No reaction wheels: no steering on a coast.',{t:'Nothing turns it on a coast in space',d:'Engines steer only while burning, fins only in air: on a coast it can\'t point for the next burn.',fix:['a reaction wheel','RCS thrusters and a gas bottle']},'div'):whyMark('warn','No steering at all.',{t:'It can\'t steer at all',d:'It flies wherever the air and the thrust send it: no turn toward orbit, no pointing for a burn.',fix:['an engine that gimbals','a reaction wheel','steerable fins for the climb','RCS thrusters and a gas bottle']},'div');
+  $('edHandling').innerHTML=`<h2>Whole craft</h2>${mass.toFixed(2)} t · ${S.parts.length} parts
+    ${controlHTML(a.ctl,Math.min(cal(a.ful),cal(a.sup))>0)}${standHTML(S)}`;
+  const fee=siteAccessOf(curSite()).fee||0;
+  const budget=`<div>Hardware ${fmtM(c.cost)} + ops ${fmtM(opsOf(c.cost))}${fee?' + site '+fmtM(fee):''}</div>
+    <div class="dim">${fmtM(c.dry*REFURB)} back if it all lands intact</div>
+    <div class="dim">${prepDays(c.cost).toFixed(1)} days to stack</div>`+
+    studyLine(S)+importsLine(S.parts)+knowhowLine(S.parts);
+  const lockedCount=locked.reduce((n,g)=>n+g.parts.length,0),power=powerLine(S),life=lifeLine(S),fit=fitHTML(S);
+  const payload=power||life||fit,first=stages[0],m=Math.min(cal(a.ful),cal(a.sup));
+  const joint=Math.max(a.lift.cert.frac,a.mq.cert.frac);
+  const target=aimOf(stackDef,S).rows.filter(x=>x.on);
+  $('edGoal').textContent=target.length?target[0].title+(target.length>1?' +'+(target.length-1):''):'Choose flight aim';
+  $('edTotals').textContent=`Total Δv in vacuum · ${total.toFixed(0)} m/s`;
+  return row('reach','Flight target',`Δv in vacuum · ${total.toFixed(0)} m/s`,['Flight'],orbitLine()+'<div class="sub">'+logHintHTML()+'</div>')+
+    row('pad','Liftoff',first?'Sea-level TWR · '+first.twrSeaLevel.toFixed(2):'No planned burn',
+      ['Liftoff','Site','Weather','Downrange'],`Launch mass · ${mass.toFixed(2)} t`)+
+    row('loads','Structure',`Peak joint load · ${(100*joint).toFixed(0)}% of rating`,['Joints'],joints)+
+    row('air','Stability',`Margin · ${m.toFixed(2)} calibers`,['Air'],stability+steering)+
+    (payload||checks.some(x=>['Recovery','Crew','Safety'].includes(x[3]))?
+      row('payload','Payload & recovery',power?`Power use · ${powerBudget(S,powerAim()).use.toFixed(0)} W`:
+        S.parts.some(p=>p.d.kind==='chute')?'Parachute fitted':'No parachute fitted',['Safety','Recovery','Crew'],power+life+fit):'')+
+    row('budget','Budget & time',`Hardware · ${fmtM(c.cost)}`+(lockedCount?` · ${lockedCount} locked`:''),
+      ['Budget','Parts','Inbox'],budget)}
+
+function editorChanged(){
+  const empty=BLD.isEmpty(stackDef),bench=BLD.bench();
+  if(!bench&&isV2(stackDef))paySync(stackDef);   // blocks follow their payload's bench copy (Q416)
+  if(!empty){resetShip();S.ana=bench?null:analyze(S)}
+  edPlan=bench||empty?null:stageStats(stackDef);
+  BLD.panel();edShowTab(edTab);
+  $('edAim').classList.toggle('hidden',!!bench||empty);
+  {const r=$('bRoll');if(r){r.disabled=!!bench;r.style.opacity=bench?.45:'';r.textContent=bench?'ON THE PAYLOAD BENCH':'BUILD AND LAUNCH ▶ [L]';r.title=bench?'on the payload bench: Done goes back to the rocket':'build it for real: the launch site, the checks, then LAUNCH'}}
+  if(!bench&&!empty){
+    const aim=document.activeElement?.dataset?.aim;
+    $('aimBox').innerHTML=aimHTML();
+    if(aim)Array.from($('aimBox').querySelectorAll('input')).find(b=>b.dataset.aim===aim)?.focus()}
+  if(bench||empty){
+    $('edPoll').innerHTML=$('edHandling').innerHTML=$('edTotals').textContent='';
+    $('edGoal').textContent='Flight aim';
+    $('stats').innerHTML=bench?benchHTML(empty):'<div class="dim">Add parts to check the craft.</div>';
+    if(bench){BLD.frameCam();renderProgram()}return}
+  BLD.frameCam();
+  const cost=vesselCost(S.parts),ok=cost.cost<=PROG.funds+1e-9;
+  {const t=ok?'Launch<span class="kbd">L</span>':'Over budget';if($('launch').innerHTML!==t)$('launch').innerHTML=t}$('launch').style.opacity=ok?1:.55;
+  const checks=rollChecks();
+  for(const c of checks)if(c[3]==='Liftoff')c[1]=c[1].replace('TWR','Sea-level TWR');
+  const locked=edPoll(checks),open=$('stats').querySelector('details[open]')?.id;
+  $('stats').innerHTML=edChecksHTML(checks,locked,cost);
+  if(open&&$(open))$(open).open=true;
+  renderProgram();if(atRoll)renderRollout()}
 $('aimBox').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.aim;if(!k)return;aimToggle(stackDef,k,e.target.checked);editorChanged()});   // Q549
 $('stats').addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.bal){BLD.addBalance();return}if(e.target.dataset&&e.target.dataset.study){if(!orderStudy(S))HOOK.msg('Not possible right now');editorChanged()}});   // economy: trajectory studies
 $('launch').onclick=()=>{if(BLD.isEmpty(stackDef))return;BLD.drop();{const fee=siteAccessOf(curSite()).fee||0;if(vesselCost(S.parts).cost+fee>PROG.funds+1e-9){HOOK.msg(`Over budget: this design costs ${fmtM(vesselCost(S.parts).cost)}${fee?` plus ${fmtM(fee)} for the site`:''}, the program has ${fmtM(PROG.funds)}`);return}}

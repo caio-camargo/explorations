@@ -725,7 +725,7 @@ function spentCue(s){const d=spentStage(s);let c=DRY_C.get(s);if(!c)DRY_C.set(s,
 let ASC_C={key:null,v:null};
 function ascentEst(stack){const key=JSON.stringify(stack);if(ASC_C.key===key)return ASC_C.v;const v=ascentRun(stack);ASC_C={key,v};return v}
 function ascentRun(stack){const out={qMax:0,hQ:0,MQ:0,starts:[]};if(!stack)return out;
-  const s0=newShip(stack),P0=dvPlan(s0,0),P1=dvPlan(newShip(stack),1),P=P0.map((x,i)=>({...x,dvA:(P1[i]||x).dv})).filter(x=>x.dv>0.5);if(!P.length)return out;
+  const s0=newShip(stack),P=burnPlan(s0);if(!P.length)return out;
   const fresh=(a,b)=>s0.events.slice(a,b).some(e=>e.ignite.length);   // a stage newly lit between plan steps a and b
   const tab=dragTable(s0,0),mu=TELLUS.mu,R=TELLUS.R,starts=out.starts;let x=0,h=0,vx=0,vh=0,cur=null,tq=0;
   // thrust from each stage's mass flow and its exhaust speed in vacuum and at sea level (from the two plans), by the pressure

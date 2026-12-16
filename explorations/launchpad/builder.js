@@ -157,7 +157,8 @@ function mountSlot(){const m=st.mouse,k=DPR(),last=()=>{const L=st.lastM;if(!L)r
     if(fh){const at=mountSnap(G,fh.f,fh.p,st.snap);if(st.sym>1&&G.N%st.sym===0)at.n=st.sym;st.lastM={n:P.dn,at};return{p:P,at}}}
   if(!hit||hit.p.inst.mount||hit.p.d.fr)return last()||null;return undefined}
 // lay the design out with the held part tentatively attached; returns the held instances in vessel coordinates
-function trial(slot){const h=st.held,old=h.at,D=design();let L;
+// Looking at a part from an unlock card must leave the preset intact on cancel (Q238).
+function trial(slot){const h=st.held,old=h.at,D=dView();let L;
   if(slot.root||!slot.p){delete h.at;L=layoutDesign({v:2,root:h})}
   else{const host=slot.p.dn;h.at=slot.at;kids(host).push(h);try{L=layoutDesign(D)}finally{host.c.pop()}}
   if(old===undefined)delete h.at;else h.at=old;
@@ -232,7 +233,10 @@ function pickUp(p,copy){const n=dnOf(p),D=design();
   if(mountAt(n.at)&&p.pose&&st.mouse){const fp=proj(p.pose.f),par=parentOf(D.root,n);   // (Q618) its base stays under the pointer, and it waits where it was until moved
     if(fp)st.grab=[fp[0]-st.mouse[0],fp[1]-st.mouse[1]];st.stick=st.mouse.slice();if(par)st.lastM={n:par,at:cl(n.at)}}
   snapshot();detachNode(n);st.held=n;st.sel=null;st.ghostKey='';editorChanged()}
-function grab(k){st.grab=st.stick=st.lastM=null;st.held={k,c:[]};if(PARTS[k].kind==='rover'&&typeof rvPack==='function')st.held.rvd=rvPack();st.sel=null;st.ghostKey='';refresh();note(`${name(k)}: ${st.bench&&mountOK(PARTS[k])?'click a side, edge or corner of a frame, or a glowing node':'click a glowing node or the side of a part'}`)}
+function grab(k,fromList=false){
+  if(!fromList)el('partFind').value='';
+  st.lastPick=k;markSeen(k);
+  st.grab=st.stick=st.lastM=null;st.held={k,c:[]};if(PARTS[k].kind==='rover'&&typeof rvPack==='function')st.held.rvd=rvPack();st.sel=null;st.ghostKey='';refresh();partFocus(k);note(`${name(k)}: ${st.bench&&mountOK(PARTS[k])?'click a side, edge or corner of a frame, or a glowing node':'click a glowing node or the side of a part'}`)}
 // ---- the payload bench (Q416, D24, PROBES § 6.1): the same builder, editing a payload design instead of the rocket. Opening it
 // puts the rocket aside (with its undo); Done writes the payload back to PROG.payloads, brings the rocket back and brings its
 // blocks up to date (paySync); "Done, and pick it up" hands you the block to put on the rocket
@@ -263,7 +267,7 @@ function makePay(f){const D=design(),path=rootPath(D.root,f);if(!path||!path.sli
   snapshot();if(path.length>1)reroot(path);const top=kids(f).find(c=>c.at==='u');if(!top){note('Nothing on top of the fairing to lift');return}
   const sub=noIds(cl(top));delete sub.at;const e=payNew(null,{v:2,root:sub});e.m=0;const blk={...payNode(e),at:'u'};if(top.j)blk.j=top.j;f.c[f.c.indexOf(top)]=blk;
   ensureIds(D);st.sel=blk;editorChanged();e.m=S.parts.filter(p=>p.on&&p.dn.payOf===blk&&!isAdapter(p.d)).reduce((a,p)=>a+partMass(p),0);HOOK.save&&HOOK.save();palette();note(`Made ${e.name}: open it on the bench to change it`)}
-function drop(){if(!st.held)return;st.held=null;st.grab=st.stick=st.lastM=null;if(isEmpty(stackDef)&&stackDef&&stackDef.park)delete stackDef.park;st.ghostKey='';refresh()}
+function drop(){if(!st.held)return;st.held=null;st.grab=st.stick=st.lastM=null;if(isEmpty(stackDef)&&stackDef&&stackDef.park)delete stackDef.park;st.ghostKey='';refresh();if(st.lastPick&&here())partFocus(st.lastPick)}
 function del(n){if(!n)return;snapshot();detachNode(n);if(st.sel&&nodes(n).includes(st.sel))st.sel=null;editorChanged()}
 let noteT=0;function note(t){st.msg=t;noteT=performance.now();const e=el('target');if(e)e.innerHTML=statusHTML()}
 // (Q236, PLAYTEST #39) how many copies a radial placement makes, in plain sight while a part is held: on the side of a
@@ -516,6 +520,7 @@ function btn(parent,label,on,fn,tip){const b=document.createElement('button');b.
 function edit(fn){snapshot();fn();editorChanged()}
 function panel(){
   const box=el('stack');if(!box)return;box.innerHTML='';
+  const tools=el('edTools'),sequence=el('edSequence');tools.innerHTML=sequence.innerHTML='';
   if(st.bench){const e=payById(st.bench.id),bn=document.createElement('div');bn.className='bstg';box.appendChild(bn);
     bn.innerHTML=`<div class="bhd2">Payload bench</div><div class="blsave"><input id="pbName" maxlength="40" value="${esc(e?e.name:'')}" title="its name"></div>`;
     const inp=bn.querySelector('#pbName');inp.onkeydown=ev=>ev.stopPropagation();inp.oninput=()=>{if(e){e.name=inp.value.trim()||e.name;HOOK.save&&HOOK.save()}};
@@ -529,7 +534,7 @@ function panel(){
       btn(ag,t,att===v,()=>edit(()=>{const D=design();if(v==='ground')delete D.att;else D.att=v}),tip+'. The Checks and the views are for this attitude (a promise: the autopilot that holds it comes later)');
     const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=1;sl.step=.01;sl.value=st.vth||0;sl.title='round its orbit: where the ground, the sun and travel are';sl.style.width='120px';
     sl.oninput=()=>{st.vth=+sl.value};sl.onkeydown=ev=>ev.stopPropagation();const sw=document.createElement('div');sw.className='bgrp';sw.innerHTML='<span class="dim">round the orbit</span>';sw.appendChild(sl);bn.appendChild(sw)}
-  const bar=document.createElement('div');bar.className='bbar';box.appendChild(bar);
+  const bar=document.createElement('div');bar.className='bbar';tools.appendChild(bar);
   const sy=document.createElement('div');sy.className='bgrp';sy.innerHTML='<span class="dim">radial mounts</span>';for(const n of SYM)btn(sy,'×'+n,st.sym===n,()=>{st.sym=n;st.ghostKey='';refresh()},'copies of a side part, evenly around [X]');bar.appendChild(sy);
   const t2=document.createElement('div');t2.className='bgrp';bar.appendChild(t2);
   btn(t2,'snap',st.snap,()=>{st.snap=!st.snap;refresh()},'snap side parts to 15° and to part edges [C]');
@@ -545,9 +550,11 @@ function panel(){
     const all=on=>edit(()=>{design();for(const n of dn)if(on)n.dep=true;else delete n.dep});
     btn(t4,'extend all',dn.every(n=>n.dep),()=>all(true),'legs down, solar wings out, bay doors open, as they will roll out');
     btn(t4,'retract all',!dn.some(n=>n.dep),()=>all(false),'everything stowed for launch')}
-  if(!isEmpty(stackDef))staging(box);
+  if(!isEmpty(stackDef))staging(st.bench?box:sequence);
+  else sequence.textContent='Add parts to plan the stages.';
   const n=st.sel;const sel=document.createElement('div');sel.className='bsel';box.appendChild(sel);
-  if(!n||isEmpty(stackDef)||!nodes(dView().root).includes(n)){st.sel=null;sel.innerHTML='<div class="sub">Right-click a part for its options.</div>';return}
+  if(!n||isEmpty(stackDef)||!nodes(dView().root).includes(n)){st.sel=null;sel.innerHTML='<div class="sub">Right-click a part for its options.</div>';if(typeof edSelection==='function')edSelection(null);return}
+  if(typeof edSelection==='function')edSelection(n);
   const D=dView(),par=parentOf(D.root,n),ps=S.parts.filter(p=>p.on&&dnOf(p)===n),copies=ps.filter(p=>!p.inst.rdec).length;
   const where=!par?'root part':n.at==='u'?`on top of ${name(par.k)}`:n.at==='d'?`under ${name(par.k)}`:mountAt(n.at)?`on the ${name(par.k).toLowerCase()}: ${mountName(n.at)}`:`radial on ${name(par.k)}, ${n.at.y.toFixed(2)} m up, ${(n.at.a*180/Math.PI).toFixed(0)}°`;
   const sub=nodes(n).length-1;
@@ -654,7 +661,9 @@ function staging(box){
       c.onmouseenter=()=>{st.hiAtom=a;st.hiKey=''};c.onmouseleave=()=>{if(st.hiAtom===a){st.hiAtom=null;st.hiKey=''}};
       if(s.length>1)btn(c,'⤵',false,()=>go({atom:[i,j]},{gap:i+1}),'a stage of its own, right after this one');
       if(a.kind==='g')btn(c,'✕',false,()=>go({atom:[i,j]},{out:true}),'take the group out of this stage (it still has its key)');r.appendChild(c)});
-    if(i<S0.length-1){const m=btn(r,'⇣',false,()=>go({stage:i+1},{row:i}),`fire stage ${i+2} with this one, in one press`);m.className='smerge'}});
+    if(i<S0.length-1){const m=btn(r,'⇣',false,()=>go({stage:i+1},{row:i}),`fire stage ${i+2} with this one, in one press`);m.className='smerge'}
+    if(!st.bench&&typeof edBurn==='function'){
+      const reading=document.createElement('div');reading.className='edStageData';reading.innerHTML=edBurn(i);r.appendChild(reading)}});
   if(S0.length)gap(S0.length);
   if(st.bench)return;
   // action groups (vehicle, Q329, PLAYTEST #80): the design's own (keys 1–9 in flight, in this order) and the stock two;
@@ -676,8 +685,34 @@ function staging(box){
 // a new action group (Q329), with the node n in it if it deploys
 function agNew(n){edit(()=>{const D=design(),L=D.ag||(D.ag=[]),id=L.reduce((m,g)=>Math.max(m,+g.id||0),0)+1;
   L.push({id,name:`Group ${L.length+1}`,op:'tog',n:n&&!isPay(n)&&agKind(pdef(n.k))?[n.id]:[]})})}
-function palette(){const pal=el('palette');pal.innerHTML='';cardAt(null);
-  if(!st.bench){const h=document.createElement('div');h.className='pcat';h.textContent='Payloads';pal.appendChild(h);
+// Q238. The fold choices and seen parts belong to this program. Filtering and the
+// current pickup are temporary. Never infer a grant from a tester unlock or a flown part.
+function partList(){const p=PROG.partList;
+  return {open:Array.isArray(p?.open)?p.open:[],seen:Array.isArray(p?.seen)?p.seen:[]}}
+function grantName(k){const id=PART_GATE[k];return id&&PROG.done[id]?MISSIONS.find(m=>m.id===id)?.name:''}
+function markSeen(k){
+  const p=partList();if(!grantName(k)||p.seen.includes(k)||!partOpen(k).ok)return false;
+  PROG.partList={...p,seen:[...p.seen,k]};HOOK.save?.();return true}
+function partFocus(k){el('palette').querySelector(`[data-part="${k}"]`)?.focus()}
+let hoverTimer;
+function stopReading(){clearTimeout(hoverTimer);hoverTimer=null}
+function partRows(){
+  stopReading();
+  const pal=el('palette'),find=el('partFind'),prefs=partList();
+  if(!here()){st.lastPick=null;find.value=''}
+  const query=(find.value||'').trim().toLowerCase();
+  pal.innerHTML='';cardAt(null);
+  const heading=(id,label,unseen=0)=>{
+    const h=document.createElement(query?'div':'button'),open=!!query||prefs.open.includes(id);
+    h.className='pcat';h.dataset.cat=id;
+    const title=()=>{h.textContent=(query?'':open?'▾ ':'▸ ')+label+(unseen?' · '+unseen+' new':'')};
+    title();
+    if(!query){h.ariaExpanded=String(open);
+      h.onclick=()=>{
+        const p=partList();p.open=open?p.open.filter(x=>x!==id):[...p.open,id];PROG.partList=p;
+        st.lastPick=null;HOOK.save?.();partRows();pal.querySelector(`[data-cat="${id}"]`)?.focus()}}
+    pal.appendChild(h);return {h,open,seen:()=>{unseen--;title()}}};
+  if(!st.bench&&!query){const h=document.createElement('div');h.className='pcat';h.textContent='Payloads';pal.appendChild(h);
     for(const e of payDesigns()){const r=document.createElement('div'),b=document.createElement('button'),ed=document.createElement('button');r.className='blrow';
       b.innerHTML=`${esc(e.name)}<span>${e.d&&e.d.root?Math.round((e.m||0)*1000)+' kg':'empty'}</span>`;b.title='pick it up: put it on top of a stage, inside a fairing';b.onclick=()=>grabPay(e);
       if(st.held&&isPay(st.held)&&st.held.pid===e.id)b.classList.add('on');
@@ -688,21 +723,43 @@ function palette(){const pal=el('palette');pal.innerHTML='';cardAt(null);
   const named=new Set(CAT.flatMap(c=>c[1])),rest=[...new Set(Object.values(PARTS).filter(d=>!d.radialOnly&&!d.payOnly&&!named.has(d.kind)).map(d=>d.kind))];
   if(rest.length)CAT.push(['Other',rest]);
   const listed=d=>!d.radialOnly&&!d.payOnly&&(!st.bench||benchPart(d));   // the bench lists a satellite's parts only (Q506)
-  // (vehicle, Q578; plan Q573 slice 2) the open parts by category; the closed ones fold under "Not open yet (n)", by chapter, each
-  // mission's parts under one reason line (a family's name with it). Still designable: a launch with one is refused (Q190)
-  const isOpen=k=>typeof partOpen!=='function'||partOpen(k).ok,partBtn=(k,box,lock)=>{const d=PARTS[k],b=document.createElement('button');
-      const spec=d.kind==='engine'?`${d.thrust} kN · ${d.ispV}s`:d.kind==='tank'?`${d.wet} t`:`${d.m} t`;
-      b.innerHTML=`${d.name}<span>${spec}</span>`;if(lock)b.classList.add('lock');
-      b.onmouseenter=()=>cardAt(b,k);b.onmouseleave=()=>cardAt(null);
-      if(st.held&&st.held.k===k&&!kids(st.held).length)b.classList.add('on');
-      b.onclick=()=>st.held&&st.held.k===k&&!kids(st.held).length?drop():grab(k);box.appendChild(b)};
-  for(const[cat,kinds]of CAT){if(!Object.values(PARTS).some(d=>listed(d)&&kinds.includes(d.kind)&&isOpen(d.key)))continue;const h=document.createElement('div');h.className='pcat';h.textContent=cat;pal.appendChild(h);
-    for(const k in PARTS){const d=PARTS[k];if(listed(d)&&kinds.includes(d.kind)&&isOpen(k))partBtn(k,pal,false)}}
-  {const shut=typeof closedParts==='function'?closedParts(Object.keys(PARTS).filter(k=>listed(PARTS[k])&&CAT.some(c=>c[1].includes(PARTS[k].kind)))):[],n=shut.reduce((a,c)=>a+c.groups.reduce((b,g)=>b+g.keys.length,0),0);
-    if(n){const h=document.createElement('div');h.className='pcat plock';h.textContent=`${st.lockOpen?'▾':'▸'} Not open yet (${n})`;h.title='opened by a mission or an era: fine in a design, refused at launch';
-      h.onclick=()=>{st.lockOpen=!st.lockOpen;palette()};pal.appendChild(h);
-      if(st.lockOpen)for(const c of shut){const ch=document.createElement('div');ch.className='pch';ch.textContent=c.name;pal.appendChild(ch);
-        for(const g of c.groups){const r=document.createElement('div');r.className='pwhy';r.textContent=g.line;pal.appendChild(r);for(const k of g.keys)partBtn(k,pal,true)}}}}
+  // A search temporarily shows all matches, including the locked section with its reasons.
+  const grouped=CAT.map(([name,kinds])=>({name,id:kinds[0],keys:Object.keys(PARTS).filter(k=>{
+    const d=PARTS[k];return listed(d)&&kinds.includes(d.kind)&&(!query||
+      [d.name,k,name,grantName(k)].some(t=>t&&t.toLowerCase().includes(query)))})}));
+  const keys=grouped.flatMap(g=>g.keys),fresh=k=>grantName(k)&&!prefs.seen.includes(k);
+  function partBtn(k,group,isNew=false,lock=false){
+    const d=PARTS[k],b=document.createElement('button'),mission=grantName(k);
+    const spec=d.kind==='engine'?`${d.thrust} kN · ${d.ispV}s`:d.kind==='tank'?`${d.wet} t`:`${d.m} t`;
+    b.dataset.part=k;b.className='pitem'+(lock?' lock':'');
+    b.innerHTML=`<b>${esc(d.name)}</b><span>${spec}</span>`+
+      (mission?`<small>${isNew?'<strong>NEW</strong> ':''}${esc(mission)}</small>`:'');
+    if(isNew){
+      // Wait for movement on this button. A list redrawn under a still cursor isn't a visit.
+      b.onmousemove=()=>{if(hoverTimer!=null)return;
+        hoverTimer=setTimeout(()=>{hoverTimer=null;
+          if(!here()||!pal.contains(b)||!b.matches(':hover')||!markSeen(k))return;
+          b.onmousemove=null;b.querySelector('strong').remove();group.seen();
+          // Leave the row in place until the next redraw, so the pointer can still pick it.
+        },1000)}}
+    b.onmouseenter=b.onfocus=()=>cardAt(b,k);b.onblur=()=>cardAt(null);
+    b.onmouseleave=()=>{stopReading();cardAt(null)};
+    const held=st.held&&st.held.k===k&&!kids(st.held).length;
+    if(held)b.classList.add('on');
+    b.onclick=()=>held?drop():grab(k,true);pal.appendChild(b)}
+  for(const g of grouped){
+    const available=g.keys.filter(k=>partOpen(k).ok);if(!available.length)continue;
+    const group=heading(g.id,`${g.name} (${available.length})`,available.filter(fresh).length);
+    for(const k of available)if(group.open||fresh(k)||k===st.lastPick)partBtn(k,group,fresh(k))}
+  const shut=closedParts(keys),n=shut.reduce((a,c)=>a+c.groups.reduce((b,g)=>b+g.keys.length,0),0);
+  if(n){
+    const group=heading('locked',`Not open yet (${n})`);st.lockOpen=group.open;
+    group.h.classList.add('plock');group.h.title='Opened by a mission or an era. You can design with these parts, but cannot launch yet.';
+    if(st.lockOpen)for(const c of shut){const ch=document.createElement('div');ch.className='pch';ch.textContent=c.name;pal.appendChild(ch);
+      for(const g of c.groups){const r=document.createElement('div');r.className='pwhy';r.textContent=g.line;pal.appendChild(r);for(const k of g.keys)partBtn(k,group,false,true)}}}
+  el('partCount').textContent=!query?'':!keys.length?'No parts found. Clear the search to see all categories.':
+    `${keys.length} match${keys.length===1?'':'es'} · ${n} locked`}
+function palette(){partRows();
   const pre=el('presets');pre.innerHTML='';
   if(st.bench){const h=document.createElement('div');h.className='pcat';h.textContent='Starters';pre.appendChild(h);
     for(const k in PAY_STARTERS){const b=document.createElement('button');b.textContent=k;b.style.margin='0 4px 4px 0';b.title='start from this one and change it (Ctrl+Z goes back)';b.onclick=()=>{snapshot();loadDesign(PAY_STARTERS[k])};pre.appendChild(b)}
@@ -804,6 +861,7 @@ function init(){if(st.inited)return;st.inited=true;HOOK.edStill=true;HOOK.edDraw
     if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();restore(st.redo,st.undo);return}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     {const T={a:[0,-1],d:[0,1],w:[1,1],s:[1,-1],q:[2,-1],e:[2,1]}[k];if(T&&tiltNode()){e.preventDefault();tilt(T[0],T[1]);return}}   // (Q619) the bench's tilt keys
+    if(k==='/'&&!(typeof ovTop==='function'&&ovTop())){e.preventDefault();const f=el('partFind');f.focus();f.select();return}
     if(k==='x'){const i=SYM.indexOf(st.sym);st.sym=SYM[(i+(e.shiftKey?SYM.length-1:1))%SYM.length];st.ghostKey='';refresh()}
     else if(k==='c'){st.snap=!st.snap;refresh()}
     else if(k==='r'){st.dec=!st.dec;refresh()}
@@ -811,6 +869,21 @@ function init(){if(st.inited)return;st.inited=true;HOOK.edStill=true;HOOK.edDraw
     else if(k==='t'){topView()}   // (flow, Q405) straight down at the design, to see the CoM off the axis
     else if(k==='escape'){if(st.held)drop();else if(st.sel){st.sel=null;refresh()}}
     else if(k==='delete'||k==='backspace'){e.preventDefault();if(st.held){const h=st.held;drop();note(`${name(h.k)} discarded (undo brings it back)`)}else if(st.hover)del(st.hover);else if(st.sel)del(st.sel)}});
+  const find=el('partFind'),pal=el('palette');
+  find.oninput=()=>{st.lastPick=null;partRows()};
+  find.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();find.value='';find.oninput();find.blur()}
+    if(e.key==='ArrowDown'||e.key==='Enter'&&find.value.trim()){
+      e.preventDefault();const first=pal.querySelector('[data-part]')||pal.querySelector('button');
+      if(e.key==='Enter')first?.click();else first?.focus()}};
+  pal.onkeydown=e=>{
+    // One press, one activation, even when the list rebuilds under a held key.
+    if(e.key==='Enter'&&e.target.tagName==='BUTTON'){
+      e.preventDefault();e.stopPropagation();if(!e.repeat)e.target.click();return}
+    if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+    const rows=[...pal.querySelectorAll('button')],i=rows.indexOf(e.target);if(i<0)return;
+    e.preventDefault();(e.key==='ArrowDown'?rows[i+1]:rows[i-1]||find)?.focus()};
   el('target').addEventListener('click',e=>{const b=e.target.closest('[data-sym]');if(!b)return;st.sym=+b.dataset.sym;st.ghostKey='';refresh()});
   palette()}
 // the payload fairing's shell at the design table (vehicle, Q512, PLAYTEST #147): hidden while a part is held, or by the

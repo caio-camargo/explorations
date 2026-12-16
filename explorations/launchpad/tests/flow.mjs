@@ -1777,9 +1777,116 @@
   const passOK = !D.launchWarnings(hop, []).some(([, x]) => /none aboard/.test(x)) && JSON.stringify(D.flightAims(hop)) === JSON.stringify(D.aimGoals(D.aimOf(hop)));
   // the page: the block atop the Assembly's column, its ticks written by aimToggle; the Δv, power and lifetime lines read the aim
   const H = html.replace(/\r\n/g, '\n');
-  const wire = /<div id="aimWrap"><h2[^>]*>This flight is for<\/h2><div id="aimBox"><\/div><\/div>\s*<h2>Build<\/h2>/.test(H) && /\$\('aimBox'\)\.addEventListener\('change',[^\n]*aimToggle\(stackDef,k,e\.target\.checked\);editorChanged\(\)/.test(H)
+  const wire = /<div id="aimWrap"><h2[^>]*>This flight is for<\/h2><div id="aimBox"><\/div><\/div>\s*<\/details>/.test(H) && /\$\('aimBox'\)\.addEventListener\('change',[^\n]*aimToggle\(stackDef,k,e\.target\.checked\);editorChanged\(\)/.test(H)
     && /function orbitLine\(\)\{const O=orbitNeed\(stackDef,aimGoals\(aimOf\(stackDef,S\)\)\)/.test(H) && (H.match(/aimGoals\(aimOf\(stackDef,[sS]\)\)/g) || []).length >= 3;
   check('flow-67: "This flight is for": the jobs listed and ticked by what the design carries, ticks in stack.aim moving the Δv goal, a missing need and a clashing orbit as checks, keys unchanged (Q549)',
     defOK && clashW.length === 1 && g0.length >= 1 && g0.every(g => g.alt !== 900) && tickOK && hopOK && restOK && keyOK && passOK && wire,
     `default ${defOK} (${a0.rows.map(r => `${r.key}${r.on ? '✓' : ''}${r.clash ? '⚠' : ''}`).join(' ')}; next ${next ? next.title : '—'}) · clash warn ${clashW.length} · goals ${g0.map(g => g.alt).join('/')} · untick ${tickOK} (${need0.toFixed(0)} → ${need1.toFixed(0)}) · hopper ${hopOK} (${hW.length}) · none/dropped ${restOK} (${dr.dropped}) · keys ${keyOK} · given goals ${passOK} · wiring ${wire}`);
+}
+
+// flow-72. Q238. The actual builder and program serializer, with the same nine parts as flow-70.
+{
+  const {boot} = await import(new URL('./apphost.mjs',import.meta.url));
+  const H=boot({renderEvery:1}), r=H.run, pal=H.getEl('palette'), input=H.getEl('partFind');
+  const rows=()=>pal.children.filter(b=>b.dataset.part), keys=()=>rows().map(b=>b.dataset.part);
+  const row=k=>rows().find(b=>b.dataset.part===k), fold=id=>pal.children.find(b=>b.dataset.cat===id);
+  const search=text=>{input.value=text;input.oninput()};
+  const seen=k=>r('PROG.partList.seen.includes('+JSON.stringify(k)+')');
+  r("programNew({wseed:1});ttlFound('agency');go('assembly');stackDef=structuredClone(PRESETS.Sounding);editorChanged()");
+  const shut=!rows().length && fold('engine').ariaExpanded==='false';
+  fold('tank').click();
+  const starter=keys().join() === 't1,t2' && !rows().some(b=>b.innerHTML.includes('NEW'));
+  fold('tank').click();
+  r('PROG.done={loads:{flight:1},weather:{flight:1}};PROG.flights=1;BLD.palette()');
+  const nine=rows().length===9 && rows().every(b=>b.innerHTML.includes('NEW')) &&
+    /3.*2 new/.test(fold('engine').textContent) && row('kestrel').innerHTML.includes('Structural test flight') &&
+    row('t4').innerHTML.includes('Above the weather');
+  check('flow-72: folded starter groups expose only mission grants with counts and reasons',
+    shut && starter && nine,keys().join());
+  const before=r('JSON.stringify([stackDef,PROG.done,PROG.funds,PROG.flights])');
+  // A brief pass, a deliberate read and a pickup. Supply just the pointer state missing in apphost.
+  const petrel=row('petrel');
+  petrel.onmousemove();petrel.onmouseleave();H.timers();
+  const brief=!seen('petrel');
+  pal.contains=b=>pal.children.includes(b);petrel.matches=()=>true;
+  petrel.onmousemove();H.timers();
+  const read=seen('petrel') && !seen('kestrel') && /1 new/.test(fold('engine').textContent);
+  r("BLD.grab('kestrel')");H.frame(2);H.key('Escape');
+  const cancelled=seen('kestrel') && !r('BLD.st.held') && !!row('kestrel') && !row('kestrel').innerHTML.includes('NEW');
+  fold('tank').click();
+  const saved=r('progJSON()');
+  search('KeSTrel');const found=keys().join()==='kestrel';
+  const enter={key:'Enter',target:row('kestrel'),preventDefault(){},stopPropagation(){}};
+  pal.onkeydown(enter);pal.onkeydown({...enter,target:row('kestrel'),repeat:true});
+  const picked=r("BLD.st.held?.k==='kestrel'");H.key('Escape');
+  search('condor');const locked=keys().includes('condor') && !r("partOpen('condor').ok");
+  search('nothing like this');const empty=!rows().length && /No parts/.test(H.getEl('partCount').textContent);
+  search('');
+  const restored=!!row('t1') && !row('kestrel') && r('progJSON()')===saved;
+  check('flow-72: hover, pickup and cancellation clear only the intended marks. Search preserves folds and launch gates',
+    brief && read && cancelled && found && picked && locked && empty && restored && before===r('JSON.stringify([stackDef,PROG.done,PROG.funds,PROG.flights])'),
+    JSON.stringify({brief,read,cancelled,found,picked,locked,empty,restored}));
+  H.ctx.__saved=saved;
+  const loaded=r("progLoad(globalThis.__saved,HOME)===null");r('BLD.palette()');
+  const kept=!!row('t1') && !row('petrel') && !row('kestrel') && !!row('rwheel');
+  r(`{const p=JSON.parse(globalThis.__saved);delete p.partList;p.lastDebrief={cards:[{k:'part',id:'petrel'}]};
+      progLoad(p,HOME);BLD.palette()}`);
+  const legacy=keys().join()==='petrel' && !seen('petrel') && seen('kestrel');
+  r("programNew();chooseStart('agency');BLD.palette()");
+  const reset=!rows().length && r('!PROG.partList.open.length&&!PROG.partList.seen.length');
+  check('flow-72: reload keeps the choices, legacy grants from the last report surface and a new career resets both lists',
+    loaded && kept && legacy && reset && !H.errs.length,JSON.stringify({loaded,kept,legacy,reset,errors:H.errs.slice(0,2)}));
+}
+
+// flow-73. Q237. Assembly uses Rollout's verdict and Q661's initiating events.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const H=boot(),r=H.run,el=H.getEl,html=id=>el(id).innerHTML;
+  const load=d=>r('BLD.load('+d+')'),poll=()=>html('edPoll').replace(/<[^>]+>/g,'');
+  r("programNew({wseed:1});ttlFound('agency');go('assembly')");
+  load("['sci','t2','t2','t2','sparrow']");
+  const before=r('JSON.stringify([stackDef,PROG.done,PROG.funds])');
+  el('tabStages').click();
+  const weak=/NO-GO/.test(poll()) && /Sea-level TWR 0.86/.test(poll()) &&
+    el('edChecks').classList.contains('hidden') && !el('edStages').classList.contains('hidden') &&
+    r("rollChecks().some(c=>c[0]==='bad'&&c[3]==='Liftoff')");
+  el('tabPart').click();
+  const pinned=el('tabPart').ariaSelected==='true' && /1 to fix/.test(poll()) &&
+    before===r('JSON.stringify([stackDef,PROG.done,PROG.funds])');
+  r("PROG.done={weather:{},loads:{}}");load("['bio','t4','fins','kestrel']");
+  const chute=/^GO/.test(poll()) && /0 to fix · 1 to watch/.test(poll()) && /No parachute/.test(poll()) &&
+    r("rollChecks().some(c=>c[0]==='warn'&&c[3]==='Flight')");
+  load("['bio','t1','sparrow']");
+  const two=/2 to watch/.test(poll()) && /unstable/i.test(poll()) && !/No parachute/.test(poll()) &&
+    /No parachute/.test(html('stats'));
+  check('flow-73: changing tabs keeps the low-thrust stop and the passenger warning distinct',
+    weak&&pinned&&chute&&two,JSON.stringify({weak,pinned,chute,two,poll:poll()}));
+  r("PROG.done={}");load('PRESETS.Orbiter');
+  const grouped=/Structural test flight ×3/.test(poll()) && /Passenger: the hop ×1/.test(poll()) &&
+    (html('stats').match(/<b>Structural test flight<\/b>/g)||[]).length===1 && html('stats').includes('Kestrel') &&
+    html('stats').includes(r("(()=>{const c=vesselCost(S.parts).cost;return 'Hardware '+fmtM(c)+' + ops '+fmtM(opsOf(c))})()"));
+  load("PRESETS['TV Satellite']");
+  const advanced=/Over budget/.test(poll()) && /Locked/.test(poll()) && /joint/i.test(poll()) &&
+    /2 to fix · 1 to watch/.test(poll()) && !/undefined|NaN/.test(html('stats'));
+  load("toV2(PRESETS.Sounding)");el('tabChecks').click();
+  r('BLD.st.sel=stackDef.root;BLD.panel()');
+  const part=r("edTab==='Part'") && el('edHandling').classList.contains('hidden');
+  r('BLD.st.sel=null;BLD.panel()');
+  const craft=!el('edHandling').classList.contains('hidden') && html('edHandling').includes('Whole craft');
+  check('flow-73: locked families, concurrent blockers and caution, selected part and whole craft',
+    grouped&&advanced&&part&&craft,JSON.stringify({grouped,advanced,part,craft}));
+  el('tabStages').click();load('PRESETS.Crossfeed');
+  const rows=()=>Array.from(r("edPlan.steps.map((_,i)=>edBurn(i))"));
+  const cross=rows(),linked=cross.length===5 && cross.slice(0,4).every((row,i)=>
+    row.includes(r('edPlan.stages['+i+'].dvV.toFixed(0)')+' m/s') && row.includes('Sea-level TWR')) &&
+    cross[1].includes('3 continuing') && cross[2].includes('1 continuing') && cross[4].includes('No planned burn');
+  load("toV2(['fair','t2','petrel','dec','t4','kestrel'])");
+  r(`{BLD.ensureIds(stackDef);const ids=assemble(stackDef).stages.map(row=>row.map(a=>a.id));
+      stackDef.stg=BLD.stgEdit(ids,{stage:2},{gap:0});editorChanged()}`);
+  const custom=rows(),fair=custom[0].includes('No planned burn') && !custom[0].includes('TWR') &&
+    custom[1].includes(r('edPlan.stages[0].dvV.toFixed(0)')+' m/s');
+  load('{v:2,root:null}');
+  const cleared=!poll()&&!el('edTotals').textContent&&r('edPlan===null');
+  check('flow-73: burn figures follow Crossfeed drops, skip a fairing-only first press and clear on empty',
+    linked&&fair&&cleared&&!H.errs.length,JSON.stringify({linked,fair,cleared,errors:H.errs.slice(0,2)}));
 }

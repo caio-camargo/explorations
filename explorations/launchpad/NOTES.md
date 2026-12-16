@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.95 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
+**Version**: v2.0.99 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -14,11 +14,11 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 | File | What it holds | Sections |
 |---|---|---|
 | [`notes/foundations.md`](notes/foundations.md) | The idea, the first prototype (v1.0–v1.11), measurements, negative results, precision tricks, picking this up cold, open threads | 19 |
-| [`notes/vehicle.md`](notes/vehicle.md) | Parts, the construction screen, staging, attitude control and avionics, aero, nodes, legs, power, the pilot's modes | 27 |
+| [`notes/vehicle.md`](notes/vehicle.md) | Parts, the construction screen, staging, attitude control and avionics, aero, nodes, legs, power, the pilot's modes | 29 |
 | [`notes/space.md`](notes/space.md) | Orbits and the system on rails, bodies, satellites and the registry, decay, station-keeping, debris, links and data, missions in flight, the automation ladder, stations, rovers | 50 |
 | [`notes/economy.md`](notes/economy.md) | The program, contracts, money, know-how, industry, powers and rivals, dispatch, crew plans, mission design, balance runs | 67 |
 | [`notes/world.md`](notes/world.md) | Terrain and each body's ground, launch sites, geography, the sea, the planet's scale, frame-time studies | 21 |
-| [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 23 |
+| [`notes/flow.md`](notes/flow.md) | Screens and navigation, the rooms, the HUD and readout, the map's drawing, the Debrief, the logbook | 25 |
 | [`notes/look.md`](notes/look.md) | Hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look | 120 |
 | [`notes/platform.md`](notes/platform.md) | Tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction | 17 |
 
@@ -150,6 +150,8 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.398 — the builder's satellite forecast against the flight: the spare at most the satellite's own stage's Δv, the tide's rate the mean over 8 starts (2026-12-09, quick wins, QUEUE Q524) → [notes/vehicle.md](notes/vehicle.md)
 - v1.401 — the docking port covered on the climb: the Docking preset's head under a 2 m fairing (a wheel and a Tank 1 t with it), a port under its fairing can't latch; a bare port's drag and heat measured (2026-12-09, quick wins, QUEUE Q654) → [notes/vehicle.md](notes/vehicle.md)
 - v1.345 — the *Asparagus* preset is *Crossfeed* (D15.6); "on rails" was already out of player text (2026-11-15, worker, QUEUE Q284) → [notes/vehicle.md](notes/vehicle.md)
+- v1.425 — Saved payloads keep their staging through edits and reloads (2026-12-16, vehicle, Q658) → [notes/vehicle.md](notes/vehicle.md)
+- v1.426 — Match burn forecasts to staging events (2026-12-16, vehicle, Q661) → [notes/vehicle.md](notes/vehicle.md)
 
 ## Space: [`notes/space.md`](notes/space.md)
 
@@ -431,6 +433,9 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 
 - v1.400 — the flight HUD as the instrument panel: a low bezel with the navball rising above it, VT323 figures on glass, each stage its own box, the cautions as lamps (with PATH), a phase card where each lit lamp has its row, pointer gauges, legend keys; Readout + for the rest; the Rollout's poll as GO / HOLD / NO-GO lamps (flow, Q477, D51/D53/D55)
 - v1.402 — "This flight is for" atop the Assembly's column: each accepted contract and the next mission, ticked by what the design carries, what it lacks ✗; the ticks (`stack.aim.jobs`) set the Δv goal, the power and lifetime orbit and the Rollout's checks; a clashing second orbit says so (flow, Q549; closes Q513) → [notes/flow.md](notes/flow.md)
+- v1.432 — Find newly unlocked parts in folded Assembly categories (2026-12-16, flow, Q238) → [notes/flow.md](notes/flow.md)
+- v1.433 — Assembly launch checks and event readings (2026-12-16, flow, Q237) → [notes/flow.md](notes/flow.md)
+
 ## Look & sound: [`notes/look.md`](notes/look.md)
 
 - Part visuals — early-era hardware look (2026-10-07, visuals session, branch `visuals`)

@@ -245,6 +245,7 @@ const PROG_SCHEMA={
   // logbook, debrief, the place
   log:[{},'career','the logbook\'s records'],
   lastDebrief:[undefined,'career','the last Debrief, kept with the save'],
+  partList:[{open:[],seen:[]},'career','Assembly categories opened and mission parts examined (Q238)'],
   cardQ:[[],'career','missions done between flights whose unlock cards the desk has not shown yet (Q572)'],
   flyHeld:[null,'career','(R29b, D45) the registry vessel a flight from orbit took, as it was when control was taken: a reload mid-flight puts it back (Easy, Normal) or loses it (Hard)'],
   site:[undefined,'career','the launch site picked (absent: home\'s)'],
@@ -331,7 +332,13 @@ function progProbe(home){const snap=progJSON(),H={news:HOOK.news,msg:HOOK.msg,sa
 let PROG_UNKNOWN=[];
 function progLoad(j,home){PROG_REPAIRED=[];PROG_UNKNOWN=[];
   try{const p=typeof j==='string'?JSON.parse(j):j;PROG_UNKNOWN=p&&typeof p==='object'?Object.keys(p).filter(k=>!(k in PROG_SCHEMA)):[];
-    progRestore(Object.assign(progFresh(),structuredClone(PROG_BASE),p));PROG_REPAIRED=progRepair();progDerive(home);progProbe(home);
+    progRestore(Object.assign(progFresh(),structuredClone(PROG_BASE),p));PROG_REPAIRED=progRepair();
+    // Before Q238 there was no seen history. Keep the last report and pending desk
+    // grants discoverable without flagging the entire back catalogue on an old save.
+    if(!p.partList){
+      const cards=PROG.lastDebrief?.cards,recent=new Set(Array.isArray(cards)?cards.filter(c=>c?.k==='part').map(c=>c.id):[]);
+      PROG.partList.seen=Object.keys(PART_GATE).filter(k=>PROG.done[PART_GATE[k]]&&!recent.has(k)&&!PROG.cardQ.includes(PART_GATE[k]))}
+    progDerive(home);progProbe(home);
     if(PROG_UNKNOWN.length)logEv('save',`the save has fields this game doesn't know, kept: ${PROG_UNKNOWN.join(', ')}`);return null}
   catch(e){progRestore(PROG_BASE);programNew();return e}}   // (from the base: the bad save's designs could throw in programNew too)
 // ---- the program calendar, in Tellus days (8 h, one turn of the planet). Stacking a rocket takes days (bigger, longer);
