@@ -9314,3 +9314,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Added the [Strata workshop](explorations/launchpad/mockups/craft-design/README.md#strata-flight-workshop) under mockups/craft-design/airspace and registered it in workshops.mjs and INDEX.md. The six manufacturers each have a spaceplane, lifting body and atmospheric craft. Includes an overhead view, articulated gear, apron and two flight backgrounds.
 - Checked 738 gear poses, rendered all 18 craft and inspected the controls. The local viewer and filtered gallery are in C:/Users/caioa/dev/launchpad/output/strata. No game code or saves changed.
 - Review the silhouettes and select which wings, cabins and landing gear to develop as separate parts.
+
+## 2026-12-15 — Strata modular aircraft (Codex, craft-merge)
+
+- Added [Strata assembly](explorations/launchpad/mockups/craft-design/README.md#strata-assembly) under mockups/craft-design/airframe and registered it in workshops.mjs and the index. Six independent choices each for cockpit, fuselage, wings, tail, gear and nacelles, plus a clean-wing option and independent paint.
+- Verified all 570 cross-category pairs in 54 builds, 1,134 gear poses and matching sockets. Checked picking, part isolation, undo, redo, paint and build code restoration in the offline export. The viewer and renders are in C:/Users/caioa/dev/launchpad/output/strata-parts.
+- The study leaves the game and saves untouched. Review the mixed assemblies before selecting any modules for the game.

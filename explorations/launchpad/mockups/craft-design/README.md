@@ -95,6 +95,7 @@ for example `node workshops.mjs ../../../../../launchpad-viewers --check station
 | [Meridian](station/build.mjs) | `station.html` | Seven module types, stock habitat and lab comparisons, deployment and separation |
 | [Visiting fleet](fleet/build.mjs) | `fleet.html` | Four vehicle types across six schools, alone or docked at Meridian |
 | [Radial mounts](radial/build.mjs) | `radial.html` | The striped decoupler and six designs between the same tank shells |
+| [Strata assembly](airframe/build.mjs) | `airframe.html` | Assemble and inspect interchangeable aircraft modules |
 | [Strata](airspace/build.mjs) | `airspace.html` | Six spaceplanes, six lifting bodies and six atmospheric aircraft |
 | [Selene](selene/build.mjs) | `selene.html` | Six surface expeditions, each with a crew lander, habitat, rover and an EVA suit for scale |
 | [Stage transitions](interstage/build.mjs) | `interstage.html` | Enclosed and open interstages, a tapered adapter and the Lunar stack |
@@ -145,3 +146,19 @@ uses the station renderer, adds the atmospheric sky and thermal tiles, and frame
 the camera steady through the animation. The [page](airspace/layout.html) and [controls](airspace/controls.js) run locally.
 The [checks](airspace/check.mjs) sample 41 gear positions per model and check ground clearance with the gear extended.
 These are visual proposals. Flight physics, runway behavior, collision models and game parts remain outside this study.
+
+### Strata assembly
+
+Run `node workshops.mjs <output-directory> --check airframe` here. Open the exported `airframe.html` in a WebGL2 browser.
+The [catalog](airframe/catalog.js) provides six starting aircraft. Each uses a common set of mounting points, so its
+proportions can differ from the original Strata study. These proposals are separate from the game and its saves.
+
+- Click a model component or select its row. Use the arrows or the drop-down to swap the part. The paint chips apply to
+  the entire aircraft. Select **Isolate part** for a close look, or **Explode** to inspect all connections at once.
+- A seven-digit code records the cockpit, fuselage, wings, tail, landing gear, nacelles and paint scheme in that order.
+  Each digit is the one-based position in its list. Nacelle option 7 leaves the wings clean. Load `1234561` to try a
+  part from each manufacturer with Cape paint. The code is also in the URL fragment and exported PNG filename.
+- The [interface](airframe/layout.html) and [controls](airframe/controls.js) use the Strata camera, picking and renderer.
+  [Models](airframe/models.js) use a common bulkhead profile. Each wing carries a socket for its nacelle.
+  The [checks](airframe/check.mjs) cover every pair of choices across distinct part groups, sample gear travel, and
+  verify that the attachment points align in the assembled view. They do not compute flight performance or collisions.

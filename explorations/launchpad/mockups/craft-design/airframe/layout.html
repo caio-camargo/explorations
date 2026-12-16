@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strata • Aircraft assembly</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1017;--panel:#111923;--rule:#2a3643;--fg:#f2f4f6;--sub:#a8b9cd;--mark:#ff885a}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;accent-color:var(--mark)}
+button,select{cursor:pointer;border:1px solid transparent;background:none;padding:8px 11px;border-radius:6px}
+button:hover,select:hover{background:#24313f}
+button:disabled{opacity:.32;cursor:default}
+button[aria-pressed=true]{background:#273545;color:white}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--mark);outline-offset:1px}
+header,footer,nav,.bar,.brand,.end,.head,.tools,.line,.palette,.code,.side,.slider{display:flex;align-items:center}
+header,footer,.head,.line,.palette,.code{justify-content:space-between}
+header{padding:0 21px;height:64px;background:#101720;border-bottom:1px solid var(--rule);gap:10px}
+.brand{font-size:20px;gap:11px;letter-spacing:-.04em;font-weight:650}
+.brand svg{width:32px;color:var(--mark)}
+small,.index,.caption,output{font:600 10px/1.4 ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--sub)}
+.bar,.end,.tools{gap:7px}
+header button,.bar select,.code button{border-color:#324252}
+select{background:#182330}
+nav,footer,.bar{font-size:13px;color:var(--sub)}
+nav{gap:3px}
+nav button{padding:7px 12px}
+#preset{color:var(--fg);min-width:145px}
+.primary{background:var(--mark);border-color:transparent;font-weight:650;color:#08111c}
+.primary:hover{background:#f7fafc}
+main{display:grid;grid-template-columns:minmax(0,1fr) 324px;height:calc(100svh - 64px);min-height:599px}
+.viewer{display:flex;flex-direction:column;min-width:0}
+.scene{position:relative;flex:1;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.heading,.hint,.caption{position:absolute;pointer-events:none;text-shadow:0 1px 5px #091422}
+.heading{top:20px;left:24px}
+.heading small{color:var(--mark)}
+h1{margin:3px 0;font-size:clamp(23px,2.26vw,40px);font-weight:530;line-height:1.14;letter-spacing:-.044em}
+.hint{bottom:13px;left:22px;font-size:11px;color:#bfcbda}
+.caption{bottom:12px;right:20px;padding:4px 8px;border-radius:4px;background:#101823bf;color:#d7e2ec}
+#alert{position:absolute;top:34%;left:10%;right:10%;background:#68232c;white-space:pre-wrap}
+footer{border-top:1px solid var(--rule);padding:13px 17px;gap:12px}
+footer button{white-space:nowrap;padding:7px 10px;background:#17212e}
+#explode[aria-pressed=true],#solo[aria-pressed=true]{color:var(--mark)}
+.slider{gap:9px}
+#gap{width:clamp(85px,10vw,190px)}
+aside{background:var(--panel);border-left:1px solid var(--rule);padding:19px 17px;overflow:auto}
+.head{margin:0 2px 12px}
+.head button{font-size:12px;padding:5px 9px;color:var(--mark);border:1px solid #324252}
+#parts{display:grid;gap:6px}
+.part{display:grid;grid-template-columns:1fr 28px 28px;align-items:center;gap:2px;padding:2px 6px 2px 2px;background:#141f2b;border-radius:7px;border:1px solid #2c3949}
+.part.active{border-color:var(--mark);background:color-mix(in srgb,var(--mark) 7%,var(--panel))}
+.part button{padding:4px;font-size:21px;color:#b9c8d9}
+.side{gap:10px;padding-left:9px;min-width:0}
+.side svg{color:var(--sub);width:31px;flex:none}
+.active svg,.active small{color:var(--mark)}
+.side label{min-width:0;display:grid;gap:1px;flex:1;padding:5px 0;cursor:pointer}
+.side select{appearance:none;background:transparent;border:none;min-width:0;max-width:100%;padding:0;font-size:13px;font-weight:560;line-height:1.45}
+option{background:#1c2734;color:#fff}
+.line{margin:18px 0 10px}
+#maker{color:var(--mark);letter-spacing:.06em}
+.palette button{width:14.5%;border:2px solid #283647;border-radius:5px;height:27px;background:linear-gradient(122deg,var(--base) 57%,var(--band) 58% 73%,var(--trim) 74%)}
+.palette button[aria-pressed=true]{outline:1px solid var(--mark);outline-offset:2px}
+.code{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px;font-size:12px;gap:7px}
+.code input{background:var(--bg);border:1px solid var(--rule);padding:7px 8px;border-radius:4px;letter-spacing:.115em;width:93px;font:14px ui-monospace,Consolas,monospace}
+.code input:invalid{color:#ff976d}
+#tip{margin-top:9px;color:var(--sub);font-size:12px;line-height:1.45}
+#sun{width:88px}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 288px}aside{padding:14px 12px}.brand small,.hint,.sun{display:none}.tools{gap:3px}footer{gap:6px;padding:12px 9px}header{padding:0 12px}nav button{padding:7px}.side{gap:5px}}
+@media(max-width:899px){.brand{font-size:17px}.brand svg{width:25px}header{height:auto;flex-wrap:wrap;padding:10px}main{height:auto;display:block}.viewer{height:67svh;min-height:438px}aside{border-top:1px solid var(--rule);padding:15px}#parts{grid-template-columns:1fr 1fr}.heading{top:11px;left:14px}.code{justify-content:start}}
+@media(max-width:639px){.bar{order:3;width:100%;justify-content:space-between}.end{font-size:12px}header button{padding:6px 9px}#preset{min-width:124px}.bar small,#sun{display:none}nav button{font-size:12px}#parts{grid-template-columns:1fr}footer{flex-wrap:wrap;justify-content:center}#gap{width:45vw}.caption{font-size:9px;right:10px}}
+</style></head><body>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="#b8c6d0"/><path d="M3 28L32 6L21 27L15 20Z" fill="currentColor"/><path d="M4 31L24 15" stroke="#cfe1eb"/></svg>Strata <small>Assembly</small></div>
+<div class="bar"><select aria-label="Starting aircraft" id="preset"></select><nav id="views" aria-label="Camera"></nav></div>
+<div class="end"><button id="undo">Undo</button><button id="redo">Redo</button><button id="save" class="primary">Save PNG ↓</button></div>
+</header>
+<main>
+<div class="viewer">
+<div class="scene">
+<canvas id="stage" tabindex="0" aria-label="3D modular aircraft. Click a part to select it. Drag to rotate, scroll to zoom."></canvas>
+<div class="heading"><small id="tag"></small><h1 id="subject"></h1></div>
+<div class="hint">Click a part to select &nbsp; · &nbsp; Drag to orbit &nbsp; · &nbsp; Scroll to zoom</div>
+<div class="caption" id="status"></div>
+<div id="alert" role="alert"></div>
+</div>
+<footer>
+<div class="slider"><button id="explode">Explode</button><input type="range" min="0" max="100" value="0" id="gap" aria-label="Part separation"><output id="amount">0%</output></div>
+<div class="tools"><button id="gear">Gear down</button><button id="spin">Spin</button><button id="sky">Sky</button><button id="reset">Reset view</button></div>
+<div class="slider sun"><small>Sun</small><input type="range" min="12" max="75" value="38" id="sun" aria-label="Sun elevation"></div>
+</footer>
+</div>
+<aside>
+<div class="head"><small>Aircraft parts</small><button id="solo">Isolate part</button></div>
+<div id="parts"></div>
+<div class="line"><small>Paint scheme</small><small id="maker"></small></div>
+<div class="palette" id="colors"></div>
+<div class="code"><label for="code">Build code</label><input id="code" autocomplete="off" inputmode="numeric" maxlength="7" pattern="[1-6]{5}[1-7][1-6]" required><button id="load">Load</button><button id="copy">Copy</button></div>
+<div id="tip" role="status">Keep the seven digits to rebuild this aircraft.</div>
+</aside></main>
