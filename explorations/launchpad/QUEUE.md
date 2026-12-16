@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.291 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.292 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 ## This batch — the first hour and Assembly
@@ -42,7 +42,7 @@
 | `craft-design`, `deco` · studies | Review the standalone satellite bench and face lab independently. Check exports and geometry. D40 covers the portrait trial. |
 | Older work | Q19/Q561 cover terrain and filtering. Reproduce vehicle Q502/Q457 fixes before reuse, preserve Q565 timing. Q550 still needs the solids decisions applied. |
 
-**Allocate** · Next Q671 and PLAYTEST 191. TESTING 465 is startup. Start at **466** or the next free number after fetching, whichever is higher. Avoid v1.422 and the reserved versions above. Keep views 313–471 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
+**Allocate** · Next Q673 and PLAYTEST 192. TESTING 465 is startup. Start at **466** or the next free number after fetching, whichever is higher. Avoid v1.422 and the reserved versions above. Keep views 313–471 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
 
 ## How a session uses this
 
@@ -55,6 +55,8 @@
 ## Flags (read before merging)
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
+
+**0.1.292 · 2026-12-16** — [Station rendezvous review](archive/queue-2026-12.md#station-rendezvous-review). Verify Closest before revising Meet guidance and labels. The first-hour batch continues.
 
 **0.1.291 · 2026-12-16** — Added the [Guided handoff](archive/queue-2026-12.md#guided-handoff), Q47 observations and Q658 evidence.
 
@@ -230,7 +232,9 @@ S takes hours, M is one change, L needs a plan and smaller tasks before implemen
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
 | Q614 | **Places slice 3: *Crew on Selene* offers three places** (plan Q607 § 3; D48 answer 1; economy): the card lists one place of each grade with its pay (default 500, 650, 850 M), the pick (`PROG.place`, a `PROG_SCHEMA` row), pay by where the crew landed, the conds; PROGRESSION's chapter 4b table | M3 | S | ⚙ | ready (Q612 and G3 shipped) |
-| Q667 | **Rendezvous labels** (#176, #183). Reproduce a second pass at periapsis with the descending node nearby. Compare offset or compact labels, with full figures on hover or the Target card. Keep the Q655 unlock gate separate. | M2 | S | 🖥 | ready for mock-up after this batch |
+| Q671 | **Closest can miss a real encounter** (#191). Add the [station case](archive/queue-2026-12.md#station-rendezvous-review) to space-38. Compare predicted time, minimum range and relative speed with direct propagation for tangential and nearly circular orbits. Ensure redundant windows cannot crowd out a closer approach. Recheck current and planned passes, registry and same-flight targets, ordering, map labels and computation cost. | M2 | M | ⚙ | reproduced, first rendezvous task |
+| Q672 | **Explain where and when to meet** (#191). The current Meet rows time a return to apoapsis. Flag a poor meeting point before offering a burn. Show the difference between changing lap time and matching velocity on arrival. Try a case touching at periapsis, one at apoapsis, and one with a plane error. Compare displayed precision with the achievable miss after a 0.1 m/s edit. Keep node placement manual. | M2 | S | 🖥 | review after Q671, with Q667 |
+| Q667 | **Rendezvous labels** (#176, #183). Reproduce a second pass at periapsis with the descending node nearby. Compare offset or compact labels, with full figures on hover or the Target card. Keep the Q655 unlock gate separate. | M2 | S | 🖥 | after Q671, with Q672 |
 | Q456 | **Docked crew headcount.** The passenger computer fix shipped in v1.388. Resolve whether crew aboard a station make a docked flight count as crewed before changing crewOn. | M2 | S | ⚙ | design question, notes/space.md v1.388 |
 | Q344 | **Does Tellus's tide tell retrograde from prograde at Nyx?** (from the vehicle session, 2026-10-12): flown by `fly_ladder.mjs`, the same 80 × 30 km Nyx orbit decays onto Nyx at ~98 h whichever way round (76 km: both 4.14 days; 73 km: both last). Test `bodies-1`'s control ("the same orbit prograde does not last") passed on the Probe's exact old geometry only. `nyxorb` now captures at 70 km, the control at 80 km. Either the rails' tide should separate the two (a retrograde orbit is the stabler one, which is what the mission brief teaches), or the brief and the control change **R22, 2026-11-12:** with `detach()`'s momentum the 80 km prograde orbit lasted 8 days (61 h on `main`): chaotic at 60–110 km either way; the control is now an orbit reaching 200 km, which the tide wrecks in ~27 h on both, and claims nothing about direction | M4 | S | ⚙ | research only under D46 |
 | Q655 | **The rendezvous tools open with maneuver planning** (D57): the passes, *meet on pass N* and the approach inset appear with `toolOK('nodes')` (sim/logbook.js `TOOLS`), not before; check they aren't already behind it, and the tester's `TEST.tools` still shows all | M2 | XS | ⚙ | ready |

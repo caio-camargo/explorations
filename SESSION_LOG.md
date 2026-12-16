@@ -9711,3 +9711,7 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - Assigned the local Weather satellite guide to the Assembly study owner and the Q658 reproduction to the craft session. The first-flight check caught the locked default vehicle and an early chute deployment. [Findings and ownership](explorations/launchpad/archive/queue-2026-12.md#guided-handoff).
 - Q47 still needs human observations. Q670 brings the first lesson forward for local review with returning players. No gameplay or save changes in this commit.
+
+## 2026-12-16 · Launchpad · Station rendezvous review
+
+- Recorded [PLAYTEST #191 and a reproducible Station 1 case](explorations/launchpad/archive/queue-2026-12.md#station-rendezvous-review). Q671 covers pass prediction. Q672 and Q667 cover timing cues and map labels. The controlled test is separate from the player’s report. No game code changed.

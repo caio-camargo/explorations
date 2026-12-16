@@ -1,5 +1,5 @@
 # Launchpad — playtest notes
-**Version**: 0.1.97 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: running list
+**Version**: 0.1.98 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: running list
 **Purpose**: Caio's observations from playing, roughly prioritised. Not a design doc: each item is a symptom plus a lead.
 Coding sessions pick items from here and strike them through with the version that fixed them.
 
@@ -23,6 +23,7 @@ docking, rescues, landings, stations) stays flown and messy. That's the difficul
 
 | # | P | Item | Lead / notes | Owner |
 |---|---|---|---|---|
+| 191 | P2 | **Meeting a station after launch** (Caio, 2026-12-16). Matching the station altitude at periapsis, raising apoapsis and waiting makes it hard to judge which lap will bring the two craft together. | Meet calculates timing at the next apoapsis. Independently, Closest omitted a 500 m encounter in a controlled Station 1 test. See [reproduction](archive/queue-2026-12.md#station-rendezvous-review). Q671 for prediction, Q672 for guidance. | space + flow |
 | 190 | P2 | **Distant structures break into specks** (Caio, 2026-12-16). At Cape the cable between the masts becomes a dotted line and the pad has stepped edges. In ascent individual city roofs break into bright pixels. | Local Assembly study, `assembly.html?safe=1&build=14211r3`. At 1860×966 the original Low path rendered at most 1116×580 with no scene MSAA. Adding `&edges=1` allowed full scale and 4× MSAA on the test GPU. The cable held together and roofs were clearer. Check in sustained flight before considering any release change. Q669, separate from Q561 terrain filtering. | look & sound + platform |
 | 189 | P2 | **Farms sit on hills** (Caio 2026-11-30, on v1.394's stills: "the placement of the farms, i notice, doesnt make sense, as they should follow plains and not be on hills"). | ✓ v1.396: fields take a slope over a fixed 300 m: under 4°, none past 8.5°; TESTING 437. Was: `tellus()` (app/gl.js ~506): farmland's fit takes the slope from the pixel's own normal, `sst(.08,.03,slope)` with slope = 1 − cos: full up to 14°, some up to 23°, and it changes with distance as the normal smooths. A slope over a fixed few hundred metres from the low octaves, and far gentler limits (fields to about 3°, none past 7°). QUEUE Q651 | sky & bodies + world |
 | 188 | P2 | **The city is too round** (Caio 2026-11-30, on v1.394: "i can see that it is too round"). | ✓ v1.396: the reach changes with the bearing, the noise is wider, and the city keeps to its plain; TESTING 437. Was: `cityPlan`'s land use (app/gl.js): how far out a block lies is r/Ru plus ±22 % of noise, so the centre, the inner city and the sprawl are near-circles. Arms and bays by bearing, a wider noise, and the ground itself: uphill and steep land pushed out, so a city follows its plain. QUEUE Q649 | parts & pad |
