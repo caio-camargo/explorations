@@ -99,11 +99,50 @@ const certFrac=p=>p&&p.sk1?p.anaFrac/Math.min(certOf(p.sk1),certOf(p.sk2)):null;
 // plane (the longest shadow): the panels' and RTGs' average against the load, and the battery against one pass through the shadow
 const powerAim=()=>{const a=aimGoals(aimOf(stackDef,S)).filter(x=>x.alt).sort((x,y)=>y.alt-x.alt)[0];return a?{r:TELLUS.R+a.alt*1000}:{}};
 // the payload bench's Checks (Q416, PROBES § 6.1): payChecks against the rocket it was opened from, if that carries it
-function benchHTML(empty){if(empty)return'<div class="dim">an empty payload: start from a probe core, or a starter below the parts</div>';
-  const b=BLD.bench(),C=payChecks(stackDef,b&&b.back&&isV2(b.back.def)?b.back.def:null,b?b.id:null),sym={ok:'✓',warn:'!',bad:'✕'};
-  return`<h2 style="margin-top:0">Payload checks</h2>`+C.rows.map(r=>`<div class="${r.cl}" style="margin-top:3px">${sym[r.cl]} ${r.t}${r.fix?`<div class="sub">${r.fix}</div>`:''}${r.k==='bal'&&r.cl!=='ok'?'<button data-bal="1" style="margin-top:2px">add a balance weight</button>':''}</div>`).join('')+
-    `<div style="margin-top:8px">${(C.mass*1000).toFixed(0)} kg · ${fmtM(C.cost)} <span class="dim">(the payload alone)</span></div>
-`}
+function benchHTML(empty){
+  const b=BLD.bench(),back=b.back.def,goals=aimOf(back).rows.filter(r=>r.on);
+  const row=(kind,title,info='',detail='')=>{
+    const [status,mark]=({ok:['Good','✓'],warn:['Warn','!'],bad:['Bad','×']})[kind]||['','·'];
+    return '<div class="pbCheck pb'+status+'"><i>'+mark+'</i><div><b>'+tipEsc(title)+'</b>'+tipEsc(info)+detail+'</div></div>'};
+  let out=goals.length?'<small>Flight aim</small>'+goals.map(g=>row('',g.title+' · '+fmtM(g.pay),g.conds.join(' · '))).join(''):'';
+  out+='<small>Payload checks</small>';
+  if(empty)return out+row('','Empty payload','Choose a frame or starter');
+  const C=payChecks(stackDef,isV2(back)?back:null,b.id),V=viewsOf(S,viewAtt(stackDef));
+  const names={turn:'Steering',power:'Power',link:'Radio',bal:'Balance',cams:'Camera',dv:'Propulsion',fit:'Fairing'};
+  const locks=new Set(S.parts.filter(p=>p.on&&!partOpen(p.d.key).ok).map(p=>p.d.key));
+  for(const k of locks)out+=row('bad',PARTS[k].name,'Locked · '+partOpen(k).short);
+  if(stackDef.park?.length)out+=row('warn','Unattached',stackDef.park.length+' parked');
+  for(const r of C.rows){
+    let t=r.t,kind=r.cl,fix=r.fix||'',more='';
+    if(r.k==='cams'){
+      const cameras=V.list.filter(e=>e.need==='ground');
+      const lens=cameras.find(e=>e.blocked>0)||cameras.find(e=>e.g===0)||cameras[0];
+      if(lens){
+        t='Straight down in view · '+Math.round(lens.g*100)+'% of orbit';
+        if(lens.blocked)t+=' · '+Math.max(1,Math.round(lens.blocked*100))+'% blocked by '+lens.by[0][0];
+        if(!lens.g&&!lens.blocked){kind='warn';fix='Try Camera down in Orbit preview.'}
+
+      }
+    }
+    if(r.k==='turn')t=kind==='ok'?'Wheel torque · '+(S.torque/1000).toFixed(1)+' kN·m':'No attitude control';
+    if(r.k==='link')t=kind==='ok'?t.replace('Talks home: ',''):'No antenna';
+    if(r.k==='fit'&&t.startsWith('The fairing fit')){t='Fit pending on rocket';kind=''}
+    if(r.k==='bal'){
+      t='Mass offset · '+(Math.hypot(S.cm[0],S.cm[2])*100).toFixed(1)+' cm';
+      if(kind!=='ok')more='<button data-bal="1">Add balance weight</button>';
+    }
+    if(r.k==='power'){
+      const B=powerBudget(S),pv=viewPower(V),avg=pv?(pv.W+B.rtg):B.avg;
+      t=avg.toFixed(1)+' W in · '+B.use.toFixed(1)+' W used';
+      if(B.use>0)t+=' · Shadow '+B.needWh.toFixed(1)+' / '+B.battWh.toFixed(1)+' Wh';
+      if(pv)t+=' · Flight at '+(VIEW_ALT/1000)+' km '+powerBudget(S,{r:TELLUS.R+VIEW_ALT,beta:VIEW_BETA}).avg.toFixed(1)+' W';
+      if(pv?.shade>0)t+=' · '+Math.max(1,Math.round(pv.shade*100))+'% shaded by '+pv.by;
+      if(!B.peak&&!B.rtg&&B.battWh&&B.use)t+=' · '+(B.battWh/B.use).toFixed(1)+' h on battery';
+    }
+    if(fix)more+='<details><summary>Options</summary>'+tipEsc(fix)+'</details>';
+    out+=row(kind,names[r.k]||r.k,t,more)
+  }
+  return out}
 function powerLine(s){if(!s.parts.some(p=>p.d.W||p.d.Wg||p.d.kind==='solar'||p.d.kind==='batt'))return'';const B=powerBudget(s,powerAim()),f=x=>x.toFixed(0);
   const okA=B.avg>=B.use,okB=B.battWh>=B.needWh,c=x=>x?'ok':'bad';
   const WA={t:`The panels can't keep up: +${f(B.avg)} W against −${f(B.use)} W`,d:'Over a whole orbit it makes less than it uses: the battery drains until the craft goes quiet.',fix:['more solar panels, or a solar wing','an RTG, which works day and night','fewer parts drawing power']},
@@ -150,7 +189,7 @@ let edPlan=null,edTab='Checks',edSelected=null;
 function edShowTab(name,focus=false){
   const pane=$('edPane'),bench=!!BLD.bench();
   if(name!=='Stages')BLD.clearStage();
-  edTab=name;pane.dataset.tab=name;pane.classList.toggle('bench',bench);
+  edTab=name;pane.dataset.tab=name;pane.classList.toggle('bench',bench);$('editor').classList.toggle('bench',bench);
   for(const key of ED_TABS){
     const t=$('tab'+key),on=key===name;
     t.ariaSelected=String(on);t.tabIndex=on?0:-1;

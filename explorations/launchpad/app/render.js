@@ -98,9 +98,11 @@ function render(){spoolFrame();
     const hz=add(mul(f.n,-Math.cos(cam.yaw)),mul(f.e,Math.sin(cam.yaw))),R0=cross(f.up,hz),rgt=F=>norm(sub(R0,mul(F,dot(R0,F))));
     Fw=norm(sub(tgt,camW));R=rgt(Fw);U=cross(R,Fw);fov=1.0;
     {const sh=camShake();if(sh){Fw=norm(add(Fw,add(mul(R,sh[0]),mul(U,sh[1]))));R=rgt(Fw);U=cross(R,Fw)}}}
+  const rehearsal=mode==='editor'&&BLD.bench()&&BLD.st.orbitTest;
+  if(rehearsal)({camW,R,U,Fw}=rehearsal.camera(W,H));
   const tanY=Math.tan(fov/2),tanX=tanY*W/H;HOOK.view={camW,R,U,Fw,tanX,tanY,W,H};
   const desk=deskScene();   // (Q242) the Assembly: the design as a scale model on a drafting table, not on the pad
-  if(desk)gl.clearColor(...DESK_BG.map(x=>x**2.2),1);bloomBegin(W,H);gl.viewport(0,0,W,H);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearStencil(0);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(desk)gl.clearColor(0,0,0,0);
+  if(desk)gl.clearColor(...(rehearsal?[.055,.11,.17]:DESK_BG).map(x=>x**2.2),1);bloomBegin(W,H);gl.viewport(0,0,W,H);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearStencil(0);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(desk)gl.clearColor(0,0,0,0);
   // ---- near clouds: the volume fades in below ~20 km over Tellus; bake its coverage first (covBake)
   profMark('cloud bake');const camAlt=len(camW)-TELLUS.R,VK=CLOUD_VOL&&PSLAB&&mode!=='editor'?1-sstep(15000,22000,camAlt):0;if(VK>0){covBake(camW);shdBake()}
   if(!desk&&SKY_B5)galBake();   // (Q321) once per program seed and setting
@@ -186,12 +188,17 @@ function render(){spoolFrame();
   // ---- meshes
   gl.useProgram(PMESH.p);const m=PMESH.u;gl.uniformMatrix4fv(m.uVP,false,VP);gl.uniform3fv(m.uSun,SUN);gl.uniform1f(m.uFc,FC);gl.uniform1f(m.uGlow,0);gl.uniform1f(m.uShadow,0);gl.uniform1f(m.uSeam,0);
   {const E=lightEnv(camW);gl.uniform3fv(m.uSunCol,E.sun);gl.uniform3fv(m.uSky,E.sky);gl.uniform3fv(m.uGnd,E.gnd);gl.uniform3fv(m.uUp,E.up);gl.uniform4fv(m.uDsk,E.dsk);gl.uniform3fv(m.uLimb,E.limb)}
-  const DF=desk&&deskFrame(camW);if(DF)deskLight(m,DF);
+  const DF=desk&&deskFrame(camW);if(DF){
+    if(rehearsal){DF.lamp=qrot(S.q,rehearsal.env.s);DF.up=qrot(S.q,mul(rehearsal.env.g,-1))}
+    deskLight(m,DF);
+    if(rehearsal){
+      gl.uniform3fv(m.uSunCol,rehearsal.env.lit?[2.8,2.7,2.5]:[0,0,0]);
+      gl.uniform3fv(m.uSky,[.44,.53,.65]);gl.uniform3fv(m.uGnd,[.28,.42,.6])}}
   const lit=DF?()=>1:p=>{for(const b of BODIES){const q=sub(p,bodyPos(b,simT)),d=dot(q,SUN);if(d<0&&dot(q,q)-d*d<b.R*b.R)return 0}return selPartLit(p)};   // (G4) and Selene's relief
   marksTick();padSync();padLights(m,camW);if(DF)gl.uniform1f(m.uFlI,0);plumeLight(camW);plasmaLight(camW);boomLight(camW);gl.uniform4fv(m.uPl,PLT.p);gl.uniform4fv(m.uPl2,PLT.p2);gl.uniform3fv(m.uPlC2,PLT.c2);gl.uniform3fv(m.uPlC,PLT.c);
   const drawMesh=(mesh,M,p)=>{gl.uniformMatrix4fv(m.uM,false,M);gl.uniform1f(m.uLit,lit(p));if(mesh.nMain!=null)meshLod(mesh,Math.hypot(M[12],M[13],M[14]));gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.n)};   // (Q316) a ship far away is drawn without its greebles
   const near=view!=='map'||mode==='editor';
-  profMark('pads');if(DF)deskDraw(drawMesh,m,DF);
+  profMark('pads');if(DF&&!rehearsal)deskDraw(drawMesh,m,DF);
   if(!DF&&near&&quality==='high'&&SCREE_FX){
     try{drawScree(camW,VP)}catch(e){SCREE_FX=false;gl.useProgram(PMESH.p);console.error('scree: '+e.message)}
   }
@@ -236,10 +243,10 @@ function render(){spoolFrame();
   else if(!SHIP_SHADOW&&SSM.n>1)ssmTarget(1);   // Low: the map's memory back
   profMark('ship');
   if(near&&S.alive&&shipMesh){const p=shipWorld(),bc=bodyPos(S.body,simT),up=norm(sub(p,bc)),gA=groundAlt(S.body,toPF(S.body,sub(p,bc),simT)),hb=len(sub(p,bc))-S.body.R-gA+S.yBot,Mship=rollTilt(camW,modelQ(S.q,sub(p,camW),mul(S.cm,-1)));   /* (rollTilt: lying on the erector in a Steppe rollout, Q193) */
-    if(DF){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);   // (Q242) the model's shadow on the drawing, along the lamp
+    if(DF&&!rehearsal){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);   // (Q242) the model's shadow on the drawing, along the lamp
       gl.uniform1f(m.uShadow,.5);gl.uniformMatrix4fv(m.uM,false,deskShadowM(DF,camW,Mship));gl.bindVertexArray(shipMesh.vao);gl.drawArrays(gl.TRIANGLES,0,shipMesh.n);
       gl.uniform1f(m.uShadow,0);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS)}
-    else if(hb<150&&dot(up,SUN)>0.05&&lit(p)){const gn=S.body.ground?groundNormal(S.body,toPF(S.body,sub(p,bc),simT)):up;   // the shadow lies on the ground's own plane (slopes)
+    else if(!rehearsal&&hb<150&&dot(up,SUN)>0.05&&lit(p)){const gn=S.body.ground?groundNormal(S.body,toPF(S.body,sub(p,bc),simT)):up;   // the shadow lies on the ground's own plane (slopes)
       const P0=sub(madd(bc,up,S.body.R+gA+0.04),camW),L=SUN,ln=dot(L,gn),d0=dot(P0,gn)/ln;
       const Pr=[1-L[0]*gn[0]/ln,-L[1]*gn[0]/ln,-L[2]*gn[0]/ln,0, -L[0]*gn[1]/ln,1-L[1]*gn[1]/ln,-L[2]*gn[1]/ln,0, -L[0]*gn[2]/ln,-L[1]*gn[2]/ln,1-L[2]*gn[2]/ln,0, L[0]*d0,L[1]*d0,L[2]*d0,1];
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
@@ -422,7 +429,7 @@ function render(){spoolFrame();
         else if(hit(r))continue;put.push(r);if(T.o<=1)MAP_PUT.push(r);octx.fillStyle=T.c;octx.fillText(T.t,T.x,T.y)}}
     if(atlasMode||mapShow('recovery'))atlasOverlay(era,camW,project,R,U,Fw,tanX,tanY)}
   const building=screenNow()==='assembly';   // (flow) the builder's markers only on the Assembly: not behind the Program, Debrief or title (R28)
-  if(building&&S.ana){const pw=shipWorld(),mk=(y,c,t,dx,true3)=>{const s=project(add(pw,qrot(S.q,true3?[0,y-S.cm[1],0]:[-S.cm[0],y-S.cm[1],-S.cm[2]])));if(!s)return;   // true3: at the real centre of mass, off the axis if it is (vehicle, Q337)
+  if(building&&S.ana&&!BLD.st.orbitTest){const pw=shipWorld(),mk=(y,c,t,dx,true3)=>{const s=project(add(pw,qrot(S.q,true3?[0,y-S.cm[1],0]:[-S.cm[0],y-S.cm[1],-S.cm[2]])));if(!s)return;   // true3: at the real centre of mass, off the axis if it is (vehicle, Q337)
       const k=ovPx(),x=s[0]+dx*k*3.2;
       octx.lineWidth=2*k;octx.strokeStyle=c;octx.beginPath();octx.moveTo(s[0],s[1]);octx.lineTo(x,s[1]);octx.stroke();
       octx.fillStyle='#000';octx.beginPath();octx.arc(s[0],s[1],8*k,0,7);octx.fill();octx.strokeStyle=c;octx.lineWidth=3*k;octx.beginPath();octx.arc(s[0],s[1],6*k,0,7);octx.stroke();

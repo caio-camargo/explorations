@@ -1994,3 +1994,42 @@
   check('flow-78: clear, undo, payload bench and rocket table keep separate controls',
     empty&&restored&&bench&&has('assemblyDesign')&&!H.errs.length,JSON.stringify({empty,restored,bench,errors:H.errs.slice(0,2)}));
 }
+
+// flow-77. Q679. Bench controls, locks, proposed mounts, preview, save, pickup and restore.
+{
+  const {boot}=await import(new URL('./apphost.mjs',import.meta.url));
+  const H=boot({seed:1}),r=H.run,el=H.getEl;
+  const press=dataset=>{for(const fn of el('editor')._h.click)fn({target:{closest:()=>({dataset})}})};
+  const design=()=>r("JSON.stringify(stackDef)"),panel=()=>el('editor').classList.contains('bench');
+  r("programNew({wseed:1});ttlFound('agency');go('assembly');BLD.load(PRESETS.Beeper)");
+  const rocket=design(),funds=r('PROG.funds');
+  r('BLD.benchOpen()');
+  const empty=panel()&&el('pbCarry').disabled&&el('stats').textContent.includes('Empty payload');
+  press({shelf:'starters'});el('presets').children[1].click();
+  const locked=el('stats').textContent.includes('Locked')&&!r('PROG.done.beeper');
+  el('pbUndo').click();el('pbSave').click();
+  const back=!panel()&&design()===rocket&&r('!BLD.st.held');
+  check('flow-77: a locked starter is editable and the rocket survives an empty save',
+    empty&&locked&&back,JSON.stringify({empty,locked,back}));
+  r("PROG.done.beeper=1;BLD.benchOpen(PROG.payloads[0])");
+  for(const fit of ['frame','core6','scam','whip','bpanel'])press({fit});
+  const craft=design(),fits=r("Math.abs(S.mass-226.2)<1e-4&&S.parts.filter(p=>p.d.key==='bpanel').length===2")&&
+    !el('stats').textContent.includes('Locked')&&!el('pbOrbit').disabled;
+  const preview=r(`(()=>{
+    const ship=S,turn=qaxis([0,0,1],Math.PI/2),w={turn};
+    const base=attEnv('ground',0),aim=attEnv('ground',0,0,w);
+    const sample=attSamples('ground',w),V=viewsOf(ship,'ground',w);
+    return sample.length===72&&Math.abs(dot(base.g,aim.g))<1e-9&&base.lit===aim.lit&&
+      !attEnv('ground',.5,0,w).lit&&Number.isFinite(viewPower(V).W)&&attSamples('ground')!==sample})()`);
+  press({shelf:'fitted'});press({lift:'1'});const moving=r('!!BLD.st.held')&&el('pbSave').disabled;
+  press({put:'1'});const canceled=design()===craft;
+  el('pbPanels').click();const clear=el('editor').classList.contains('pbClear');
+  el('pbName').value='Survey 1';el('pbName').oninput();el('pbCarry').click();
+  const carry=!panel()&&design()===rocket&&r("BLD.st.held.k==='pay'&&BLD.st.held.name==='Survey 1'");
+  r('BLD.drop();BLD.benchOpen(PROG.payloads[0])');
+  const reopened=design()===craft&&el('pbName').value==='Survey 1'&&!el('editor').classList.contains('pbClear');
+  el('pbSave').click();
+  check('flow-77: real mount geometry, preview samples, cancel, carry, reopen and return preserve career state',
+    fits&&preview&&moving&&canceled&&clear&&carry&&reopened&&!panel()&&r('PROG.funds')===funds&&!H.errs.length,
+    JSON.stringify({fits,preview,moving,canceled,clear,carry,reopened,errors:H.errs}));
+}

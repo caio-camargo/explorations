@@ -47,7 +47,7 @@ function ensureIds(D){const all=nodes(D.root);let m=0;const seen=new Set();for(c
 const noIds=n=>{delete n.id;kids(n).forEach(noIds);return n};
 // an undo step keeps the design's height over the plate too (Q327): {u, d, gap}; not in the design, whose JSON keys its procedures
 function snapshot(){st.undo.push(JSON.stringify({u:1,d:design(),gap:st.gap||0}));if(st.undo.length>80)st.undo.shift();st.redo.length=0}
-function restore(from,to){if(!from.length)return;to.push(JSON.stringify({u:1,d:stackDef,gap:st.gap||0}));const e=JSON.parse(from.pop()),aim=stackDef.aim;stackDef=e&&e.u?e.d:e;if(aim)stackDef.aim=aim;else delete stackDef.aim;st.hang=e&&e.u?e.gap:null;st.held=null;st.sel=null;st.hover=null;editorChanged()}
+function restore(from,to){if(moving){if(from===st.undo)cancelMove();return}if(!from.length)return;to.push(JSON.stringify({u:1,d:stackDef,gap:st.gap||0}));const e=JSON.parse(from.pop()),aim=stackDef.aim;stackDef=e&&e.u?e.d:e;if(aim)stackDef.aim=aim;else delete stackDef.aim;st.hang=e&&e.u?e.gap:null;st.held=null;st.sel=null;st.hover=null;editorChanged()}
 function loadDesign(d){st.held=null;st.sel=null;st.hover=null;stackDef=cl(d);st.reframe=true;editorChanged()}
 // The cant (degrees, −30…30) that balances the thrust: the engines burning when this one fires — this node's copies at
 // cant θ, the rest as they are — push with zero net torque about the centre of mass of what is still attached then (full
@@ -94,18 +94,22 @@ function placeRoot(keep){const f=floatAt(),h=st.held;if(!f||!h)return;
   st.hang=clamp(Math.min(...f.G.map(g=>g.y0))-pl,0,HANG_MAX);place({root:true},keep);
   if(!fresh&&t!=null&&isFinite(t))cam.edY=t+S.yBot-st.gap}   // the camera's target keeps its height over the plate
 function parkHeld(keep){if(isEmpty(stackDef))return placeRoot(keep);const f=floatAt(),r=rootPart();if(!f||!r)return;if(collides(f.G)){note('Blocked: it would overlap a part');return}
-  snapshot();const D=design(),h=st.held;delete h.at;(D.park||(D.park=[])).push({n:h,p:[+(f.v[0]-r.pos[0]).toFixed(3),+(f.v[1]-r.y0).toFixed(3),+(f.v[2]-r.pos[2]).toFixed(3)]});
+  beforePlace();const D=design(),h=st.held;delete h.at;(D.park||(D.park=[])).push({n:h,p:[+(f.v[0]-r.pos[0]).toFixed(3),+(f.v[1]-r.y0).toFixed(3),+(f.v[2]-r.pos[2]).toFixed(3)]});
   st.held=null;st.ghostKey='';st.parkKey='';editorChanged();note(`${name(h.k)} parked: not attached`)}
 
 // ---- geometry: vessel frame (y along the stack, the ship's own coordinates) ↔ world ↔ screen
 const V=()=>HOOK.view;
 function toWorld(v){return add(shipWorld(),qrot(S.q,sub(v,S.cm)))}
-function proj(v){const w=V();if(!w)return null;const q=sub(toWorld(v),w.camW),z=dot(q,w.Fw);if(z<=0)return null;
+function proj(v){const w=V();if(!w)return null;const q=st.bench&&w.frameEye?qrot(S.q,sub(v,localEye(w))):sub(toWorld(v),w.camW),z=dot(q,w.Fw);if(z<=0)return null;
   return[w.W/2*(1+dot(q,w.R)/(z*w.tanX)),w.H/2*(1-dot(q,w.U)/(z*w.tanY))]}
 function mouseRay(m=st.mouse){const w=V();if(!w||!m)return null;const x=(2*m[0]/w.W-1)*w.tanX,y=(1-2*m[1]/w.H)*w.tanY;
-  const dw=norm(add(w.Fw,add(mul(w.R,x),mul(w.U,y)))),qi=qconj(S.q);return{o:add(qrot(qi,sub(w.camW,shipWorld())),S.cm),d:qrot(qi,dw)}}
+  const dw=norm(add(w.Fw,add(mul(w.R,x),mul(w.U,y)))),qi=qconj(S.q);return{o:st.bench?localEye(w):add(qrot(qi,sub(w.camW,shipWorld())),S.cm),d:qrot(qi,dw)}}
 // a ray against one part's surface of revolution: each profile segment is a cone frustum around the part's axis
-function hitPart(p,o,d){if(p.pose){const qi=qconj(p.pose.q);return hitPart({...p,pose:null,pos:[0,0,0],y0:p.pose.sf?-p.h/2:0,phi:0},qrot(qi,sub(o,p.pose.f)),qrot(qi,d))}   // mounted (Q618): in its own frame
+function hitPart(p,o,d){
+  if(st.bench){
+    if(!st.held&&typeof partShape==='function')return benchHit(p,o,d);
+    if(p.d.fr)return frameRay(frameGeo(p.d),sub(o,[p.pos[0],p.y0,p.pos[2]]),d)}
+  if(p.pose){const qi=qconj(p.pose.q);return hitPart({...p,pose:null,pos:[0,0,0],y0:p.pose.sf?-p.h/2:0,phi:0},qrot(qi,sub(o,p.pose.f)),qrot(qi,d))}   // mounted (Q618): in its own frame
   const I=p.inst||{},sf=I.surf,sw=p.d.span??Math.max(.3,(p.d.off||0)+p.d.r),pr=I.rdec?[[.2,0],[.2,p.h]]:sf?[[sw/2,0],[sw/2,p.h]]:typeof drawnProf==='function'?drawnProf(p.d):p.d.prof;   // sw: a surface part's outward extent; an engine's bell as drawn (Q350; app/gl.js, absent in the review harness)
   const cx=sf?p.pos[0]+Math.cos(p.phi)*sw/2:p.pos[0],cz=sf?p.pos[2]+Math.sin(p.phi)*sw/2:p.pos[2],ax=o[0]-cx,az=o[2]-cz;let best=null;
   for(let i=0;i<pr.length-1;i++){let[r0,ya]=pr[i],[r1,yb]=pr[i+1];ya+=p.y0;yb+=p.y0;if(yb-ya<1e-6)continue;
@@ -151,11 +155,11 @@ function findSlot(){const h=st.held;if(!h||!st.mouse)return null;
 // screen offset); it waits at its place until the pointer has moved a little (st.stick), and at its last place while the
 // pointer is off the frame (st.lastM). undefined: no frame under the pointer, so the side of another part, as before
 function mountSlot(){const m=st.mouse,k=DPR(),last=()=>{const L=st.lastM;if(!L)return undefined;const P=S.parts.find(q=>q.on&&q.dn===L.n&&!q.inst.mount);return P?{p:P,at:L.at}:undefined};
-  if(st.stick){if(Math.hypot(m[0]-st.stick[0],m[1]-st.stick[1])<7*k)return last();st.stick=null}
+  if(st.stick){if(Math.hypot(m[0]-st.stick[0],m[1]-st.stick[1])<7*k)return last();st.stick=st.stickCSS=null}
   const r=mouseRay(st.grab?[m[0]+st.grab[0],m[1]+st.grab[1]]:m),hit=rayHit(r);
   if(hit&&hit.p.d.fr&&!hit.p.dn.payOf&&!hit.p.inst.mount){const P=hit.p,G=frameGeo(P.d),fh=frameRay(G,sub(r.o,[P.pos[0],P.y0,P.pos[2]]),r.d);
     if(fh){const at=mountSnap(G,fh.f,fh.p,st.snap);if(st.sym>1&&G.N%st.sym===0)at.n=st.sym;st.lastM={n:P.dn,at};return{p:P,at}}}
-  if(!hit||hit.p.inst.mount||hit.p.d.fr)return last()||null;return undefined}
+  if(!hit||hit.p.inst.mount||hit.p.d.fr)return null;return undefined}
 // lay the design out with the held part tentatively attached; returns the held instances in vessel coordinates
 // Looking at a part from an unlock card must leave the preset intact on cancel (Q238).
 function trial(slot){const h=st.held,old=h.at,D=dView();let L;
@@ -183,7 +187,7 @@ function collides(G){const ex=isEmpty(stackDef)?[]:S.parts.filter(p=>p.on&&!p.in
 // the lamp and the painted arrow for the ground, the sun and the way of travel round the declared attitude (sim/views.js)
 const VW_COL={ok:'127,208,255',warn:'255,184,74',bad:'255,107,91'};
 // the views with the held part where it would go (a craft with it attached), else the design's own; dy lifts them onto S
-function benchViews(){if(!st.bench||isEmpty(stackDef))return null;const D=dView(),att=viewAtt(D),h=st.held,sl=st.slot,on=h&&sl&&sl.p&&mountAt(sl.at)&&!sl.bad;
+function benchViews(){if(st.orbitTest)return st.orbitTest.view;if(!st.bench||isEmpty(stackDef))return null;const D=dView(),att=viewAtt(D),h=st.held,sl=st.slot,on=h&&sl&&sl.p&&mountAt(sl.at)&&!sl.bad;
   const key=JSON.stringify([D,att,on?[sl.p.i,sl.at,h.k,h.ti]:null]);if(key===st.vwKey&&st.vwSel===st.sel)return st.vw;st.vwKey=key;st.vwSel=st.sel;
   let s=S,node=h&&on?h:st.sel;
   if(on){const old=h.at,host=sl.p.dn;h.at=sl.at;kids(host).push(h);try{s=newShip(JSON.parse(JSON.stringify(D)))}finally{host.c.pop();if(old===undefined)delete h.at;else h.at=old}
@@ -194,24 +198,24 @@ function benchViews(){if(!st.bench||isEmpty(stackDef))return null;const D=dView(
 // what blocks the cones in hand, as a red glow over those parts (draw)
 function viewBlockMesh(){const W=benchViews();if(!W||!W.blk.length)return null;if(!st.vwM)st.vwM=meshOf(W.blk,[1,.32,.22]);return st.vwM}
 function viewCones(o){const W=benchViews();if(!W)return;const k=DPR(),lift=v=>[v[0],v[1]+W.dy,v[2]];
-  for(const ev of W.act){const c=VW_COL[ev.st]||VW_COL.ok,L=isFinite(ev.far)?ev.far:Math.max(0.5,S.len*0.6),E=proj(lift(ev.eye));if(!E)continue;
+  for(const ev of W.act){const c=VW_COL[ev.st]||VW_COL.ok,L=st.orbitTest?.coneLength??(isFinite(ev.far)?ev.far:Math.max(0.5,S.len*0.6)),E=proj(lift(ev.eye));if(!E)continue;
     const rim=ev.rays.filter(r=>r.ring===3),P=rim.map(r=>proj(lift(add(ev.eye,mul(r.d,L))))).filter(Boolean);
     if(P.length>2){o.fillStyle=`rgba(${c},.13)`;o.beginPath();o.moveTo(P[0][0],P[0][1]);for(const q of P)o.lineTo(q[0],q[1]);o.closePath();o.fill();
       o.strokeStyle=`rgba(${c},.55)`;o.lineWidth=1.2*k;o.stroke();o.beginPath();for(let i=0;i<P.length;i+=5){o.moveTo(E[0],E[1]);o.lineTo(P[i][0],P[i][1])}o.stroke()}
     o.strokeStyle='rgba(255,107,91,.9)';o.fillStyle='rgba(255,107,91,.95)';o.lineWidth=1.5*k;
     for(const r of ev.rays){if(!r.hit)continue;const H=proj(lift(r.hit));if(!H)continue;o.beginPath();o.moveTo(E[0],E[1]);o.lineTo(H[0],H[1]);o.stroke();o.beginPath();o.arc(H[0],H[1],2*k,0,7);o.fill()}
-    if(ev===W.act[0]){const t=`${ev.p.d.name.replace(/ \(.*\)$/,'')}: ${ev.line}`;o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.lineWidth=3*k;o.strokeStyle='rgba(0,0,0,.8)';
+    if(ev===W.act[0]&&!st.orbitTest){const t=`${ev.p.d.name.replace(/ \(.*\)$/,'')}: ${ev.line}`;o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.lineWidth=3*k;o.strokeStyle='rgba(0,0,0,.8)';
       o.fillStyle=`rgb(${c})`;o.strokeText(t,E[0]+10*k,E[1]-10*k);o.fillText(t,E[0]+10*k,E[1]-10*k)}}}
 // the bench models: where the ground, the sun and travel are from the craft at st.vth of the way round its orbit (spinning,
 // st.vth's turns of the spin too). A globe, a lamp (dark in the planet's shadow) and an arrow, set round the craft
-function viewModels(o){if(!st.bench||isEmpty(stackDef))return;const att=viewAtt(dView()),th=st.vth||0,E=attEnv(att,th,att==='spin'?th*7:0),k=DPR();
+function viewModels(o){if(!st.bench||isEmpty(stackDef))return;const att=viewAtt(dView()),th=st.vth||0,E=st.orbitTest?.env||attEnv(att,th,att==='spin'?th*7:0),k=DPR();
   let R=0.5;for(const p of S.parts)if(p.on){const b=partBox(p);R=Math.max(R,b.reach,(b.hi-S.cm[1]),(S.cm[1]-b.lo))}R+=0.45;
-  const C=[0,S.cm[1],0],at=u=>proj(add(C,mul(u,R)));o.save();o.lineWidth=1.5*k;o.font=`${10*k}px ui-monospace,Consolas,monospace`;o.textAlign='center';
+  if(st.orbitTest)R=st.orbitTest.radius;const C=st.orbitTest?st.orbitTest.center:[0,S.cm[1],0],at=u=>proj(add(C,mul(u,R)));o.save();o.lineWidth=1.5*k;o.font=`${10*k}px ui-monospace,Consolas,monospace`;o.textAlign='center';
   const lab=(q,t)=>{o.fillStyle='rgba(220,226,235,.85)';o.fillText(t,q[0],q[1]+22*k)};
-  {const q=at(E.g);if(q){const r=11*k;o.fillStyle='#2b6c98';o.beginPath();o.arc(q[0],q[1],r,0,7);o.fill();o.fillStyle='#6f9a5a';
+  {const q=st.orbitTest?proj(st.orbitTest.target):at(E.g);if(q){const r=11*k;o.fillStyle='#2b6c98';o.beginPath();o.arc(q[0],q[1],r,0,7);o.fill();o.fillStyle='#6f9a5a';
     for(const[a,b,s]of[[-.4,-.3,.35],[.3,.1,.4],[-.1,.45,.3]]){o.beginPath();o.ellipse(q[0]+a*r,q[1]+b*r,s*r,s*r*.6,0,0,7);o.fill()}
     o.strokeStyle='#b8933c';o.beginPath();o.arc(q[0],q[1],r+3*k,0,7);o.stroke();lab(q,'ground')}}
-  {const q=at(E.s);if(q){const r=7*k;o.fillStyle=E.lit?'#ffe9a0':'#4a4536';o.strokeStyle=E.lit?'rgba(255,233,160,.7)':'rgba(120,110,90,.6)';o.beginPath();o.arc(q[0],q[1],r,0,7);o.fill();
+  {const q=at(E.s);if(q&&(!st.orbitTest||E.lit)){const r=7*k;o.fillStyle=E.lit?'#ffe9a0':'#4a4536';o.strokeStyle=E.lit?'rgba(255,233,160,.7)':'rgba(120,110,90,.6)';o.beginPath();o.arc(q[0],q[1],r,0,7);o.fill();
     if(E.lit)for(let i=0;i<8;i++){const a=i*Math.PI/4;o.beginPath();o.moveTo(q[0]+Math.cos(a)*(r+3*k),q[1]+Math.sin(a)*(r+3*k));o.lineTo(q[0]+Math.cos(a)*(r+8*k),q[1]+Math.sin(a)*(r+8*k));o.stroke()}
     lab(q,E.lit?'sun':'sun (in shadow)')}}
   {const a=at(mul(E.v,0.75)),b=at(E.v);if(a&&b){const d=norm([b[0]-a[0],b[1]-a[1],0]),n=[-d[1],d[0]];o.strokeStyle='#e9e4d6';o.fillStyle='#e9e4d6';o.lineWidth=3*k;
@@ -222,22 +226,558 @@ function viewModels(o){if(!st.bench||isEmpty(stackDef))return;const att=viewAtt(
 function tiltNode(){if(!st.bench)return null;const h=st.held;if(h)return!isPay(h)&&!kids(h).length&&mountOK(nodeDef(h))?h:null;return st.sel&&mountAt(st.sel.at)?st.sel:null}
 function tilt(i,dir){const n=tiltNode();if(!n)return;const go=()=>{const t=i<0?null:mountTiltStep(n.ti,nodeDef(n),i,dir);if(t)n.ti=t;else delete n.ti};
   if(n===st.held){go();st.ghostKey='';refresh()}else edit(go);note(`${name(n.k)}: ${mountTiltName(n.ti,nodeDef(n))}`)}
-function place(slot,keep){const h=st.held;snapshot();if(!keep)st.grab=st.stick=st.lastM=null;const D=design(),put=keep?noIds(cl(h)):h;
+function place(slot,keep){const h=st.held;beforePlace();if(!keep)st.grab=st.stick=st.lastM=null;const D=design(),put=keep?noIds(cl(h)):h;
   if(slot.root){delete put.at;D.root=put;if(st.hang==null)st.reframe=true}else{put.at=cl(slot.at);kids(slot.p.dn).push(put)}
   ensureIds(D);if(!keep){st.held=null;st.sel=put}st.ghostKey='';editorChanged()}
-function pickUp(p,copy){const n=dnOf(p),D=design();
+  // CSS coordinates survive resolution changes, zoom and window resizing.
+  let stage;
+  let lastPoint=null,lastView='',moving=null;
+  // A fast drag may detach and place before the renderer produces a new frame.
+  // Keep the eye relative to the frame, independent of that temporary mass change.
+  function anchor(){
+    const r=!isEmpty(stackDef)&&rootPart();
+    return r&&[r.pos[0],r.y0+r.h/2,r.pos[2]];
+  }
+  function pinView(w){
+    const a=anchor();
+    if(a)w.frameEye=sub(add(qrot(qconj(S.q),sub(w.camW,shipWorld())),S.cm),a);
+  }
+  function localEye(w){
+    const a=w.frameEye&&st.bench&&anchor();
+    return a?add(a,w.frameEye):add(qrot(qconj(S.q),sub(w.camW,shipWorld())),S.cm);
+  }
+  function screenPoint(x,y){
+    const v=V(),r=stage.getBoundingClientRect();
+    if(!v||!r.width||!r.height)return null;
+    return [(x-r.left)*v.W/r.width,(y-r.top)*v.H/r.height];
+  }
+  function track(e){
+    lastPoint=e?.target===stage?[e.clientX,e.clientY]:null;
+    st.mouse=lastPoint?screenPoint(...lastPoint):null;
+  }
+  function followView(){
+    if(!V()||!lastPoint)return;
+    const v=V(),key=[v.W,v.H,innerWidth,innerHeight,...v.camW,...v.Fw,...v.R].join(',');
+    if(key===lastView)return;
+    lastView=key;
+    st.mouse=screenPoint(...lastPoint);
+    if(st.stickCSS)st.stick=screenPoint(...st.stickCSS);
+    update();
+  }
+  // Pick the same triangles the user sees, including end caps and the outer edges of thin parts.
+  const partMeshes=new WeakMap();
+  function benchHit(p,o,d){
+    if(!partMeshes.has(p)){
+      const vertices=[];partShape(vertices,p);
+      const tri=new Float64Array(vertices.length/VX*3);
+      for(let n=0,i=0;n<vertices.length;n+=VX){tri[i++]=vertices[n];tri[i++]=vertices[n+1];tri[i++]=vertices[n+2]}
+      partMeshes.set(p,tri);
+    }
+    const t=partMeshes.get(p);
+    let best=Infinity;
+    for(let i=0;i<t.length;i+=9){
+      const ax=t[i],ay=t[i+1],az=t[i+2],bx=t[i+3]-ax,by=t[i+4]-ay,bz=t[i+5]-az;
+      const cx=t[i+6]-ax,cy=t[i+7]-ay,cz=t[i+8]-az;
+      const px=d[1]*cz-d[2]*cy,py=d[2]*cx-d[0]*cz,pz=d[0]*cy-d[1]*cx;
+      const det=bx*px+by*py+bz*pz;if(Math.abs(det)<1e-11)continue;
+      const x=o[0]-ax,y=o[1]-ay,z=o[2]-az;
+      const a=(x*px+y*py+z*pz)/det;if(a<0||a>1)continue;
+      const qx=y*bz-z*by,qy=z*bx-x*bz,qz=x*by-y*bx;
+      const b=(qx*d[0]+qy*d[1]+qz*d[2])/det;if(b<0||a+b>1)continue;
+      const h=(qx*cx+qy*cy+qz*cz)/det;if(h>0&&h<best)best=h;
+    }
+    return best===Infinity?null:{t:best};
+  }
+  function pickUp(p,copy){
+    if(!st.bench)return takeOff(p,copy);
+    const n=dnOf(p),snapshotBefore={redo:st.redo.slice(),sym:st.sym};
+    st.sym=n.at?.n||1;
+    if(!copy)moving=snapshotBefore;
+    takeOff(p,copy);
+    st.stickCSS=st.stick&&lastPoint?lastPoint.slice():null;
+  }
+  function pickListed(p){
+    if(!st.bench||!p||st.held)return;
+    track(null);st.press=null;
+    pickUp(p,false);
+    update();
+  }
+  // A move is a single undo step. Escape must restore the full tree, including sibling order.
+  function beforePlace(){
+    if(!moving)return snapshot();
+    moving=null;st.stickCSS=null;
+  }
+  function cancelMove(){
+    if(!moving)return false;
+    const old=moving;moving=null;
+    st.sym=old.sym;st.grab=st.stick=st.stickCSS=st.lastM=null;
+    st.press=null;restore(st.undo,[]);st.redo=old.redo;
+    refresh();return true;
+  }
+  function activePoint(slot){
+    if(!slot?.p)return null;
+    const p=slot.p,a=slot.at;
+    if(mountAt(a)){
+      const f=mountPlace(frameGeo(p.d),a);
+      return f&&proj(add([p.pos[0],p.y0,p.pos[2]],f.p));
+    }
+    if(a==='u'||a==='d')return proj([p.pos[0],p.y0+(a==='u'?p.h:0),p.pos[2]]);
+    if(radAt(a)){
+      const phi=a.a+(p.inst.rot||0);
+      return proj([p.pos[0]+p.d.r*Math.cos(phi),p.y0+a.y,p.pos[2]+p.d.r*Math.sin(phi)]);
+    }
+    return null;
+  }
+  function markMount(o,k){
+    if(!st.bench||!st.mouse||!st.held)return;
+    const s=st.slot,m=st.mouse,p=activePoint(s)||m;
+    o.save();
+    o.beginPath();o.moveTo(...m);o.lineTo(...p);
+    o.moveTo(p[0]+7*k,p[1]);o.arc(...p,7*k,0,Math.PI*2);
+    for(const x of [-1,1])for(const y of [0,1]){
+      o.moveTo(p[0]+x*4*k*y,p[1]+x*4*k*(1-y));
+      o.lineTo(p[0]+x*11*k*y,p[1]+x*11*k*(1-y));
+    }
+    o.strokeStyle='#162430';o.lineWidth=4*k;o.stroke();
+    o.strokeStyle=!s?'#f0e7cb':s.bad?'#ff9469':'#74ffbd';o.lineWidth=2*k;o.stroke();
+    o.restore();
+  }
+  // Tolerate minor jitter. On a deliberate drag, lift only the instance hit on press.
+  function pointerHandlers(){
+    const cvs=stage=el('gl');
+    const lift=p=>{
+      if(st.held||!st.bench||!p.part||p.b!==0)return;
+      track({target:cvs,clientX:p.x,clientY:p.y});
+      pickUp(p.part,p.mod.ctrl);p.lifted=true;
+    };
+    addEventListener('mousedown',e=>{
+      if(!here()||!st.bench||e.target!==cvs)return;
+      track(e);update();
+      if(e.button===1||e.button===0&&e.shiftKey&&!st.held){st.pan=[e.clientY];e.preventDefault();e.stopPropagation();return}
+      const part=!st.held&&st.mouse?rayHit(mouseRay())?.p:null;
+      st.press={x:e.clientX,y:e.clientY,b:e.button,part,held:st.held,mod:{ctrl:e.ctrlKey||e.metaKey||e.altKey,shift:e.shiftKey}};
+      if(e.button===0&&(st.held||part))e.stopPropagation();
+    },true);
+    addEventListener('mousemove',e=>{
+      if(!here()||!st.bench)return;
+      if(st.pan){const dy=e.clientY-st.pan[0];st.pan[0]=e.clientY;cam.edY=clamp((cam.edY||0)+dy*cam.dist*.0016,-S.len,S.len);return}
+      const p=st.press;
+      if(p&&!p.drag&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>5){p.drag=true;lift(p)}
+      track(e);update();
+    });
+    addEventListener('mouseup',e=>{
+      if(!st.bench)return;
+      const p=st.press;st.press=null;
+      if(!here()||st.pan){st.pan=false;return}
+      if(!p)return;
+      if(e.target!==cvs){
+        if(p.lifted&&st.held)drop();
+        track(null);update();return;
+      }
+      if(p.drag&&!p.lifted&&!(p.held&&st.bench))return;
+      track(e);update();
+      if(p.b===0){
+        if(st.held){
+          const s=st.slot;
+          if(s)s.bad=collides(trial(s));
+          if(s&&!s.bad)place(s,p.mod.shift);
+          else if(s?.bad)note('Blocked: it would overlap a part');
+          else parkHeld(p.mod.shift);
+        }else if(p.part&&!p.held)pickUp(p.part,p.mod.ctrl);
+        else if(st.sel){st.sel=null;refresh()}
+      }else if(p.b===2){
+        if(st.held)drop();
+        else if(p.part){st.sel=dnOf(p.part);payload.review('tools');refresh()}
+        else if(st.sel){st.sel=null;refresh()}
+      }
+      update();
+    });
+    addEventListener('blur',()=>{
+      if(!here()||!st.bench)return;
+      if(st.press?.lifted)cancelMove();
+      st.pan=false;st.press=null;track(null);update();
+    });
+  }
+function takeOff(p,copy){const n=dnOf(p),D=design();
   if(!copy&&n===D.root&&kids(n).length){snapshot();const pk=D.park;D.root=null;if(pk)D.park=pk;st.held=n;st.sel=null;st.ghostKey='';editorChanged();   // the whole rocket (Q327); parked parts wait, placed relative to the root
     note('Holding the whole rocket · right-click drops it');return}
   if(copy){st.held=noIds(cl(n));delete st.held.at;st.sel=null;st.ghostKey='';refresh();return}
   st.grab=st.stick=st.lastM=null;
   if(mountAt(n.at)&&p.pose&&st.mouse){const fp=proj(p.pose.f),par=parentOf(D.root,n);   // (Q618) its base stays under the pointer, and it waits where it was until moved
-    if(fp)st.grab=[fp[0]-st.mouse[0],fp[1]-st.mouse[1]];st.stick=st.mouse.slice();if(par)st.lastM={n:par,at:cl(n.at)}}
+    if(fp&&!st.bench)st.grab=[fp[0]-st.mouse[0],fp[1]-st.mouse[1]];st.stick=st.mouse.slice();if(par)st.lastM={n:par,at:cl(n.at)}}
   snapshot();detachNode(n);st.held=n;st.sel=null;st.ghostKey='';editorChanged()}
-function grab(k,fromList=false){
+function grab(k,fromList=false){if(moving)return payload.say('Place or cancel the move');
   if(!st.bench){showLibrary(false);clearView(false)}
   if(!fromList)el('partFind').value='';
   st.lastPick=k;markSeen(k);
   st.grab=st.stick=st.lastM=null;st.held={k,c:[]};if(PARTS[k].kind==='rover'&&typeof rvPack==='function')st.held.rvd=rvPack();st.sel=null;st.ghostKey='';refresh();partFocus(k);note(`${name(k)}: ${st.bench&&mountOK(PARTS[k])?'click a side, edge or corner of a frame, or a glowing node':'click a glowing node or the side of a part'}`)}
+// Q679. Keep the workbench on the real payload tree and inventory. A shortcut
+// is only a proposed slot. A player can always choose a different mount.
+const payload=(()=>{
+  const kit=['frame','core6','scam','whip','bpanel'];
+  const fits={frame:'Place frame',core6:'Fit core on top',scam:'Fit flush on side',whip:'Fit whip on rim',bpanel:'Fit two cells'};
+  const editor=()=>el('editor');
+  let parts=[],timer;
+  const pics={
+    frame:`<path fill="#9babb1" d="M6 15L16 6h23l11 9v23L39 47H16L6 38Z"/><path fill="#d8e4e6" d="M6 15L16 6h23l11 9-11 8H16Z"/><path fill="#345269" d="M12 15l7-5h17l7 5-7 4H19Z"/><path fill="#d6c8a6" d="M16 23h23v24H16Z"/><path fill="#5b7889" d="M39 23l11-8v23l-11 9Z"/><path d="M16 26h23M16 43h23M19 27l17 15m0-15L19 42M8 20l6 18m33-15-5 17" fill="none"/>`,
+    core6:`<path fill="#8095a4" d="M5 21h46v13c0 11-46 11-46 0Z"/><path fill="#c2914e" d="M5 25c0 11 46 11 46 0v5c0 11-46 11-46 0Z"/><ellipse cx="28" cy="21" rx="23" ry="9" fill="#e0e6e4"/><ellipse cx="28" cy="21" rx="14" ry="5" fill="#6c8997"/><ellipse cx="28" cy="21" rx="8" ry="2.5" fill="#d8e6e4"/><path d="M12 27v12m29-10v12m-20-11v12" stroke="#22374b"/>`,
+    scam:`<path fill="#6e8291" d="M6 13l13-7 24 7v21l-14 8L6 35Z"/><path fill="#d7c495" d="M6 13l23 7v22L6 35Z"/><path fill="#e5e5d9" d="M6 13l13-7 24 7-14 7Z"/><path fill="#647a86" d="M37 17l12 7-9 19-14-6c-7-4 2-23 11-20Z"/><ellipse cx="44" cy="34" rx="8" ry="11" fill="#dce3da" transform="rotate(26 44 34)"/><ellipse cx="44" cy="34" rx="5.3" ry="8.3" fill="#204869" transform="rotate(26 44 34)"/><path stroke="#9be5ff" d="M42 34l2-3M9 19l10 3M9 23l10 3"/>`,
+    whip:`<ellipse fill="#b2c3c5" cx="23" cy="44" rx="16" ry="5"/><path fill="#e1bc77" d="M14 43l5-10h10l4 10q-9 6-19 0Z"/><path d="M24 35L39 4" stroke="#b7d1df" stroke-width="3"/><path d="M25 34l6-13" stroke="#657a8a" stroke-width="4"/><circle cx="39" cy="4" r="2.5" fill="#eeb669"/>`,
+    bpanel:`<g transform="matrix(1 -.25 0 1 0 7)"><rect x="10" y="6" width="34" height="40" fill="#e1d8b5"/><rect x="13" y="9" width="28" height="34" fill="#30527e"/><path fill="none" stroke="#96b7d3" stroke-width=".9" d="M20 9v34m7-34v34m7-34v34M13 16h28m-28 7h28m-28 7h28m-28 7h28"/></g>`
+  };
+  const svg=k=>`<svg viewBox="0 0 56 54" width="54" height="52" stroke="#132333" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">${pics[k]||""}</svg>`;
+  // Orthogonal dimensions on an axonometric drawing. The placed frame uses these exact settings.
+  function diagram(shape){
+    const {n,w,h}=shape,scale=Math.min(245,272/w,210/h),r=scale*w/2,l=scale*h/2;
+    const project=(i,top)=>{
+      const a=(i-.32)*Math.PI*2/n;
+      return [Math.round(243+r*Math.cos(a)),Math.round(179+(top?-l:l)+r*.37*Math.sin(a))];
+    };
+    const pt=(x,y)=>x+','+y,lines=(a,b,c,d)=>`<path d="M${pt(a,b)}L${pt(c,d)}"/>`;
+    let m='',cap=[];
+    for(let i=0;i<n;i++){
+      const A=project(i,true),U=project(i+1,true),B=project(i,false),V=project(i+1,false);
+      cap.push(A);
+      m+=`<g ${A[0]<U[0]?'stroke-dasharray="4 5" opacity=".55"':''}><path d="M${A}L${B}L${V}"/><path d="M${A}L${V}M${B}L${U}" opacity=".44"/></g>`;
+    }
+    const w1=Math.round(243-r),w2=Math.round(243+r),h1=Math.round(179-l),h2=Math.round(179+l);
+    return `<svg viewBox="0 0 500 396" font-family="Courier Prime,monospace" fill="none" stroke="#afd7df" stroke-width="1.5" aria-label="Frame preview, ${w} meters across by ${h} meters tall">
+    <g opacity=".42" stroke-dasharray="10 5 2 5"><path d="M243 4V350M58 179H415"/></g>
+    <g stroke="#91b9cb" opacity=".54"><path d="M21 42V20H43M457 20H479V42M21 336V358H43M457 358H479V336"/></g>
+    ${m}<polygon points="${cap.join(' ')}" fill="#376484" stroke-width="2.5"/>
+    <polygon points="${cap.map(([x,y])=>pt(243+.8*(x-243),h1+.8*(y-h1))).join(' ')}" fill="#1f435e"/>
+    ${cap.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#d5e3dd"/>`).join('')}
+    <g stroke="#f7c87b" stroke-width="1.1"><path d="M${w1} 338v28m0-11H${w2}m0 11v-28M402 ${h1}h36m-10 0V${h2}m-26 0h36"/>
+    ${lines(w1-4,360,w1+4,350)}${lines(w2-4,360,w2+4,350)}${lines(423,h1+5,433,h1-5)}${lines(423,h2+5,433,h2-5)}</g>
+    <g fill="#f9d391" stroke="none" text-anchor="middle" font-size="18"><text x="243" y="381">${w.toFixed(1)} m</text><text transform="translate(451 179) rotate(90)">${h.toFixed(1)} m</text></g>
+    </svg>`;
+  }
+
+  function panels(show){
+    editor().classList.toggle('pbClear',!show);
+    el('pbPanelLabel').textContent=show?'Hide panels':'Show panels';
+    el('pbPanels').setAttribute('aria-expanded',String(show));
+    if(!show)el('pbTip').textContent='';
+  }
+  function shelf(tab){
+    editor().dataset.shelf=tab;
+    for(const b of el('pbShelf').querySelectorAll('[data-shelf]'))b.setAttribute('aria-pressed',String(tab===b.dataset.shelf));
+    panels(true);
+  }
+  function review(tab){
+    editor().dataset.review=tab;
+    for(const b of el('pbReview').querySelectorAll('[data-review]'))b.setAttribute('aria-pressed',String(tab===b.dataset.review));
+    panels(true);
+  }
+  function open(e){
+    el('pbName').value=e.name;st.vth=0;st.bench.shape={...FR0};
+    el('partFind').value='';el('pbToast').textContent=el('pbTip').textContent='';
+    shelf('kit');review('checks');
+  }
+  function close(){
+    if(st.orbitTest)st.orbitTest.close();
+    parts=[];panels(true);el('gl').style.cursor='';
+    el('pbList').innerHTML=el('pbDraft').innerHTML=el('pbActions').innerHTML='';
+    delete editor().dataset.shelf;delete editor().dataset.review;
+  }
+  function say(text){
+    clearTimeout(timer);el('pbToast').textContent=text;
+    timer=setTimeout(()=>el('pbToast').textContent='',3200);
+  }
+  function nextPart(){
+    if(isEmpty(stackDef))return 'frame';
+    const kind=k=>parts.some(p=>p.d.kind===k);
+    if(!kind('core'))return 'core6';
+    if(!kind('cam'))return 'scam';
+    if(!kind('ant'))return 'whip';
+    if(!kind('solar')&&!kind('rtg'))return 'bpanel';
+  }
+  function choose(k){
+    if(moving)return say('Place or cancel the move');
+    if(st.held?.k===k){drop();return}
+    if(isEmpty(stackDef)&&PARTS[k].surf)return say('This part needs a surface');
+    grab(k);
+    if(k==='frame'&&isEmpty(stackDef))st.held.fr={...st.bench.shape};
+  }
+  function fit(k){
+    if(moving||st.held&&st.held.k!==k||k!=='frame'&&!partOpen(k).ok)return;
+    if(!st.held)choose(k);
+    if(!st.held||st.held.k!==k)return;
+    if(k==='frame'&&isEmpty(stackDef)){
+      st.held.fr={...st.bench.shape};place({root:true},false);center();return}
+    const p=!isEmpty(stackDef)&&rootPart();
+    if(!p||p.d.key!=='frame')return;
+    const f=frOf(p.dn.fr),at={core6:'u',scam:{f:'s1',s:.5,t:.5,n:1},
+      whip:{f:'top',s:.5,t:-.72,n:1},bpanel:{a:0,y:f.h/2,cy:.4,n:2}}[k];
+    if(!at)return;
+    const slot={p,at};
+    if(k==='core6'&&kids(p.dn).some(n=>n.at==='u')||collides(trial(slot)))return say('Mount occupied. Choose another spot.');
+    place(slot,false);
+  }
+  function center(){
+    if(isEmpty(stackDef))return;
+    if(topPrev)topView();st.reframe=true;frameCam();cam.pitch=.3;cam.yaw=.68;cam.dist=Math.max(3.65,cam.dist*.92);render();
+  }
+  function tile(k,i){
+    const lock=partOpen(k),installed=parts.filter(p=>p.d.key===k).length;
+    const p=parts[i],data=p?'data-inspect="'+i+'"':'data-kit="'+k+'"',copies=p?p.dn.at?.n||1:0;
+    const active=p?st.sel===p.dn:st.held?.k===k;
+    const hint=p?(copies>1?'×'+copies+' · ':'')+Math.round(partMass(p)*1000)+' kg':
+      (installed?installed+' fitted · ':'')+Math.round(PARTS[k].m*1000)+' kg';
+    const title=p?'Inspect '+p.d.name:lock.ok?'Pick up '+name(k):'Design only · '+lock.why;
+    return '<div class="pbTile"><button '+data+' title="'+esc(title)+'" aria-pressed="'+!!active+'">'+
+      (pics[k]?svg(k):'')+'<span>'+esc(p?p.d.name:name(k))+'<em>'+hint+'</em>'+
+      (lock.ok?'':'<em class="pbLock">Locked · '+esc(lock.short)+'</em>')+'</span></button>'+
+      (p&&!st.held?'<button data-lift="'+i+'" title="Move '+esc(p.d.name)+'">Move</button>':'')+'</div>';
+  }
+  function render(){
+    const b=st.bench;if(!b)return;
+    const empty=isEmpty(stackDef),h=st.held,held=h?.k,tab=editor().dataset.shelf;
+    parts=empty?[]:S.parts.filter(p=>p.on&&p.dn&&!p.inst.rdec);
+    const unique=new Set(),fitted=parts.map((p,i)=>{
+      if(unique.has(p.dn))return '';unique.add(p.dn);return tab==='fitted'?tile(p.d.key,i):''});
+    el('pbList').innerHTML=tab==='kit'?kit.map(k=>tile(k)).join(''):tab==='fitted'?(fitted.join('')||'No parts fitted'):'';
+    el('pbMass').innerHTML=(empty?'0':Math.round(S.mass*10)/10)+' kg <span>'+parts.length+' fitted · '+(empty?fmtM(0):fmtM(vesselCost(S.parts).cost))+'</span>';
+    el('pbUndo').disabled=!st.undo.length;el('pbRedo').disabled=moving||!st.redo.length;
+    el('pbCenter').disabled=el('pbTop').disabled=empty;
+    el('pbTop').setAttribute('aria-pressed',String(!!topPrev));
+    el('pbCarry').disabled=empty||!!h;
+    el('pbSave').disabled=!!moving;
+    el('pbOrbit').disabled=!!h||!parts.some(p=>p.d.view?.need==='ground');
+    el('pbPhase').value=Math.round((st.vth||0)*360);el('pbPhase').disabled=empty;
+    for(const a of el('pbOrient').querySelectorAll('[data-att]')){
+      a.disabled=empty||!!moving;
+      a.setAttribute('aria-pressed',String(a.dataset.att===viewAtt(dView())))}
+    const draft=empty&&!moving&&(!h||held==='frame'),shape=b.shape;
+    el('pbDraft').innerHTML=draft?'<div id="pbDrawing"><small>Frame · Preview</small><button id="pbPlace" title="Place frame" aria-label="Place frame">'+diagram(shape)+'</button><div>'+
+      FR_N.map(([n,t])=>'<button data-shape="'+n+'" aria-pressed="'+(shape.n===n)+'">'+t+'</button>').join('')+'</div></div>':'';
+    const k=held||nextPart(),suggest=k&&fits[k]&&!moving&&partOpen(k).ok&&!parts.some(p=>p.d.key===k)&&
+      (k==='frame'?empty:!empty&&stackDef.root.k==='frame');
+    const park=stackDef.park?.length||0;
+    el('pbMode').textContent=held?'In hand':suggest?'Suggested mount':park?'Parked':'Payload';
+    el('pbAction').textContent=held||suggest?name(k):park?park+' unattached':empty?'Choose a starting part':payById(b.id)?.name||'Payload';
+    const cam=tiltNode();
+    el('pbActions').innerHTML=(held?'<button data-put="1">'+(moving?'Cancel move':'Put back')+'</button>':'')+
+      (cam?.k==='scam'?'<button data-angle="0">Mount flush</button><button data-angle="90">Tilt 90°</button>':'')+
+      (suggest?'<button class="pbPrimary" data-fit="'+k+'">'+fits[k]+'</button>':'')+
+      (!empty?'<button data-review="tools">'+(st.sel?'Edit part':'Tools')+'</button>':'')+
+      (empty&&!h&&!partOpen('frame').ok?'<button data-shelf="starters">Starters</button>':'');
+  }
+  function init(){
+    const ed=editor(),nameField=el('pbName');
+    nameField.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')nameField.blur()};
+    nameField.oninput=()=>{const e=payById(st.bench.id);if(e&&nameField.value.trim()){e.name=nameField.value.trim();HOOK.save?.()}};
+    nameField.onblur=()=>{if(st.bench)nameField.value=payById(st.bench.id).name};
+    el('pbSave').onclick=()=>benchClose(false);el('pbCarry').onclick=()=>benchClose(true);
+    el('pbUndo').onclick=()=>restore(st.undo,st.redo);el('pbRedo').onclick=()=>restore(st.redo,st.undo);
+    el('pbTop').onclick=()=>{topView();render()};el('pbCenter').onclick=center;
+    el('pbPanels').onclick=()=>panels(ed.classList.contains('pbClear'));
+    el('pbPhase').oninput=e=>{st.vth=+e.target.value/360};
+    el('pbPhase').onkeydown=e=>e.stopPropagation();
+    el('pbOrbit').onclick=()=>{
+      const lenses=parts.filter(p=>p.d.view?.need==='ground');
+      openOrbitPreview(Math.max(0,lenses.findIndex(p=>p.dn===st.sel)))};
+    ed.addEventListener('click',e=>{
+      if(!st.bench||st.orbitTest)return;
+      const target=e.target.closest('button');if(!target)return;
+      const a=target.dataset;
+      if(a.shelf){shelf(a.shelf);render();return}
+      if(a.review){review(a.review);return}
+      if(a.att&&!moving){edit(()=>{const d=design();if(a.att==='ground')delete d.att;else d.att=a.att});return}
+      if(a.shape){st.bench.shape.n=+a.shape;if(st.held?.k==='frame'){st.held.fr={...st.bench.shape};st.ghostKey=''}render();return}
+      if(target.id==='pbPlace'){fit('frame');return}
+      if(a.kit){choose(a.kit);return}
+      if(a.fit){fit(a.fit);return}
+      if(a.put){drop();return}
+      if(a.angle){
+        const n=tiltNode();if(!n)return;
+        const apply=()=>{if(a.angle==='0')delete n.ti;else n.ti=[6,0,18]};
+        if(n===st.held){apply();st.ghostKey='';refresh()}else edit(apply);
+      }
+      if(a.inspect!=null&&!st.held){st.sel=parts[+a.inspect].dn;review('tools');refresh()}
+      if(a.lift!=null&&!st.held)pickListed(parts[+a.lift]);
+    });
+    const tip=el('pbTip');
+    const show=e=>{
+      if(!st.bench)return;
+      const button=e.target.closest?.('button[title]');if(!button)return;
+      const r=button.getBoundingClientRect();tip.textContent=button.title;
+      tip.style.left=clamp(r.left,4,innerWidth-tip.offsetWidth-6)+'px';
+      tip.style.top=(r.bottom+tip.offsetHeight+12<innerHeight?r.bottom+5:r.top-tip.offsetHeight-5)+'px';
+    };
+    for(const event of ['focusin','pointerover'])ed.addEventListener(event,show);
+    for(const event of ['focusout','pointerout','click'])ed.addEventListener(event,()=>{if(st.bench)tip.textContent=''});
+  }
+  return {open,close,render,init,panels,review,shelf,say};
+})();
+
+// Body-space preview of one ideal, orbit-relative pointing direction.
+// Tilt moves the base-down vector toward the lens. Roll about nadir to look
+// for better sunlight without losing the target. No mounting or attitude edits.
+function orbitReading(ship,index,tilt,roll,phase){
+  const lenses=ship.parts.filter(p=>p.on&&p.d.view?.need==='ground');
+  const target=lenses[index];
+  if(!target)throw Error('Choose a mounted camera');
+  const bore=norm(viewEye(target).bore),down=[0,-1,0],rad=Math.PI/180;
+  const arc=cross(down,bore),axis=len(arc)>1e-9?norm(arc):[0,0,1];
+  const aim=Math.acos(clamp(dot(down,bore),-1,1))/rad;
+  tilt=tilt??aim;
+  const turn=qmul(qaxis(axis,tilt*rad),qaxis(down,-roll*rad));
+  const where={turn},V=viewsOf(ship,'ground',where),ev=V.list.find(e=>e.p===target);
+  const env=attEnv('ground',phase,0,where),watts=viewPower(V)?.W||0;
+  const angle=Math.acos(clamp(dot(norm(ev.bore),env.g),-1,1))/rad;
+  return {V,ev,angle,env,watts,tilt,turn,aim};
+}
+
+function sunnyRoll(ship,index){
+  let best={watts:-1,roll:0};
+  for(let step=0;step<24;step++){
+    const roll=step>12?step*15-360:step*15;
+    const {watts}=orbitReading(ship,index,null,roll,0);
+    if(watts>best.watts+.005)best={watts,roll};
+  }
+  return best;
+}
+function openOrbitPreview(index=0){
+  const ship=S,cameras=ship.parts.filter(p=>p.on&&p.d.view?.need==='ground');
+  if(!st.bench||st.held||st.orbitTest||!cameras[index])return;
+  const dialog=document.createElement('dialog');
+  dialog.id='wb-rehearsal';dialog.setAttribute('aria-labelledby','wr-title');
+  dialog.innerHTML=`
+    <header><div><small>Payload bench &nbsp; / &nbsp; ${TELLUS.name} · ${VIEW_ALT/1000} km</small><h2 id="wr-title">Orbit preview</h2></div>
+      <button id="wr-close" autofocus>← Back to bench</button></header>
+    <section class="wr-left">
+      <small>Point the satellite</small>
+      <label id="wr-choose">Camera<select id="wr-lens"></select></label>
+      <div class="wr-pair"><button id="wr-base">Base down</button><button id="wr-aim">Camera down</button></div>
+
+      <label>Turn <output id="wr-degrees"></output><input type="range" id="wr-tilt" min="-180" max="180" step="1"></label>
+      <label>Roll <output id="wr-bank"></output><input type="range" id="wr-roll" min="-180" max="180" step="1"></label>
+      <button id="wr-best" title="Test camera down at 15° steps"></button>
+      <p id="wr-suggest"></p>
+      <div class="wr-note">Preview only · Flight controls unchanged</div>
+    </section>
+    <section class="wr-right" aria-live="polite">
+      <small>Camera test</small>
+      <div><span>Point directly below</span><strong id="wr-target"></strong><p id="wr-offset"></p></div>
+      <div><span>Lens clearance</span><strong id="wr-clear"></strong><p id="wr-block"></p></div>
+      <div><span>Preview average</span><strong id="wr-watts"></strong><p id="wr-compare"></p><p id="wr-flight"></p></div>
+      <p id="wr-steer"></p>
+    </section>
+    <div id="wr-space" aria-label="Satellite and camera cone. Drag to look around.">
+      <span>Drag to orbit</span>
+    </div>
+    <footer><div><label for="wr-phase">Orbit position</label><b id="wr-light"></b></div>
+      <input type="range" id="wr-phase" min="0" max="360" value="0" step="1">
+      <div class="wr-times"><span>Noon</span><span>Midnight</span><span>Noon</span></div>
+    </footer>`;
+  el('editor').appendChild(dialog);
+  const $r=k=>dialog.querySelector('#wr-'+k),place=(k,text)=>{$r(k).textContent=text};
+  const deg=v=>Math.round(v)+'°',W=v=>Number(v.toFixed(1))+' W';
+  const say=(k,t,ok)=>{place(k,t);$r(k).className=ok?'good':'caution'};
+  const root=rootPart(),center=[root.pos[0],root.y0+root.h/2,root.pos[2]];
+  const radius=Math.max(.86,...ship.parts.filter(p=>p.on).map(p=>{
+    const b=partBox(p);return Math.max(b.reach,b.hi-center[1],center[1]-b.lo)+.25;
+  }));
+  const power=powerBudget(ship,{r:TELLUS.R+VIEW_ALT,beta:VIEW_BETA});
+  let best=null;
+  place('flight','Flight estimate · '+W(power.avg));
+  let yaw=.64,pitch=.17,phase=0,roll=0,tilt=null,base,read,drag;
+  const orbit={close,
+    center,radius,
+    camera(width,height){
+      const q=qmul(ship.q,read.turn);
+      const right=[Math.cos(yaw),0,-Math.sin(yaw)],horizontal=[Math.sin(yaw),0,Math.cos(yaw)];
+      const Fw=qrot(q,add(mul(horizontal,-Math.cos(pitch)),[0,-Math.sin(pitch),0]));
+      const R=qrot(q,right),U=cross(R,Fw);
+      const pivot=add(shipWorld(),qrot(ship.q,sub(center,ship.cm)));
+      const space=$r('space').getBoundingClientRect();
+      const fraction=Math.min(space.width,space.height)/innerHeight;
+      const distance=radius*(2.45/fraction+.44);
+      const camW=add(sub(pivot,mul(Fw,distance)),mul(U,-.055*distance));
+      return {camW,Fw,R,U};
+    }
+  };
+  cameras.forEach((p,i)=>{
+    const opt=document.createElement('option');
+    opt.value=String(i);opt.textContent=(i+1)+' · '+p.d.name;
+    $r('lens').appendChild(opt)});
+  $r('lens').value=String(index);$r('choose').hidden=cameras.length<2;
+  function clearMesh(){
+    if(st.vwM){st.vwM.free();st.vwM=null}
+    st.vwKey=null;
+  }
+  function light(){
+    const env=orbit.env=attEnv('ground',phase,0,read.V.where);
+    place('light',deg(phase*360)+' · '+(env.lit?'Sunlit':'In shadow'));
+  }
+  function update(){
+    read=orbitReading(ship,index,tilt,roll,phase);
+    const {ev,angle,watts}=read;
+    const depth=Math.max(.44,radius-dot(sub(ev.eye,center),read.env.g));
+    orbit.target=add(ev.eye,mul(read.env.g,depth));
+    orbit.coneLength=Math.min(depth,radius)/Math.cos(.97*ev.half);
+    orbit.view={V:read.V,s:ship,dy:0,act:[ev],blk:ev.by.map(b=>b[2])};
+    clearMesh();light();
+    st.orbitTest=orbit;
+    $r('tilt').value=read.tilt;$r('roll').value=roll;
+    const baseSelected=tilt===0&&roll===0;
+    $r('base').setAttribute('aria-pressed',baseSelected);
+    $r('aim').setAttribute('aria-pressed',!baseSelected&&angle<.001);
+    place('degrees',deg(read.tilt));place('bank',deg(roll));
+    const inside=angle<=ev.p.d.view.cone+1e-6;
+    say('target',angle<.001?'Centered':inside?'Inside the shot':'Outside the shot',inside);
+    place('offset',deg(angle)+' off center · '+deg(ev.p.d.view.cone)+' to the edge');
+    say('clear',ev.blocked>0?Math.max(1,Math.round(ev.blocked*100))+'% blocked':'Clear',ev.blocked===0);
+    place('block',ev.blocked?'Blocked by '+ev.by[0][0]:'');
+    const avg=watts+(power.rtg||0),original=base.watts+(power.rtg||0);
+    say('watts',W(avg)+' in · '+W(power.use)+' used',avg>=power.use);
+    place('compare','Base down · '+W(original));
+    place('steer',ship.torque>0?'Steering available':'No steering fitted');
+  }
+  function select(i){
+    index=i;tilt=null;roll=0;
+    base=orbitReading(ship,index,0,0,phase);
+    best=power.peak>0?sunnyRoll(ship,index):null;
+    $r('best').hidden=!best;
+    if(best)place('best','Camera down · Roll '+deg(best.roll)+' ↗');
+    place('suggest',best?'Best of 24 rolls · '+W(best.watts+power.rtg):'');
+    clearMesh();update();
+  }
+  function close(){
+    clearMesh();st.orbitTest=null;
+    window.removeEventListener('keydown',keys,true);
+    dialog.close();dialog.remove();refresh();
+  }
+  function keys(e){
+    e.stopImmediatePropagation();
+    if(e.key==='Escape'){e.preventDefault();close()}
+    else if(e.shiftKey&&e.target.type==='range'&&/^Arrow/.test(e.key)){
+      e.preventDefault();e.target.value=+e.target.value+(/Right|Up/.test(e.key)?15:-15);
+      e.target.dispatchEvent(new Event('input'));
+    }
+  }
+  $r('close').onclick=close;
+  dialog.oncancel=e=>{e.preventDefault();close()};
+  $r('lens').onchange=e=>select(+e.target.value);
+  $r('base').onclick=()=>{tilt=0;roll=0;update()};
+  $r('aim').onclick=()=>{tilt=null;update()};
+  $r('best').onclick=()=>{tilt=null;roll=best.roll;update()};
+  $r('tilt').oninput=e=>{tilt=+e.target.value;update()};
+  $r('roll').oninput=e=>{roll=+e.target.value;update()};
+  $r('phase').oninput=e=>{phase=+e.target.value/360;light()};
+  const space=$r('space');
+  space.onpointerdown=e=>{space.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+  space.onlostpointercapture=()=>drag=null;
+  space.onpointermove=e=>{
+    if(!drag)return;
+    yaw-=(e.clientX-drag[0])*.008;pitch=clamp(pitch+(e.clientY-drag[1])*.008,-1.4,1.4);
+    drag=[e.clientX,e.clientY];
+  };
+  window.addEventListener('keydown',keys,true);
+  dialog.showModal();select(index);
+}
+
 // ---- the payload bench (Q416, D24, PROBES § 6.1): the same builder, editing a payload design instead of the rocket. Opening it
 // puts the rocket aside (with its undo); Done writes the payload back to PROG.payloads, brings the rocket back and brings its
 // blocks up to date (paySync); "Done, and pick it up" hands you the block to put on the rocket
@@ -246,16 +786,16 @@ function grabPay(e){if(!e||!e.d||!e.d.root){note('An empty payload: open it on t
   st.held=payNode(e);st.sel=null;st.ghostKey='';refresh();note(`${e.name}: place it on a glowing node`)}
 function benchOpen(e){if(st.bench)return;if(!e)e=payNew(null,null);
   st.bench={id:e.id,back:{def:stackDef,undo:st.undo,redo:st.redo,gap:st.gap,pin:st.pin,sym:st.sym}};st.sym=1;st.undo=[];st.redo=[];st.held=null;st.sel=null;st.pin=null;st.gap=0;   // sym: symmetry off on the bench (Q618, D47)
-  stackDef=cl(e.d&&e.d.root?e.d:{v:2,root:null});st.reframe=true;editorChanged();palette();note(`Payload bench: ${e.name}. Build it here; Done takes it back to the rocket`)}
+  stackDef=cl(e.d&&e.d.root?e.d:{v:2,root:null});st.reframe=true;payload.open(e);editorChanged()}
 function benchSave(){if(!st.bench)return null;const e=payById(st.bench.id);if(!e)return null;
   e.d=isEmpty(stackDef)?{v:2,root:null}:cl(design());e.m=isEmpty(stackDef)?0:S.mass/1000;HOOK.save&&HOOK.save();return e}
-function benchClose(pick){if(!st.bench)return;const e=benchSave(),b=st.bench.back;st.bench=null;
+function benchClose(pick){if(!st.bench)return;cancelMove();payload.close();lastPoint=null;const e=benchSave(),b=st.bench.back;st.bench=null;
   stackDef=b.def;st.undo=b.undo;st.redo=b.redo;st.gap=b.gap||0;st.pin=b.pin;if(b.sym)st.sym=b.sym;st.held=null;st.sel=null;st.reframe=true;st.grab=st.stick=st.lastM=null;
   const n=isV2(stackDef)?paySync(stackDef):0;if(pick&&e&&e.d.root)st.held=payNode(e);editorChanged();palette();
   note(pick&&st.held?`${e.name}: click a glowing node to put it on`:n?`${e.name} updated on the rocket`:'Back to the rocket')}
 // one click from the bench's balance check (Caio's round-2 note): a balance weight opposite the centre of mass's offset, on the
 // widest part of the main stack (the longest lever), just heavy enough to bring it back
-function addBalance(){if(!st.bench||isEmpty(stackDef))return;const D=design(),off=Math.hypot(S.cm[0],S.cm[2]);if(off<0.005){note('Already balanced');return}
+function addBalance(){if(!st.bench||moving||isEmpty(stackDef))return;const D=design(),off=Math.hypot(S.cm[0],S.cm[2]);if(off<0.005){note('Already balanced');return}
   const host=S.parts.filter(p=>p.on&&p.core&&!p.inst.surf&&!p.inst.rdec).sort((x,y)=>y.d.r-x.d.r)[0];if(!host)return;const B=host.dn;   // the widest part on the main stack: the longest lever, the lightest weight
   const rw=Math.hypot(host.pos[0],host.pos[2])+host.d.r+PARTS.bwt.off,kg=Math.ceil(S.mass*off/(rw-0)),a=Math.atan2(-S.cm[2],-S.cm[0])-(host.inst.rot||0);
   edit(()=>{kids(B).push({k:'bwt',at:{y:+(host.h/2).toFixed(3),a:+a.toFixed(5),n:1,cy:PARTS.bwt.h/2},wk:kg,c:[]});ensureIds(D)});note(`A ${kg} kg balance weight opposite the offset`)}
@@ -268,9 +808,9 @@ function makePay(f){const D=design(),path=rootPath(D.root,f);if(!path||!path.sli
   snapshot();if(path.length>1)reroot(path);const top=kids(f).find(c=>c.at==='u');if(!top){note('Nothing on top of the fairing to lift');return}
   const sub=noIds(cl(top));delete sub.at;const e=payNew(null,{v:2,root:sub});e.m=0;const blk={...payNode(e),at:'u'};if(top.j)blk.j=top.j;f.c[f.c.indexOf(top)]=blk;
   ensureIds(D);st.sel=blk;editorChanged();e.m=S.parts.filter(p=>p.on&&p.dn.payOf===blk&&!isAdapter(p.d)).reduce((a,p)=>a+partMass(p),0);HOOK.save&&HOOK.save();palette();note(`Made ${e.name}: open it on the bench to change it`)}
-function drop(){if(!st.held)return;st.held=null;st.grab=st.stick=st.lastM=null;if(isEmpty(stackDef)&&stackDef&&stackDef.park)delete stackDef.park;st.ghostKey='';refresh();if(st.lastPick&&here())partFocus(st.lastPick)}
+function drop(){if(!st.held||cancelMove())return;st.held=null;st.grab=st.stick=st.lastM=null;if(isEmpty(stackDef)&&stackDef&&stackDef.park)delete stackDef.park;st.ghostKey='';refresh();if(st.lastPick&&here())partFocus(st.lastPick)}
 function del(n){if(!n)return;snapshot();detachNode(n);if(st.sel&&nodes(n).includes(st.sel))st.sel=null;editorChanged()}
-let noteT=0;function note(t){st.msg=t;noteT=performance.now();const e=el('target');if(e)e.innerHTML=statusHTML()}
+let noteT=0;function note(t){if(st.bench&&/^(Blocked|Already balanced|.*parked:|.*goes on the side)/.test(t))payload.say(t);st.msg=t;noteT=performance.now();const e=el('target');if(e)e.innerHTML=statusHTML()}
 // (Q236, PLAYTEST #39) how many copies a radial placement makes, in plain sight while a part is held: on the side of a
 // part it goes on ×n around it (stack nodes take one). The same choice as the toolbar's and X / Shift+X.
 function mountsHTML(){return`<div class="bmounts"><span>radial mounts</span>${SYM.map(n=>`<button data-sym="${n}" class="${st.sym===n?'on':''}">×${n}</button>`).join('')}<span class="dim">[X]</span></div>`}
@@ -290,10 +830,11 @@ function update(){
   if(!here())return;
   if(st.held){st.slot=findSlot();st.hover=null}
   else{st.slot=null;const h=st.mouse&&!st.press?rayHit(mouseRay()):null;st.hover=h?dnOf(h.p):null}
+  if(st.bench&&stage)stage.style.cursor=st.held?'crosshair':st.hover?'grab':'default';
   tooltip()}
 function meshOf(list,tint){const a=[];for(const p of list)partShape(a,p);if(tint)for(let i=0;i<a.length;i+=VX){a[i+6]=tint[0];a[i+7]=tint[1];a[i+8]=tint[2];a[i+9]=0}return a.length?makeMesh(a):null}
 function ghostMeshes(){const s=st.slot,key=st.held?JSON.stringify([st.held,s&&s.root,s&&s.p&&s.p.i,s&&s.at]):'';
-  if(key===st.ghostKey)return st.ghost;st.ghostKey=key;if(st.ghost){st.ghost.solid&&st.ghost.solid.free();st.ghost.glow&&st.ghost.glow.free()}st.ghost=null;
+  if(key===st.ghostKey){if(st.bench&&s&&st.ghost)s.bad=st.ghost.bad;return st.ghost}st.ghostKey=key;if(st.ghost){st.ghost.solid&&st.ghost.solid.free();st.ghost.glow&&st.ghost.glow.free()}st.ghost=null;
   if(!st.held)return null;
   if(!s){st.ghost={float:true,G:trial({root:true})};const G=st.ghost.G;st.ghost.glow=meshOf(G,[.5,.6,.7]);st.ghost.c=G.reduce((c,g)=>c+g.y0+g.h/2,0)/G.length;return st.ghost}
   const G=trial(s),bad=collides(G);st.ghost={G,bad,solid:bad?null:meshOf(G),glow:meshOf(G,bad?[1,.15,.1]:[.2,1,.45])};s.bad=bad;return st.ghost}
@@ -323,7 +864,8 @@ function hiMesh(){
 // called from render() after the ship is drawn, with the mesh program bound
 function draw(drawMesh,m,Mship,pw){
   if(!here())return;
-  const g=st.held?ghostMeshes():null,hi=hiMesh(),pm=isEmpty(stackDef)?null:parkMeshes();
+  if(st.bench&&!st.orbitTest&&V()){pinView(V());followView()}
+  const g=st.held?ghostMeshes():null,hi=st.orbitTest?{}:hiMesh(),pm=st.orbitTest||isEmpty(stackDef)?null:parkMeshes();
   if(pm)drawMesh(pm.s,Mship,pw);
   if(g&&g.solid){gl.uniform1f(m.uSeam,1);drawMesh(g.solid,Mship,pw);gl.uniform1f(m.uSeam,0)}
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.depthFunc(gl.LEQUAL);
@@ -335,8 +877,8 @@ function draw(drawMesh,m,Mship,pw){
     gl.uniform1f(m.uGlow,1);drawMesh(hi.h,Mship,pw);gl.blendFunc(gl.ONE,gl.ONE);gl.blendColor(0,0,0,0)}
   else if(hi.h){gl.uniform1f(m.uGlow,.22);drawMesh(hi.h,Mship,pw)}
   if(hi.s){gl.uniform1f(m.uGlow,.16+.1*pulse);drawMesh(hi.s,Mship,pw)}
-  {const vm=st.bench?viewBlockMesh():null;if(vm){gl.uniform1f(m.uGlow,.3+.12*pulse);drawMesh(vm,st.vw.dy?mmul(Mship,mat4([1,0,0],[0,1,0],[0,0,1],[0,st.vw.dy,0])):Mship,pw)}}   // (Q620) what blocks the cones in hand
-  if(g&&g.glow){let M=Mship;
+  {const vm=st.bench?viewBlockMesh():null;if(vm){gl.uniform1f(m.uGlow,.3+.12*pulse);drawMesh(vm,!st.orbitTest&&st.vw.dy?mmul(Mship,mat4([1,0,0],[0,1,0],[0,0,1],[0,st.vw.dy,0])):Mship,pw)}}   // (Q620) what blocks the cones in hand
+  if(g&&g.glow&&(!st.bench||!g.float||st.mouse)){let M=Mship;
     if(g.float){const r=mouseRay();if(r){const w=V(),dist=len(sub(w.camW,shipWorld())),T=add(r.o,mul(r.d,dist));M=mmul(Mship,mat4([1,0,0],[0,1,0],[0,0,1],[T[0],T[1]-g.c,T[2]]))}}
     gl.uniform1f(m.uGlow,g.float?.35:g.bad?.55:.18+.12*pulse);drawMesh(g.glow,M,pw)}
   gl.uniform1f(m.uGlow,0);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -349,7 +891,9 @@ function thrustLine(o){if(isEmpty(stackDef)||!S.events.length)return;const ig=ne
   o.save();o.setLineDash([7*k,5*k]);o.lineWidth=2*k;o.strokeStyle=T.f>.6?'#ff6b6b':T.f>.2?'#ffb454':'#ff9a3c';o.beginPath();o.moveTo(a[0],a[1]);o.lineTo(b[0],b[1]);o.stroke();o.restore();
   o.font=`bold ${12*k}px ui-monospace,Consolas,monospace`;o.fillStyle=o.strokeStyle;o.textAlign='left';o.fillText(`thrust · misses CoM ${(T.miss*100).toFixed(T.miss<.1?1:0)} cm`,b[0]+6*k,b[1])}
 function overlay(o){
-  if(!here()||isEmpty(stackDef))return;thrustLine(o);if(st.bench){viewModels(o);viewCones(o)}const k=DPR();   // not on the Program screen: S there is the flown vessel (PLAYTEST #27)
+  if(!here()||isEmpty(stackDef))return;thrustLine(o);if(st.bench){
+    if(st.orbitTest){viewCones(o);viewModels(o);return}
+    viewModels(o);viewCones(o)}const k=DPR();   // not on the Program screen: S there is the flown vessel (PLAYTEST #27)
   o.save();o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.textAlign='left';
   if(st.preview&&!st.held){
     // Small target rings keep a hidden upper engine or the far-side copy findable when rotating.
@@ -374,6 +918,7 @@ function overlay(o){
     for(const n of stackSlots()){if(n.side==='u'&&!need.bot||n.side==='d'&&!need.top)continue;const q=proj(n.v);if(!q)continue;
       const on=s&&s.p===n.p&&s.at===n.side;o.strokeStyle=on?(s.bad?'#ff6b6b':'#7dffa8'):'rgba(127,209,255,.75)';o.lineWidth=(on?2.5:1.5)*k;
       o.beginPath();o.arc(q[0],q[1],(on?8:5)*k,0,7);o.stroke()}
+    if(st.bench&&st.mouse)markMount(o,k);
     if(s&&mountAt(s.at)){const m=st.mouse;o.fillStyle=s.bad?'#ff6b6b':'#7dffa8';o.lineWidth=3*k;o.strokeStyle='rgba(0,0,0,.8)';
       const ti=st.held.ti?` · ${mountTiltName(st.held.ti,nodeDef(st.held))}`:'',t=`${s.bad?'no room here · ':''}${mountName(s.at)} of the ${name(s.p.d.key).toLowerCase()}${ti} · C snap ${st.snap?'on':'off'} · WASD QE tilt`;
       o.strokeText(t,m[0]+16*k,m[1]+28*k);o.fillText(t,m[0]+16*k,m[1]+28*k)}
@@ -546,9 +1091,9 @@ function tooltip(){if(!tipOK())return;
 // (flow, Q405; PLAYTEST #101) T: the camera straight down at the design and back (the CoM's offset from the axis shows)
 let topPrev=null;function topView(){if(topPrev==null){topPrev={p:cam.pitch,s:HOOK.edStill};cam.pitch=Math.PI/2;HOOK.edStill=true;note('Top view: straight down the axis (T again: back)')}else{cam.pitch=topPrev.p;HOOK.edStill=topPrev.s;topPrev=null}}   // (still while it's on: a turning top view spins)
 // (Q235, PLAYTEST #42) start from scratch: one undo step; the palette, presets and saved designs are untouched
-function clearDesign(){if(isEmpty(stackDef))return;snapshot();stackDef={v:2,root:null};st.held=null;st.sel=null;st.reframe=true;editorChanged();note('Cleared: pick a part to start (Ctrl+Z brings the design back)')}
+function clearDesign(){if(isEmpty(stackDef)||moving)return;snapshot();stackDef={v:2,root:null};st.held=null;st.sel=null;st.reframe=true;editorChanged();note('Cleared: pick a part to start (Ctrl+Z brings the design back)')}
 function btn(parent,label,on,fn,tip){const b=document.createElement('button');b.textContent=label;if(on)b.className='on';if(tip)b.title=tip;b.onclick=e=>{e.stopPropagation();fn()};parent.appendChild(b);return b}
-function edit(fn){snapshot();fn();editorChanged()}
+function edit(fn){if(moving)return payload.say('Place or cancel the move');snapshot();fn();editorChanged()}
 // Q663. Supply the builder's part definition and optionally its catalog key.
 // Static tables below are generated offline from 03ce95ae. No WebGL or DOM reads.
 const partPicture = (() => {
@@ -690,20 +1235,7 @@ function panel(){
   const box=el('stack');if(!box)return;box.innerHTML='';
   const command=document.activeElement?.dataset?.cmd;
   const tools=el('edTools'),sequence=el('edSequence');tools.innerHTML=sequence.innerHTML='';
-  if(st.bench){const e=payById(st.bench.id),bn=document.createElement('div');bn.className='bstg';box.appendChild(bn);
-    bn.innerHTML=`<div class="bhd2">Payload bench</div><div class="blsave"><input id="pbName" maxlength="40" value="${esc(e?e.name:'')}" title="its name"></div>`;
-    const inp=bn.querySelector('#pbName');inp.onkeydown=ev=>ev.stopPropagation();inp.oninput=()=>{if(e){e.name=inp.value.trim()||e.name;HOOK.save&&HOOK.save()}};
-    const g=document.createElement('div');g.className='bgrp';bn.appendChild(g);
-    btn(g,'✓ done',false,()=>benchClose(false),'save it and go back to the rocket');
-    btn(g,'✓ done, and pick it up',false,()=>benchClose(true),'save it and hold it, ready to place on the rocket').disabled=isEmpty(stackDef);
-    // (Q620) the attitude it will hold (the Checks and the cones read it; nothing in flight holds it yet: Q338), and a slider
-    // round its orbit for the globe, the lamp and the arrow
-    const ag=document.createElement('div');ag.className='bgrp';ag.innerHTML='<span class="dim">holds</span>';bn.appendChild(ag);const att=viewAtt(dView());
-    for(const[v,t,tip]of[['ground','facing the ground','its bottom toward the ground, +X leading'],['sun','facing the sun','its top toward the sun'],['spin','spinning','turning about its long axis, held across its orbit']])
-      btn(ag,t,att===v,()=>edit(()=>{const D=design();if(v==='ground')delete D.att;else D.att=v}),tip+'. The Checks and the views are for this attitude (a promise: the autopilot that holds it comes later)');
-    const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=1;sl.step=.01;sl.value=st.vth||0;sl.title='round its orbit: where the ground, the sun and travel are';sl.style.width='120px';
-    sl.oninput=()=>{st.vth=+sl.value};sl.onkeydown=ev=>ev.stopPropagation();const sw=document.createElement('div');sw.className='bgrp';sw.innerHTML='<span class="dim">round the orbit</span>';sw.appendChild(sl);bn.appendChild(sw)}
-  const bar=document.createElement('div');bar.className='bbar';tools.appendChild(bar);
+  const bar=document.createElement('div');bar.className='bbar';(st.bench?box:tools).appendChild(bar);
   const sy=document.createElement('div');sy.className='bgrp';sy.innerHTML='<span class="dim">radial mounts</span>';for(const n of SYM)btn(sy,'×'+n,st.sym===n,()=>{st.sym=n;st.ghostKey='';refresh()},'copies of a side part, evenly around [X]');bar.appendChild(sy);
   const t2=document.createElement('div');t2.className='bgrp';bar.appendChild(t2);
   btn(t2,'snap',st.snap,()=>{st.snap=!st.snap;refresh()},'snap side parts to 15° and to part edges [C]');
@@ -711,9 +1243,9 @@ function panel(){
   if(!st.bench&&S.parts.some(p=>p.on&&p.profF))btn(t2,'hide fairing',st.fairHide,()=>{st.fairHide=!st.fairHide;refresh()},'hide the fairing shell to see inside [V]');   // Q512
   btn(t2,'loads',st.loads,()=>{st.loads=!st.loads;refresh()},'the load on every joint, against its rating');
   const t3=document.createElement('div');t3.className='bgrp';bar.appendChild(t3);
-  btn(t3,'↶ undo',false,()=>restore(st.undo,st.redo),'Ctrl+Z').disabled=!st.undo.length;
+  if(!st.bench){btn(t3,'↶ undo',false,()=>restore(st.undo,st.redo),'Ctrl+Z').disabled=!st.undo.length;
   btn(t3,'↷ redo',false,()=>restore(st.redo,st.undo),'Ctrl+Y').disabled=!st.redo.length;
-  if(!st.bench)btn(t3,'save design…',false,()=>{showLibrary(true);showOptions(false);clearView(false);const i=el('blName');if(!i)return;i.scrollIntoView({block:'center'});i.focus()},'keep it under Your designs').disabled=isEmpty(stackDef);
+  btn(t3,'save design…',false,()=>{showLibrary(true);showOptions(false);clearView(false);const i=el('blName');if(!i)return;i.scrollIntoView({block:'center'});i.focus()},'keep it under Your designs').disabled=isEmpty(stackDef)}
   btn(t3,'✕ clear design',false,clearDesign,'remove every part (Ctrl+Z undoes)').disabled=isEmpty(stackDef);
   const dn=depNodes();if(dn.length){const t4=document.createElement('div');t4.className='bgrp';t4.innerHTML='<span class="dim">deploy</span>';bar.appendChild(t4);
     const all=on=>edit(()=>{design();for(const n of dn)if(on)n.dep=true;else delete n.dep});
@@ -1031,7 +1563,9 @@ function partRows(){
 function palette(){partRows();
   const pre=el('presets');pre.innerHTML='';
   if(st.bench){const h=document.createElement('div');h.className='pcat';h.textContent='Starters';pre.appendChild(h);
-    for(const k in PAY_STARTERS){const b=document.createElement('button');b.textContent=k;b.style.margin='0 4px 4px 0';b.title='start from this one and change it (Ctrl+Z goes back)';b.onclick=()=>{snapshot();loadDesign(PAY_STARTERS[k])};pre.appendChild(b)}
+    for(const k in PAY_STARTERS){const b=document.createElement('button');b.textContent=k;b.style.margin='0 4px 4px 0';const waiting=stackWaits(PAY_STARTERS[k]);if(waiting.length){b.className='lock';b.textContent+=' · '+waiting[0].short}
+      b.title=waiting.length?'Design only · '+waiting[0].why:'Load starter (Ctrl+Z to undo)';b.disabled=!!moving;
+      b.onclick=()=>{snapshot();loadDesign(PAY_STARTERS[k]);payload.review('checks')};pre.appendChild(b)}
     return}
   {const b=document.createElement('button');b.textContent='✕ Empty';b.title='start from scratch: clear the design (Ctrl+Z brings it back)';b.style.margin='0 4px 4px 0';b.disabled=isEmpty(stackDef);b.onclick=clearDesign;pre.appendChild(b)}
   // (Q578) a preset with a part not open yet is dimmed and says the first mission it waits for (the Hopper waits for the hop)
@@ -1054,7 +1588,7 @@ function library(box){if(typeof designLib!=='function'||typeof PROG==='undefined
     if(b.dataset.libdel!=null){const e=L.saved[+b.dataset.libdel];if(!e)return;L.saved.splice(+b.dataset.libdel,1);HOOK.save&&HOOK.save();palette();note(`Forgot “${e.name}”`);return}
     const id=b.dataset.lib,e=(id[0]==='s'?L.saved:L.launched)[+id.slice(1)];if(!e)return;snapshot();loadDesign(e.stack);if(id[0]==='s')st.libName=e.name;note(`Loaded “${e.name}” (Ctrl+Z goes back)`)}}
 // light refresh (no reassembly): the toolbar, palette highlight, status line
-function refresh(){panel();palette();const t=el('target');if(t)t.innerHTML=statusHTML();update()}
+function refresh(){panel();palette();if(st.bench)payload.render();const t=el('target');if(t)t.innerHTML=statusHTML();update()}
 // after editorChanged has rebuilt S from the design
 const LIFT=3;   // in the editor the ship hangs this far above the pad (as in a VAB), so parts can go under its bottom
 // (Q247, PLAYTEST #44) The design stays where it was while it is edited: the root part keeps its place on screen and
@@ -1108,15 +1642,16 @@ function init(){if(st.inited)return;st.inited=true;initAssembly();HOOK.edStill=t
   el('editor').appendChild(help);
   {const b=document.createElement('button');b.id='bldbin';b.textContent='🗑 bin';b.title='throw the held part away (Ctrl+Z brings it back)';b.style.display='none';   // (Q618) on the bench while a part is held
     b.onclick=e=>{e.stopPropagation();const h=st.held;if(!h)return;drop();note(`${name(h.k)} in the bin (Ctrl+Z brings it back)`);update()};el('editor').appendChild(b)}
+  payload.init();pointerHandlers();
   const cvs=el('gl'),cpos=e=>[e.clientX*cvs.width/cvs.clientWidth,e.clientY*cvs.height/cvs.clientHeight];
-  addEventListener('mousedown',e=>{if(!here()||e.target!==cvs)return;st.mouse=cpos(e);update();
+  addEventListener('mousedown',e=>{if(st.bench||!here()||e.target!==cvs)return;st.mouse=cpos(e);update();
     if(e.button===1||e.button===0&&e.shiftKey&&!st.held){st.pan=[e.clientY];e.preventDefault();e.stopPropagation();return}
     st.press={x:e.clientX,y:e.clientY,b:e.button,mod:{ctrl:e.ctrlKey||e.metaKey||e.altKey,shift:e.shiftKey}};
     if(e.button===0&&(st.held||st.hover))e.stopPropagation()},true);   // left on a part or while holding: ours; elsewhere: orbit
-  addEventListener('mousemove',e=>{if(!here())return;
+  addEventListener('mousemove',e=>{if(st.bench||!here())return;
     if(st.pan){const dy=e.clientY-st.pan[0];st.pan[0]=e.clientY;cam.edY=clamp((cam.edY||0)+dy*cam.dist*.0016,-S.len,S.len);return}
     st.mouse=e.target===cvs?cpos(e):null;if(st.press&&Math.hypot(e.clientX-st.press.x,e.clientY-st.press.y)>5)st.press.drag=true;update()});
-  addEventListener('mouseup',e=>{const p=st.press;if(!here()){st.press=null;st.pan=false;return}st.press=null;if(st.pan){st.pan=false;return}
+  addEventListener('mouseup',e=>{if(st.bench)return;const p=st.press;if(!here()){st.press=null;st.pan=false;return}st.press=null;if(st.pan){st.pan=false;return}
     if(!p||p.drag||e.target!==cvs)return;
     if(p.b===0){if(st.held){const s=st.slot;if(s&&!s.bad)place(s,p.mod.shift);else if(s&&s.bad)note('Blocked: it would overlap a part');else if(!s)parkHeld(p.mod.shift)}
       else if(st.hover){const pp=S.parts.find(q=>q.on&&dnOf(q)===st.hover&&!q.inst.rdec)||S.parts.find(q=>dnOf(q)===st.hover)||parkedInst().find(q=>dnOf(q)===st.hover);if(pp)pickUp(pp,p.mod.ctrl)}
@@ -1132,14 +1667,17 @@ function init(){if(st.inited)return;st.inited=true;initAssembly();HOOK.edStill=t
     if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();restore(st.redo,st.undo);return}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     {const T={a:[0,-1],d:[0,1],w:[1,1],s:[1,-1],q:[2,-1],e:[2,1]}[k];if(T&&tiltNode()){e.preventDefault();tilt(T[0],T[1]);return}}   // (Q619) the bench's tilt keys
-    if(k==='/'&&!(typeof ovTop==='function'&&ovTop())){e.preventDefault();if(!st.bench){showLibrary(false);clearView(false)}const f=el('partFind');f.focus();f.select();return}
+    if(st.bench&&k==='u'&&!e.repeat&&!ovTop()){
+      e.preventDefault();const ed=el('editor');if(ed.querySelector('.panel :focus'))el('pbPanels').focus();
+      payload.panels(ed.classList.contains('pbClear'));return}
+    if(k==='/'&&!(typeof ovTop==='function'&&ovTop())){e.preventDefault();if(st.bench){payload.shelf('all');payload.render()}else{showLibrary(false);clearView(false)}const f=el('partFind');f.focus();f.select();return}
     if(k==='x'){const i=SYM.indexOf(st.sym);st.sym=SYM[(i+(e.shiftKey?SYM.length-1:1))%SYM.length];st.ghostKey='';refresh()}
     else if(k==='c'){st.snap=!st.snap;refresh()}
     else if(k==='r'){st.dec=!st.dec;refresh()}
     else if(k==='v'){st.fairHide=!st.fairHide;refresh()}   // the payload fairing's shell hidden (Q512)
-    else if(k==='t'){topView();if(!st.bench)refresh()}   // (flow, Q405) straight down at the design, to see the CoM off the axis
+    else if(k==='t'){topView();if(st.bench)payload.render();else refresh()}   // (flow, Q405) straight down at the design, to see the CoM off the axis
     else if(k==='escape'){if(st.held)drop();else if(st.sel){st.sel=null;refresh()}}
-    else if(k==='delete'||k==='backspace'){e.preventDefault();if(st.held){const h=st.held;drop();note(`${name(h.k)} discarded (undo brings it back)`)}else if(st.hover)del(st.hover);else if(st.sel)del(st.sel)}});
+    else if(k==='delete'||k==='backspace'){e.preventDefault();if(st.held){const h=st.held;moving=null;drop();note(`${name(h.k)} discarded (undo brings it back)`)}else if(st.hover)del(st.hover);else if(st.sel)del(st.sel)}});
   const find=el('partFind'),pal=el('palette');
   find.oninput=()=>{st.lastPick=null;partRows()};
   find.onkeydown=e=>{

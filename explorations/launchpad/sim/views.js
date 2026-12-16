@@ -65,9 +65,13 @@ function attEnv(att,th,ps=0,where={}){const b=where.body||TELLUS,B=where.beta!=n
   if(att==='sun'){sn=[0,1,0];const e2=[0,c(B),-s(B)];g=add([-s(th),0,0],mul(e2,-c(th)));v=add([-c(th),0,0],mul(e2,s(th)))}
   else if(att==='spin'){g=[-c(th),0,-s(th)];v=[s(th),0,-c(th)];sn=[c(B),s(B),0];const R=x=>rotY(x,ps);g=R(g);v=R(v);sn=R(sn)}
   else{g=[0,-1,0];v=[1,0,0];sn=[c(B)*s(th),c(B)*c(th),s(B)]}
-  return{g,s:sn,v,lit:dot(sn,g)<c(gr),gr}}
+  const lit=dot(sn,g)<c(gr),q=where.turn;
+  return q?{g:qrot(q,g),s:qrot(q,sn),v:qrot(q,v),lit,gr}:{g,s:sn,v,lit,gr}}
 const VIEW_SMP=new Map();
-function attSamples(att,where={}){const key=att+'|'+(where.body?where.body.name:'')+'|'+(where.alt||'')+'|'+(where.beta??'');let S=VIEW_SMP.get(key);if(S)return S;
+function attSamples(att,where={}){
+  // Rehearsal angles belong to this one measurement, never to the design cache.
+  if(where.turn)return where.samples??=Array.from({length:72},(_,i)=>attEnv(att,(i+.5)/72,0,where));
+  const key=att+'|'+(where.body?where.body.name:'')+'|'+(where.alt||'')+'|'+(where.beta??'');let S=VIEW_SMP.get(key);if(S)return S;
   const nt=att==='spin'?16:72,np=att==='spin'?24:1;S=[];for(let i=0;i<nt;i++)for(let j=0;j<np;j++)S.push(attEnv(att,(i+.5)/nt,j/np,where));VIEW_SMP.set(key,S);return S}
 // Power: a patch of body cells gives the cosine of the sun on its face (flight's powSun gives every patch the same average
 // share, SOL_BODY, whatever the attitude); a wing turns about its arm to face the sun as well as that allows, as in flight
