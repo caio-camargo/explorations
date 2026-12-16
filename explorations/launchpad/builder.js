@@ -204,8 +204,20 @@ function viewCones(o){const W=benchViews();if(!W)return;const k=DPR(),lift=v=>[v
       o.strokeStyle=`rgba(${c},.55)`;o.lineWidth=1.2*k;o.stroke();o.beginPath();for(let i=0;i<P.length;i+=5){o.moveTo(E[0],E[1]);o.lineTo(P[i][0],P[i][1])}o.stroke()}
     o.strokeStyle='rgba(255,107,91,.9)';o.fillStyle='rgba(255,107,91,.95)';o.lineWidth=1.5*k;
     for(const r of ev.rays){if(!r.hit)continue;const H=proj(lift(r.hit));if(!H)continue;o.beginPath();o.moveTo(E[0],E[1]);o.lineTo(H[0],H[1]);o.stroke();o.beginPath();o.arc(H[0],H[1],2*k,0,7);o.fill()}
-    if(ev===W.act[0]&&!st.orbitTest){const t=`${ev.p.d.name.replace(/ \(.*\)$/,'')}: ${ev.line}`;o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.lineWidth=3*k;o.strokeStyle='rgba(0,0,0,.8)';
-      o.fillStyle=`rgb(${c})`;o.strokeText(t,E[0]+10*k,E[1]-10*k);o.fillText(t,E[0]+10*k,E[1]-10*k)}}}
+    if(ev===W.act[0]&&!st.orbitTest){
+      // The check panel carries the details. Keep the selected part's reading between the panels.
+      const name=ev.p.d.name.replace(/ \(.*\)$/,'');
+      const line=ev.need==='power'?'avg '+Math.round(ev.pw*100)+'% of peak'+
+        (ev.shade>0?' · '+vPct(Math.max(ev.shade,.01))+' shaded by '+ev.shBy:''):ev.line;
+      const t=name+' · '+line,w=V(),px=w.W/innerWidth;
+      const side=(el('edPane').offsetWidth||0)*px+8*k,room=w.W-2*side;
+      if(room<=0)continue;
+      o.save();o.font=`${11*k}px ui-monospace,Consolas,monospace`;o.textAlign='left';
+      const width=Math.min(room,o.measureText(t).width);
+      const x=clamp(E[0]+10*k,side,w.W-side-width);
+      const y=clamp(E[1]-10*k,(el('pbHeader').offsetHeight||0)*px+18*k,w.H-(el('pbFoot').offsetHeight||0)*px-8*k);
+      o.lineWidth=3*k;o.strokeStyle='rgba(0,0,0,.8)';o.fillStyle=`rgb(${c})`;
+      o.strokeText(t,x,y,room);o.fillText(t,x,y,room);o.restore()}}}
 // the bench models: where the ground, the sun and travel are from the craft at st.vth of the way round its orbit (spinning,
 // st.vth's turns of the spin too). A globe, a lamp (dark in the planet's shadow) and an arrow, set round the craft
 function viewModels(o){if(!st.bench||isEmpty(stackDef))return;const att=viewAtt(dView()),th=st.vth||0,E=st.orbitTest?.env||attEnv(att,th,att==='spin'?th*7:0),k=DPR();

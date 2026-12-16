@@ -2620,6 +2620,8 @@ fixed outlines for side mounts. Text, dimensions and the mission that opens a pa
 Parts and Designs switch between the existing lists. The save command opens the library and focuses the
 name. The controls over the view use the builder's existing actions. Tools opens the mount and joint controls.
 Escape restores the panels after a clear view. The payload editor keeps its own controls.
+The payload view leaves out the scale figure and fits the selected part’s reading between the panels.
+Category descriptions are available on demand.
 
 The launch poll, stage calculations, handling, part selection, career data and save format stay with their
 existing owners. Test flow-78 covers the library switch, a locked engine, view changes, clear and undo,
