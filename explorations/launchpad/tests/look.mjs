@@ -2037,7 +2037,8 @@
     // (Q649) not a disc: how far the city reaches along 24 bearings (the furthest building's distance in each 15° wedge)
     outline: [g2, r2, P.grid0].every(p => { const far = new Array(24).fill(0); for (const b of p.B) { const k = Math.floor((Math.atan2(b.z, b.x) + Math.PI) / (2 * Math.PI) * 24) % 24; far[k] = Math.max(far[k], Math.hypot(b.x, b.z)) } return Math.max(...far) > 1.5 * Math.min(...far) }),
     // (Q651) fields keep to plains: farmland's fit takes a slope over a fixed 300 m of the coarse octaves
-    plains: H.includes('suit*=sst(.15,.07,length(vec2(terr(normalize(pf+f1*(300./uPR)),5.)-fh,terr(normalize(pf+f2*(300./uPR)),5.)-fh))/300.);'),
+    plains: H.includes('gl.uniform1i(u.uSlopeSamples,3)') && H.includes('for(int j=0;j<uSlopeSamples;j++)fh[j]=terr(j==0?pf:normalize(pf+(j==1?f1:f2)*(300./uPR)),5.);')
+      && H.includes('suit*=sst(.15,.07,length(fh.yz-fh.x)/300.);'),
     q473: H.includes('amp=Math.min(1,(c.rad/(1.2*tx))**2)') && H.includes('v=amp*Math.exp(-r2*2.6)')
   };
   check('a city has a tall centre falling to low sprawl, towers of many heights that grow with the era, none in a small town or in water; its buildings stand in the blocks the ground shader draws; drawn as instances, tallest first, through the air (Q394); a small town\'s glow no wider than the town (Q473); a city is not a disc (Q649); fields keep to plains (Q651)',

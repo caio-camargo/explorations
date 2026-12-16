@@ -3,8 +3,8 @@
 'use strict';
 // ============================================================ rendering (raw WebGL2)
 const cv=document.getElementById('gl'),ov=document.getElementById('ov'),octx=ov.getContext('2d');let OV_K=1;   // OV_K: overlay pixels per 3D-view pixel (Q258)
+// The game reuses index.html's context. Standalone art previews open their own here.
 const gl=cv.getContext('webgl2',{antialias:true,depth:true,stencil:true,powerPreference:'high-performance'});
-if(!gl){document.body.innerHTML='<p style="padding:2em">WebGL2 is required.</p>'}
 // The sky and shaders derived from it share this uniform block on
 // binding zero. WebGL validates it even before the first road upload.
 const highwayBuffer=gl.createBuffer();
@@ -222,7 +222,10 @@ function lavaAtlas(n){
   return data;
 }
 // ==== LAVA FIELDS END
+// Recovery after a stalled shader build. Keep terrain geometry and flight physics
+// identical, but compile a simpler surface material and derive slopes from the hit points.
 const SKY_FS=`#version 300 es
+${cv.dataset?.simpleSky==='1'?'#define SIMPLE_SKY':''}
 precision highp float;
 in vec2 vNdc;layout(location=0) out vec4 o;
 uniform vec3 uR,uU,uF,uSun;uniform vec2 uTan;uniform float uFc;
@@ -259,7 +262,7 @@ vec2 sph(vec3 C,float cc,vec3 d){float b=dot(d,C),D=b*b-cc;if(D<0.)return vec2(-
 // up to 1,100 km): the terminator's reds. Below the horizon the ground hides the sun, faded over the sun's half-width.
 vec3 trL(float r,float mu){if(r>=uAR)return vec3(1.);float H=sqrt((uAR-uPR)*(uAR+uPR)),rho=sqrt(max((r-uPR)*(r+uPR),0.)),c=(uAR-r)*(uAR+r),s=sqrt(max(c+r*r*mu*mu,0.));
  float d=mu>=0.?c/max(r*mu+s,1e-3):s-r*mu,dn=uAR-r,dx=rho+H,xm=clamp((d-dn)/max(dx-dn,1e-3),0.,1.),xr=rho/H;
- return texture(uTrL,vec2(.5/256.+xm*(255./256.),.5/64.+xr*(63./64.))).rgb*smoothstep(-rho/r-.005,-rho/r,mu);}
+ return textureLod(uTrL,vec2(.5/256.+xm*(255./256.),.5/64.+xr*(63./64.)),0.).rgb*smoothstep(-rho/r-.005,-rho/r,mu);}
 vec3 sunTrans(vec3 p){if(uAR<=0.)return vec3(1.);float r=length(p);return trL(r,dot(p,uSun)/r);}
 vec3 scatter(vec3 d,float tMax,out vec3 trans){
  trans=vec3(1.);if(uAR<=0.)return vec3(0.);
@@ -416,7 +419,7 @@ vec2 padXZ(vec3 pf){vec3 d=pf-uSites[0].xyz;return vec2(dot(d,uPadE),dot(d,uPadS
 // the launch pads near the camera (up to 4, xyz = unit vector, w = pad height) are levelled as terrainH levels them all;
 // the nearest (uSites[0]) also gets its own ground (siteShapeG), which can rise above the climate texel's bound (ub)
 // and is steeper than lowland (m = 1: the march takes shorter steps there)
-float terr(vec3 pf,float k,out float m,out float ub){m=0.;vec3 g=toGen(pf);vec2 uv=wUV(g);ub=texture(uClim,uv).z;
+float terr(vec3 pf,float k,out float m,out float ub){m=0.;vec3 g=toGen(pf);vec2 uv=wUV(g);ub=textureLod(uClim,uv,0.).z;
  float dmin=1e30,hs=0.;int ni=0;for(int i=0;i<4;i++){if(i>=uNS)break;float dd=length(pf-uSites[i].xyz)*uPR;if(dd<dmin){dmin=dd;hs=uSites[i].w;ni=i;}}
  if(ni==0&&dmin<${SHAPE_R}.&&uPadK.x>1.5){ub=max(ub,hs+50.);m=1.;return hs+siteShapeG(padXZ(pf));}
  if(dmin<2000.)return hs;float h=hgtG(g,uv,k,m);return dmin>4500.?h:h+(hs-h)*(1.-sst(2000.,4500.,dmin));}
@@ -432,6 +435,9 @@ float octT(float t,float fw){
 // Keep the first samples conservative. Raise the minimum stride with
 // distance, using a slower rate of growth over distant terrain.
 uniform float uHorizon;
+// One centre and two offsets. A uniform bound keeps the D3D compiler
+// from expanding the entire terrain function once per slope sample.
+uniform int uSlopeSamples;
 float terrainStride(float t,int i,float boost){
  float base=.004*t+.25;
  if(i<10||boost<=0.)return base;
@@ -443,7 +449,6 @@ float terrainStride(float t,int i,float boost){
 // float64, (t²−2tb+cc)/(|p|+R), so it stays centimetre-accurate even a few metres above the ground.
 float march(vec3 d,out float hh,float tS){hh=0.;if(tS<0.)return 1e30;vec2 sh=sph(uPc,uTcc,d);if(sh.y<0.||sh.x>sh.y||(uTcc>0.&&sh.x<0.))return 1e30;
  float b=dot(d,uPc),t=max(max(sh.x,0.),tS),t1=sh.y,tp=t,k=2.;vec2 sea=sph(uPc,uPcc,d);float ts=(uPcc>0.&&sea.x>0.)?sea.x:1e30;t1=min(t1,ts);
- bool hit=false;
  // Without the depth pre-pass one march has to cover the whole distance.
  float boost=uHorizon*(uSelPre<.5&&uUseDepth<.5?2.:1.);
  float ub=0.,m=0.;
@@ -451,25 +456,41 @@ float march(vec3 d,out float hh,float tS){hh=0.;if(tS<0.)return 1e30;vec2 sh=sph
  // even when this ray has to cross the whole valley. Let those rays
  // continue. Most rays exit well before the original 64 steps.
  int budget=64+int(uHorizon*(uSelPre>.5?32.:88.));
- for(int i=0;i<budget;i++){vec3 p=d*t-uPc;float rl=length(p),alt=(t*t-2.*t*b+uPcc)/(rl+uPR);vec3 up=p/rl,pf=uProt*up;float cs=max(-dot(d,up),0.);
-  // the air bound only needs the climate texel: skip the terrain while clearly above anything that could be here
-  if(alt>ub&&i>0){tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;k=2.;vec3 pq=uProt*normalize(d*t-uPc),g=toGen(pq);ub=texture(uClim,wUV(g)).z;if(uPadK.x>1.5&&uNS>0&&length(pq-uSites[0].xyz)*uPR<${SHAPE_R}.)ub=max(ub,uSites[0].w+50.);if(t>=t1)break;continue;}
-  float kF=octT(t,t*uPix/max(cs,.08)),kk=min(k,kF),h=terr(pf,kk,m,ub),bnd=kk<kF-.01?(m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)*exp2(1.-kk):0.,dh=alt-h-bnd;
-  if(alt>ub){tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;if(t>=t1)break;continue;}
-  if(dh<0.){if(bnd>0.){k=kF;continue;}hit=true;hh=h;break;}
-  // lowlands are gentle (slopes ≲ 0.2), mountains can be steep: the step trusts the local ruggedness
-  tp=t;t+=max(dh/(cs+.22+.8*m),terrainStride(t,i,boost));k=clamp(log2((m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)/max(dh,.5))+2.,2.,9.);
-  if(t>=t1)break;}
- if(!hit){if(t>=t1){if(ts<1e29){hh=terr(uProt*normalize(d*ts-uPc),octT(ts,ts*uPix));return ts;}return 1e30;}
-  vec3 p=d*t-uPc;hh=terr(uProt*normalize(p),octT(t,t*uPix));
-  // In low flight an exhausted ray can paint the distant desert in the sky.
-  // Keep coarse seeds and rays headed for the sea, reject clear misses above the limb.
-  float gap=(t*t-2.*t*b+uPcc)/(length(p)+uPR)-hh;
-  if(uSelPre<.5&&ts>1e29&&gap>max(5.,2.*t*uPix)){hh=0.;return 1e30;}
-  return t;}
- float lo=tp,hi=t;for(int i=0;i<5;i++){float tm=.5*(lo+hi);vec3 p=d*tm-uPc;float rl=length(p),alt=(tm*tm-2.*tm*b+uPcc)/(rl+uPR),h=terr(uProt*(p/rl),octT(tm,tm*uPix));
-  if(alt<h){hi=tm;hh=h;}else lo=tm;}
- if(hi<ts&&hh<0.)hh=0.;return hi;}
+ // Keep the search, terminal sample and five bisections at one terrain call site.
+ // D3D inlines the entire height field at each site, even for mutually exclusive exits.
+ int refine=0;bool crossed=false;
+ for(int i=0;i<budget+5;i++){
+  bool bis=refine>0,last=!bis&&(crossed||i>=budget),atSea=last&&t>=t1;
+  if(atSea&&ts>=1e29)return 1e30;
+  float tt=bis?.5*(tp+t):(atSea?ts:t);
+  vec3 p=d*tt-uPc;float rl=length(p),alt=(tt*tt-2.*tt*b+uPcc)/(rl+uPR);
+  vec3 up=p/rl,pf=uProt*(last?normalize(p):up);float cs=max(-dot(d,up),0.);
+  // Skip terrain while clearly above the local climate bound.
+  if(!bis&&!last&&alt>ub&&i>0){
+   tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;k=2.;vec3 pq=uProt*normalize(d*t-uPc),g=toGen(pq);
+   ub=textureLod(uClim,wUV(g),0.).z;
+   if(uPadK.x>1.5&&uNS>0&&length(pq-uSites[0].xyz)*uPR<${SHAPE_R}.)ub=max(ub,uSites[0].w+50.);
+   crossed=t>=t1;continue;
+  }
+  float kF=octT(tt,(bis||last)?tt*uPix:tt*uPix/max(cs,.08)),kk=(bis||last)?kF:min(k,kF);
+  float h=terr(pf,kk,m,ub);
+  if(last){
+   // Keep coarse seeds and rays headed for the sea, reject clear misses above the limb.
+   if(!atSea&&uSelPre<.5&&ts>1e29&&alt-h>max(5.,2.*tt*uPix))return 1e30;
+   hh=h;return tt;
+  }
+  if(bis){
+   if(alt<h){t=tt;hh=h;}else tp=tt;
+   refine--;if(refine==0){if(t<ts&&hh<0.)hh=0.;return t;}
+   continue;
+  }
+  float bnd=kk<kF-.01?(m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)*exp2(1.-kk):0.,dh=alt-h-bnd;
+  if(alt>ub){tp=t;t+=(alt-ub)/(cs+.7)+.002*t+.5;}
+  else if(dh<0.){if(bnd>0.)k=kF;else{refine=5;hh=h;}continue;}
+  else{tp=t;t+=max(dh/(cs+.22+.8*m),terrainStride(t,i,boost));k=clamp(log2((m*${(RIDGE_A*1.3/2).toFixed(0)}.+300.)/max(dh,.5))+2.,2.,9.);}
+  crossed=t>=t1;
+ }
+ return 1e30;}
 // ---- (Q91, GROUND.md G3) Selene's ground: sim/ground.js's seleneH term for term, on the same integer hash (change
 // both; terrain-probe.js's selProbe checks it on the GPU). The map: uSelE (E the base height, alone, so the spline's nine
 // fetches are 4 bytes each) read as mapSpl reads it, and uSelM (x M the mare mask, y U a bound: E's max over ±2 texels)
@@ -1475,8 +1496,9 @@ vec3 tellus(vec3 pf,inout vec3 npf,float h,vec2 gx,float det,float fade,float fw
   // the normal smoothed with distance); this one is over a fixed 300 m of the five coarse octaves: all the fields under
   // 4°, none past 8.5°. This world is steep (round Kamar the median over 300 m is 6°, a fifth of the land under 3°), so
   // gentler limits left almost no fields
-  if(suit>.01){vec3 f1=normalize(cross(vec3(0,1,0),pf)+vec3(1e-6,0,0)),f2=cross(pf,f1);float fh=terr(pf,5.);
-   suit*=sst(.15,.07,length(vec2(terr(normalize(pf+f1*(300./uPR)),5.)-fh,terr(normalize(pf+f2*(300./uPR)),5.)-fh))/300.);}
+  if(suit>.01){vec3 f1=normalize(cross(vec3(0,1,0),pf)+vec3(1e-6,0,0)),f2=cross(pf,f1);vec3 fh;
+   for(int j=0;j<uSlopeSamples;j++)fh[j]=terr(j==0?pf:normalize(pf+(j==1?f1:f2)*(300./uPR)),5.);
+   suit*=sst(.15,.07,length(fh.yz-fh.x)/300.);}
   if(suit>.01){float frac=suit*farmSettle(pf),k=clamp(fw/4000.,0.,.3),fm=sst(1.-frac-.06-k,1.-frac+.06+k,vn(pf*220.)*.65+vn(pf*700.)*.35);
    float dS=1e9;for(int i=0;i<4;i++){if(i>=uNS)break;dS=min(dS,length(uSites[i].xyz-pf)*uPR);}
    fm*=sst(2500.,4000.,dS);   // a cleared range round each pad, no fields
@@ -1614,11 +1636,46 @@ float cloudShadowV(vec3 p){float sh=cloudShadow(p);if(uVk*uVs<=0.)return sh;vec3
 void main(){
  vec3 d=normalize(uR*vNdc.x*uTan.x+uU*vNdc.y*uTan.y+uF);
  float hT=0.,tP=march(d,hT,coarseStart()),tM=1e30;float hwT=fwidth(tP)<.3*tP?min(fwidth(hT),2000.):0.;   // (Q403) the height's change across the pixel, here where control flow is uniform; none at a silhouette
+#ifdef SIMPLE_SKY
+ vec3 hitPos=d*min(tP,2.e8);
+ vec3 face=cross(dFdx(hitPos),dFdy(hitPos));
+#endif
  if(uSelDOn>.5){float hS;tM=selHit(hS);}else{vec2 hm=sph(uMc,uMcc,d);if(uMcc>0.&&hm.x>0.)tM=hm.x;}   // (Q91) Selene's relief, else its sphere
  float tH=min(tP,tM);vec3 trans;vec3 ins=scatter(d,tH,trans);vec3 col;vec4 atl=vec4(0.);float atlL=1.,vis=0.;
  if(tP<tM){
   vec3 p=d*tP-uPc,n=normalize(p),pf=uProt*n,loc=uProt*(d*tP)+uPdet;
   float fw=tP*uPix/max(-dot(d,n),.06),lt=asin(clamp(pf.y,-1.,1.));vec2 gx=vec2(atan(pf.z,pf.x)*cos(lt),lt)*uPR;   // footprint, ground coords (m)
+#ifdef SIMPLE_SKY
+  // Depth derivatives are noisy at metre scales. Fade them in only when the
+  // footprint is wide enough, and reject faces across a silhouette.
+  vec3 npf=pf;
+  if(fw>2.&&hT>=0.&&dot(face,face)>1e-12){
+   vec3 f=uProt*normalize(face);float v=dot(pf,f);
+   if(abs(v)>.35)npf=normalize(mix(pf,sign(v)*f,.75*sst(2.,18.,fw)));
+  }
+  vec2 climate=textureLod(uClim,wUV(toGen(pf)),0.).xy;
+  float temp=climate.x-.004*max(0.,hT),wet=climate.y;
+  vec3 land=mix(vec3(.32,.23,.13),vec3(.054,.08,.029),sst(.26,.78,wet));
+  land=mix(land,vec3(.14,.12,.10),sst(1200.,3900.,hT));
+  land=mix(land,vec3(.6,.64,.68),sst(0.,-8.,temp));
+  vec3 sea=mix(vec3(.015,.10,.12),vec3(.003,.016,.06),sst(0.,900.,-hT));
+  vec3 alb=sea;
+  if(hT>=0.){
+   alb=land*(.8+.4*vn(pf*900.));
+   if(fw<40.)alb*=1.+.9*(detailF(loc,fw)-.5)*sst(40.,5.,fw);
+   vec3 pv=loc-uPadL;
+   if(uPadK.x>-.5&&dot(pv,pv)<1.44e8){
+    float paved;alb=padGround(vec2(dot(pv,uPadE),dot(pv,uPadS)),alb,fw,paved);
+   }
+   if(uWayN>0&&fw<67.)highwayGround(loc-uWayBase,fw,alb,gLit);
+  }
+  vec2 eq=vec2(atan(pf.z,pf.x)/6.2831853+.5,lt/3.1415927+.5);
+  float ndl=dot(n,uSun),light=max(0.,dot(npf,uProt*uSun))*sst(-.05,.08,ndl);
+  col=alb*(vec3(.015,.023,.04)+light*sunTrans(p+20.*n)*5.*cloudShadow(p));
+  if(hT>=0.)col+=vec3(1.,.6,.25)*textureLod(uCity,eq,max(0.,log2(fw/3900.))).g*.55*(1.-sst(-.12,.05,ndl));
+  col+=vec3(1.,.6,.25)*gLit*.55*(1.-sst(-.12,.05,ndl));
+  if(uAtl>0.){atl=texture(uAtlas,eq);atlL=.5+.5*smoothstep(-.12,.2,ndl);}
+#else
   float fade=sst(4000.,150.,tP),det=fade>0.?detailF(loc,fw):.5,oc;
   // the terrain normal from the height field (planet-fixed), over about a pixel and a half
   vec3 npf=pf;if(hT>=0.){float kF=octT(tP,tP*uPix),eps=max(fw*1.5,1.);vec3 t1=normalize(cross(vec3(0,1,0),pf)+vec3(1e-6,0,0)),t2=cross(pf,t1);
@@ -1627,7 +1684,9 @@ void main(){
    if(uNS==0||length(pf-uSites[0].xyz)*uPR>4500.)eps=max(eps,mix(1.,8.,sst(600.,1800.,hT)));
    // Low glacial troughs have the same precision issue as mountaintops.
    if(uPolar>.5)eps=max(eps,5.*sst(.83,.9,abs(pf.y)));
-   npf=normalize(pf-(t1*(terr(normalize(pf+t1*(eps/uPR)),kF)-hT)+t2*(terr(normalize(pf+t2*(eps/uPR)),kF)-hT))/eps);
+   vec2 rise;
+   for(int j=0;j<uSlopeSamples-1;j++)rise[j]=terr(normalize(pf+(j==0?t1:t2)*(eps/uPR)),kF)-hT;
+   npf=normalize(pf-(t1*rise.x+t2*rise.y)/eps);
    if(uPadK.x>1.5){vec2 q=padXZ(pf);if(dot(q,q)<${SHAPE_R*SHAPE_R}.&&abs(siteShapeG(q))>.05)npf=normalize(mix(npf,pf,.5));}}   // (Q105) the pad's own ground: relief shading halved, so a cut bank facing away from the sun isn't black (the sky's ambient is ~1 %)
   float bankSlope=1.-dot(npf,pf);
   gLit=0.;vec3 alb=tellus(pf,npf,hT,gx,det,fade,fw,hwT,oc,loc);
@@ -1700,6 +1759,7 @@ void main(){
    float gl=exp(-(1.-c2)/(c2*m2))/(4.*m2*c2*c2*max(cv,.05))*(.02+.98*pow(1.-max(dot(h2,uSun),0.),5.));
    gl*=1.-gPack;Fr*=1.-gPack;
    col+=st*5.*gl*max(ndl,0.)+Fr*vec3(.05,.1,.2)*smoothstep(-.1,.2,ndl);}
+#endif
   col=col*trans+ins;
  }else if(tM<1e29){
   // (Q322 slice 2, BEAUTY B6.5) Selene is shaded by the moon pass (drawMoons, MOON_FS), added on top of this pass:
@@ -2158,6 +2218,7 @@ function mkProg(vs,fs){const p=gl.createProgram();
     if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
   gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const f=gl.getActiveUniform(p,i);u[f.name]=gl.getUniformLocation(p,f.name)}
+  if(u.uSlopeSamples){gl.useProgram(p);gl.uniform1i(u.uSlopeSamples,3)}
   if(u.uCache){gl.useProgram(p);gl.uniform1i(u.uCache,8);if(u.uZmax)gl.uniform1i(u.uZmax,7)}   // (G3.5) an array sampler left on unit 0 would clash with the 2D ones there
   if(u.uShT){gl.useProgram(p);gl.uniform1i(u.uShT,16)}   // (Q316) the ship's shadow map keeps unit 16 to itself: a compare sampler can't share a unit with a plain one
   return{p,u}}

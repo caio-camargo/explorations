@@ -1,5 +1,5 @@
 # Launchpad notes — index
-**Version**: v2.0.94 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-15
+**Version**: v2.0.95 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-06 · **Updated**: 2026-12-16
 **Status**: index. The build log lives in [`notes/`](notes/), one file per area (split 2026-10-11, W37; the whole
 file as it was: `git show cea6093:explorations/launchpad/NOTES.md`).
 **Purpose**: Where every build-log section lives. A reference like `NOTES § "Test shards"` or `NOTES v1.64` still
@@ -585,6 +585,7 @@ changed. Versions stay one series across all files: `node check_numbers.mjs` rea
 - v1.383 — an optional pre-push hook: `hooks/pre-push` runs `check_numbers.mjs` and refuses a push it fails; `git config core.hooksPath explorations/launchpad/hooks` once per clone (2026-11-27, quick wins, QUEUE Q278) → [notes/platform.md](notes/platform.md)
 - v1.384 — the document check: `check_docs.mjs` (header vs history, INDEX/ROADMAP coverage, broken links, stale "after Qn"); ten links broken by the NOTES split fixed; test platform-15, on CI's docs-only path too (2026-11-27, quick wins, QUEUE Q298) → [notes/platform.md](notes/platform.md)
 - v1.386 — test files as units: `--only file:vehicle` picks a whole file, `--list` groups by file, `--isolation file` runs each file alone; Q469 (a PROG leak guard) closed as done by R2 (2026-11-27, quick wins, QUEUE Q288) → [notes/platform.md](notes/platform.md)
+- v1.421.1 — WebGL startup on Pages (2026-12-16, platform) → [notes/platform.md](notes/platform.md)
 - v1.391 — reference views keep the weather they picked before flying: the pin is a program time (`wxAt`) turned into `CLOUD_DT` at capture; view 180, liftoff under cloud; test app-6 (2026-11-27, quick wins, QUEUE Q421) → [notes/platform.md](notes/platform.md)
 - v1.348 — the app layer runs in a test: `apphost.mjs` (the page headless in one vm, 0.7 s a load, was minutes) and `tests/app.mjs` (loads, a first flight, R28 in the page, the Debrief hover, the random walk in the full run) (2026-11-13, platform, QUEUE R34)
 - v1.318 — the loop's slices: part families, reasons and chapters as data (D34: no closed part on the stand, in development or on a line); presets say what they wait for and closed parts fold under *Not open yet* by chapter; after a flight, one card per mission done, part and mission opened, the part turning as a model (D42); the Missions tab by chapter, a chapter's poster, the trophy case (2026-11-12, loop slices, QUEUE Q579, Q578, Q572, Q576)

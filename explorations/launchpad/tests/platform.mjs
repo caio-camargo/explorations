@@ -430,3 +430,52 @@
       && iso.status === 0 && /1 sections in 1 files: 0 pass or fail differently alone/.test(iso.stdout) && bad.status === 2,
     `${files.length} files, vehicle ${vf.length} sections (a title word "vehicle" picks ${word.length}); --list headings ${heads.length}; --isolation file: exit ${iso.status}, ${(iso.stdout.trim().split('\n').pop() || '').slice(0, 70)}; bogus mode exit ${bad.status}`);
 }
+
+// platform-17. A failed context must stop before the game opens a save. A failed
+// renderer must never run settings.js against uninitialized shader globals.
+{
+  const vm = await import('node:vm'), html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const start = html.match(/<script id="startGame">([\s\S]*?)<\/script>/)[1];
+  const files = [...html.match(/<template id="gameScripts">([\s\S]*?)<\/template>/)[1].matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
+  function startup(mode) {
+    const added = [], requests = [], retry = {}, reason = {}, error = {hidden:true, querySelector:()=>retry};
+    let reloads = 0, lost = false;
+    retry.focus = () => {};
+    const canvas = {dataset:{}, getContext(type, options) {
+      requests.push([type, options]);
+      if (mode === 'throws') throw new Error('context denied');
+      if (mode === 'none' || (mode === 'fallback' && options.antialias)) return null;
+      return {isContextLost:()=>lost};
+    }};
+    const tags = files.map(src=>mode==='inline' ? {getAttribute:()=>null, textContent:src} : {getAttribute:()=>src});
+    let pending = mode==='interrupted' ? '1' : null;
+    const sessionStorage = {getItem:()=>pending, setItem:(k,v)=>pending=v, removeItem:()=>pending=null};
+    const nodes = {gl:canvas, graphicsError:error, graphicsReason:reason,
+      graphicsStart:{querySelector:()=>({}),remove(){}},
+      gameScripts:{content:{querySelectorAll:()=>tags}}};
+    const document = {getElementById:id=>nodes[id], createElement:()=>({}), body:{appendChild:s=>added.push(s), replaceChildren(){}}};
+    const FAULT = mode==='missing' ? undefined : {first:null};
+    vm.runInNewContext(start, {document, FAULT, sessionStorage, URLSearchParams, location:{search:mode==='simple'?'?tester&safe':'?tester', reload(){reloads++}}});
+    const renderer = added.find(s=>s.src==='app/gl.js'), before = added.length;
+    if (mode === 'lost') lost = true;
+    if (mode === 'shader') FAULT.first = {msg:'could not link'};
+    if (mode === 'offline') renderer.onerror();
+    else if (renderer) renderer.onload();
+    if (!error.hidden) retry.onclick();
+    return {requests, before, reloads, added, reason:reason.textContent, pending, simple:canvas.dataset.simpleSky};
+  }
+  const normal = startup('normal'), fallback = startup('fallback'), rendered = files.indexOf('app/gl.js') + 1;
+  check('platform-17: WebGL2 preferred, then default without multisampling. Classic scripts stay ordered across renderer startup',
+    normal.requests.length===1 && normal.requests[0][1].powerPreference==='high-performance' && fallback.requests.length===2
+    && !fallback.requests[1][1].antialias && fallback.requests[1][1].powerPreference==='default'
+    && [normal,fallback].every(r=>!r.reloads && r.before===rendered && r.added.every(s=>s.async===false)
+      && r.added.map(s=>s.src).join()===['builder.js',...pageScripts()].join()
+      && r.requests.every(([type,o])=>type==='webgl2' && o.depth && o.stencil)));
+  check('platform-17: unavailable WebGL2, a thrown context request or a failed graphics script offers retry without running state or settings',
+    ['none','throws'].every(mode=>{const r=startup(mode); return !r.added.length && r.reloads===1})
+    && !normal.simple && !normal.pending && startup('lost').pending==='1'
+    && ['interrupted','simple'].every(mode=>{const r=startup(mode); return r.simple==='1' && !r.pending && !r.reloads})
+    && startup('inline').added.map(s=>s.textContent).join()===files.join()
+    && ['lost','shader','offline','missing'].every(mode=>{const r=startup(mode); return r.added.length===rendered && r.reloads===1 && !!r.reason})
+    && rendered>0 && rendered<=files.indexOf('app/state.js') && rendered<=files.indexOf('app/settings.js'));
+}

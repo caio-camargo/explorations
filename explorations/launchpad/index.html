@@ -14,6 +14,11 @@
 html,body{margin:0;height:100%;background:#000;color:var(--fg);font:12.5px/1.4 ui-monospace,Consolas,Menlo,monospace;overflow:hidden;user-select:none}
 canvas#gl,canvas#ov{position:fixed;inset:0;width:100%;height:100%;display:block}
 canvas#ov{pointer-events:none}
+#graphicsStart{position:fixed;inset:0;z-index:99;display:grid;place-content:center;background:#080d16;color:var(--fg);text-align:center;padding:1.5rem;font:16px/1.5 system-ui,sans-serif}
+#graphicsStart strong{font-size:1.3rem;color:var(--acc)}
+#graphicsError{position:fixed;inset:0;z-index:100;background:#080d16;color:var(--fg);padding:10vh max(6vw,50vw - 18rem);overflow:auto;font:16px/1.5 system-ui,sans-serif}
+#graphicsError h1{font-size:1.5rem;color:var(--warn)}
+#graphicsError button{font:inherit;padding:.4em 1em}
 .ui{position:fixed;inset:0;pointer-events:none}
 .ui>*{pointer-events:auto}
 .hidden{display:none!important}
@@ -525,6 +530,18 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 <div id="news" class="hidden"></div>
 <div id="perf"></div>
 
+<div id="graphicsStart" role="status">
+  <strong>Preparing graphics…</strong>
+  <p>If startup stalls, reload this tab to try simpler terrain shading.</p>
+</div>
+<section id="graphicsError" role="alert" hidden>
+  <h1>Launchpad couldn’t start</h1>
+  <p id="graphicsReason">Your browser couldn’t start WebGL2, which Launchpad needs to draw the game.</p>
+  <p>Close all browser windows and reopen the game. If that doesn’t help, check that graphics acceleration is enabled or try another browser.</p>
+  <p>Your saved game hasn’t been changed.</p>
+  <button type="button">Try again</button>
+</section>
+<template id="gameScripts">
 <script src="builder.js"></script>
 <script src="sim/core.js"></script>
 <script src="sim/vessel.js"></script>
@@ -580,5 +597,76 @@ body.paper #cards .pin{background:none;border:none}#cards .card.fold{padding-bot
 <script src="app/settings.js"></script>
 <script src="app/testlog.js"></script>
 <script src="app/record.js"></script>
+</template>
+<script id="startGame">
+(() => {
+  // Check the real canvas before starting any game scripts. A later getContext on
+  // this canvas returns the same context, including the fallback's attributes.
+  const canvas = document.getElementById('gl');
+  const error = document.getElementById('graphicsError');
+  function stop(reason) {
+    if (reason) document.getElementById('graphicsReason').textContent = reason;
+    document.body.replaceChildren(error);
+    error.hidden = false;
+    const retry = error.querySelector('button');
+    retry.onclick = () => location.reload();
+    retry.focus();
+  }
+  function context(antialias, powerPreference) {
+    try { return canvas.getContext('webgl2', {antialias, depth:true, stencil:true, powerPreference}); }
+    catch { return null; }
+  }
+  const gpu = context(true, 'high-performance') || context(false, 'default');
+  if (!gpu || gpu.isContextLost()) return stop();
+
+  // A GPU hang can terminate the page without reporting an exception. A reload
+  // in that same tab can recover even then. Never touch either save slot here.
+  const pending = 'launchpad.graphics.pending';
+  let simple = new URLSearchParams(location.search).has('safe');
+  try { simple ||= sessionStorage.getItem(pending)==='1'; } catch {}
+  if (simple) {
+    canvas.dataset.simpleSky = '1';
+    document.getElementById('graphicsStart').querySelector('p').textContent = 'Using simpler terrain shading for this session.';
+  }
+  function ready() {
+    try { sessionStorage.removeItem(pending); } catch {}
+    document.getElementById('graphicsStart').remove();
+  }
+  // Keep classic scripts in page order, including on a slow connection.
+  // Finish the renderer before loading any scripts that open a save or start a frame.
+  const scripts = document.getElementById('gameScripts').content.querySelectorAll('script');
+  function loadFrom(i) {
+    for (; i < scripts.length; i++) {
+      const src = scripts[i].getAttribute('src');
+      const script = document.createElement('script');
+      script.async = false;
+      // Standalone exports inline the game files in this same order.
+      if (src === null) {
+        script.textContent = scripts[i].textContent;
+        document.body.appendChild(script);
+        continue;
+      }
+      script.src = src;
+      if (src === 'app/gl.js') {
+        try { sessionStorage.setItem(pending,'1'); } catch {}
+        script.onerror = () => stop('The graphics script couldn’t download. Check your connection and try again.');
+        script.onload = () => {
+          if (typeof FAULT === 'undefined') return stop('A required script couldn’t download. Check your connection and try again.');
+          if (gpu.isContextLost() || FAULT.first) {
+            if (FAULT.el) FAULT.el.hidden = true;
+            return stop(gpu.isContextLost() ? 'The browser lost its WebGL2 connection during startup.' : FAULT.first.msg);
+          }
+          loadFrom(i + 1);
+        };
+        document.body.appendChild(script);
+        return;
+      }
+      document.body.appendChild(script);
+    }
+    ready();  // also runs for a standalone export with only inline scripts
+  }
+  loadFrom(0);
+})();
+</script>
 </body>
 </html>

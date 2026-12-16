@@ -580,4 +580,7 @@ renderEditor();go('title');   // (Q241 R3) the page opens on the title screen...
 // (Q370) ...and a career under way goes on to the desk once every script has loaded (the desk reads later files: the file
 // split's rule 1); a new career, and the tester, stay on the title. The Esc menu's Title screen brings it back
 addEventListener('load',()=>{if(!needCharter()&&!TEST.on&&screenNow()==='title')go('program')});
-requestAnimationFrame(frame);
+// Ordered external scripts can span frames. Wait for settings and the rest of the page.
+const startFrames=()=>requestAnimationFrame(frame);
+if(document.readyState==='loading'||document.readyState==='interactive')addEventListener('load',startFrames);
+else startFrames();

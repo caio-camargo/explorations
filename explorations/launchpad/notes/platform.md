@@ -1,5 +1,5 @@
 # Launchpad notes — Platform & QA
-**Version**: 1.0.9 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-11-13
+**Version**: 1.0.10 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-16
 **Purpose**: The build log for tests and shards, the tester menu, the robot playtester, the file split, saves, numbering, the session recorder, platform direction.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -1257,3 +1257,13 @@ in `.github/workflows/launchpad-tests.yml`; nothing in `test.mjs` or `shards.mjs
   0.59 cover at a moment 10 h after the pad's time; view 81 0.68. With the old pin, view 180 drew 0.590 at a moment 362 h
   after: inside the band by chance, so the check also requires the drawn moment to lie in the pick's search window. No
   browser or GPU run: 180's still has not been looked at.
+
+## v1.421.1 — WebGL startup on Pages (2026-12-16)
+
+- On v1.421 the first error was a null WebGL2 context at the highway buffer. Replacing the document removed the controls, yet later scripts kept running. The eighth error named CLOUD_VOL because the renderer never finished declaring it. Both the regular page and `?tester` use this path.
+- The page now requests the real canvas before loading the game. If the preferred context fails, retry with the default GPU preference and no multisampling. If neither works, show one recovery screen. Wait for the renderer to finish before opening a save and for the page to load before the first frame. Platform-17 covers the two success paths, null, throw, lost context, failed download and failed shader.
+- A reload in the same tab after an interrupted renderer start tries simpler shading. `?safe` or `?tester&safe` requests it directly. A temporary sessionStorage flag is cleared when graphics initialization succeeds. The same terrain heights, pad layout, highways and simulation remain. The fallback simplifies ground materials, distant lights, city detail and surface normals.
+- The terrain search, its final sea or exhausted-ray sample, and the five bisections share one height call site. A uniform loop bounds the two normal and three farm samples. The climate and transmittance lookups inside loops explicitly select level zero on their single-level textures.
+- On one RTX 5050 laptop with fresh headless Chrome profiles, the v1.421 title took 424 seconds, including 380 in the sky link. The first full-detail revision took 141 seconds (117 linking) and the reduced one 30 seconds (8 linking). Driver caches can carry over. This identifies a costly startup step. The timing alone cannot establish the cause of a specific browser GPU hang.
+- Verified views 146, 371 and 445 across High and Low. With WebGL disabled, one recovery screen appeared, no game scripts ran, local storage remained empty and retry kept `?tester`. When integrating the pending Q477 loading screen, keep this startup check and reconcile the two loading indicators.
+- In separate fresh headless Chrome profiles over loopback, with the screenshot tool's GPU overrides removed, the regular game took 191 seconds and `?tester&safe` took 35 seconds. Both reached the title on the RTX, reported zero faults and GL errors, and cleared the startup flag.
