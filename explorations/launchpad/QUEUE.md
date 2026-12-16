@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.297 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.298 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 <a id="station-rendezvous-assignments"></a>
@@ -19,6 +19,8 @@
 | Guided · Q491 | Build the first orbit lesson as a separate `beeper-guided.html` on the checked build. | Fly from Sounding through Beeper. Check the turn, cutoff, coast, circularization, a missed cue and the mission result with and without help. |
 | Graphics · Q663 | Compare silhouettes in `output/q663-silhouettes/` at 250 and 210 px. | Distinguish similar cylinders and side mounts. Check long specs, locked and NEW labels, wrapping and scrolling. |
 | Orbital · Q659 | Main paid the selected 350 km job while Now still requested 200 km. Fix the guidance on `q659-selected-orbit`. Reserve v1.434, TESTING 477 and flow-74. | Compare the selected 200 or 350 km target with the cockpit and payment in both orders. Check the Weather polar requirement. Keep incidental credit intact. |
+
+**Sound review · Q675** · Compare the current rocket with the local `q675-engine-rumble` mix on laptop speakers. Use the same flight and match playback levels. Keep this comparison independent of the Assembly build.
 
 **Review order** · Flow and Guided use the frozen build at 0d8e8da7. Flow alone edits Assembly. Review Q663 artwork separately. Hold Q659 integration until after Q343. Keep browser runs sequential and preserve the release baseline.
 
@@ -62,7 +64,7 @@
 | `craft-design`, `deco` · studies | Review the standalone satellite bench and face lab independently. Check exports and geometry. D40 covers the portrait trial. |
 | Older work | Q19/Q561 cover terrain and filtering. Reproduce vehicle Q502/Q457 fixes before reuse, preserve Q565 timing. Q550 still needs the solids decisions applied. |
 
-**Allocate** · Next Q675 and PLAYTEST 192. TESTING 466 is on canopy. Keep 467–475 for the local combined build, 476 for Q237 and 477 for Q659. Start at **478** or the next free number after fetching, whichever is higher. The next available version is v1.435. Keep views 313–475 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
+**Allocate** · Next Q676 and PLAYTEST 192. TESTING 466 is on canopy. Keep 467–475 for the local combined build, 476 for Q237, 477 for Q659 and 478 for Q675. Start at **479** or the next free number after fetching, whichever is higher. The next available version is v1.436. Keep views 313–475 and 520–537 intact. Check branch-local view IDs and test labels separately from `node check_numbers.mjs`.
 
 ## How a session uses this
 
@@ -75,6 +77,8 @@
 ## Flags (read before merging)
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
+
+**0.1.298 · 2026-12-16** — Revisited PLAYTEST 146 on laptop speakers. Reserved Q675, v1.435, TESTING 478 and sound-4 for a local audio comparison.
 
 **0.1.297 · 2026-12-16** — Assigned combined checks, Assembly tabs, part silhouettes, a Beeper tutorial and the selected orbit investigation.
 
@@ -367,7 +371,11 @@ Collisions between beats: `render()`'s pass order, shared shader helpers, bloom,
 | Q567 | PLAYTEST **#157** (P2): **a dark black band in the upper atmosphere on the night side from orbit**, and along the terminator at night; reference stills first | look (sky & bodies) | S | 🖥 | local canopy 49211b91, pending review |
 
 #### Beat · Sound
-Verify the existing engine and transonic changes in motion (TESTING 429–436) before asking for another pass. See [earlier results](archive/queue-2026-12.md#closed-and-consolidated-rows).
+[Earlier results](archive/queue-2026-12.md#closed-and-consolidated-rows) · TESTING 429–436 cover the previous engine and transonic changes.
+
+| # | Item | M or owner | Size | Load | State |
+|---|---|---|---|---|---|
+| Q675 | **Deep engine rumble on laptop speakers** (PLAYTEST #146). Compare Passenger Orbiter, Sounding and Heavy at liftoff, then listen through peak dynamic pressure and cutoff. Check for audible pulses without stutter, clipping or lost wind. Keep throttle response and quiet coasting. | M1 | S | 🖥 | 615a3a68 local · sound-4 · awaiting laptop listening |
 
 ### Design desk
 | # | Item | M or owner | Size | Load | State |

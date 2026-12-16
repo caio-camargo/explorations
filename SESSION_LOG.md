@@ -9740,3 +9740,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - The first-hour review passed m1, cards and all 433 smoke sections. Sounding produced matching results with help on and off. On 0d8e8da7, 17 targeted sections and all 11 orbit cases passed together. The original career remains available for Q47.
 - [Five assignments](explorations/launchpad/QUEUE.md#round-five) cover the combined build, Assembly tabs, first orbit with Beeper, a part silhouette comparison and selected orbit guidance. Only Flow edits the live editor on its own branch. No game changes published.
+
+## 2026-12-16 · Launchpad · Rocket sound on laptop speakers
+
+- [Q675](explorations/launchpad/QUEUE.md#beat--sound) tracks the renewed report under PLAYTEST 146. Local branch `q675-engine-rumble` 615a3a68 adds overlapping low pulses and audible harmonics, limits peaks on Heavy and clears the last burn on return to Rollout.
+- The local comparison uses the same flight states at matched levels for three launches and a fast climb. Switching, pause, seek and loop passed in Chrome. Keep the issue open for listening on laptop speakers. Only coordination documents went to main.
