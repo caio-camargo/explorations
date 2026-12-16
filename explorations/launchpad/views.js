@@ -592,7 +592,27 @@ window.refView = async (n) => {
   // 376–390 (Q656). The same three places close up and from orbit, then
   // Paly Port on its steep slope. Columns are base view, height, offset,
   // sun cosine and optional bearing. Keep the base view's city and era.
-  const cityShot = [
+  // Roads 445–460. Aim along a route by distance, even in the A/B
+  // frames without its geometry. Bridge shots use the span alone.
+  const way = [
+    [934762343,'bridge',.58,245,680,.61,.62],
+    [934762343,'bridge',.5,86,330,.24,.44],
+    [934762343,'bridge',.59,540,1260,1.35,.76],
+    [934762343,'bridge',.57,143,485,-.53,-.23],
+    [356911972,'bridge',.52,380,930,1.12,.72],
+    [356911972,'bridge',.5,340,590,-.68,.76],
+    [934762343,'airport',.64,2400,3500,.3,.74],
+    [119049122,'airport',.06,550,860,2.5,.73],
+    [390802731,'airport',.985,360,670,.46,.6],
+    [518402545,'trunk',.28,1100,1400,.26,.71],
+    [390802731,'trunk',.06,1550,2650,2.8,.83],
+    [518402545,'trunk',.012,470,720,2.5,-.19],
+    [390802731,'port',.46,470,760,2.91,.7],
+    [518402545,'pad',.48,520,780,.35,.72],
+    [709830456,'airport',.024,176,345,2.51,.72],
+    [119049122,'trunk',.55,92,180,.2,.62]
+  ][n - 445];
+  const cityShot = way ? [309,way[3],way[4],way[6],way[5]] : [
     [303,145,720,.77], [303,145,720,-.5], [308,145,720,.77], [308,145,720,-.5],
     [309,145,720,.77], [309,145,720,-.5], [303,40000,9000,-.5], [303,77000,9000,-.5],
     [303,82000,9000,-.5], [303,110000,12000,-.5], [308,110000,12000,-.5], [309,110000,12000,-.5],
@@ -632,7 +652,7 @@ window.refView = async (n) => {
   if (cityShot || (n >= 300 && n <= 312)) {
     const farm = n >= 403 && n <= 408 ? windSites()[[0,0,3,0,1,6][n-403]] : null;
     const dock = n >= 409 && n <= 426 ? harbourSites()[[0,1,2,3,4,5,6,7,2,2,1,0,0,1,2,3,2,6][n-409]] : null;
-    const air = n >= 427 ? airportSites()[cityShot[5]] : null;
+    const air = n >= 427 && n <= 444 ? airportSites()[cityShot[5]] : null;
     const port = n >= 388 && n <= 390 || n === 402;
     if (cityShot) n = cityShot[0];
     stackDef = ['pod', 't2', 'petrel']; editorChanged(); document.getElementById('launch').click(); S.landed = false; S.mkLift = true; stage(S);
@@ -647,16 +667,30 @@ window.refView = async (n) => {
     const turn = grid?.lay === 'grid' ? grid.par[0] : 0;
     let tgtPF = dock ? norm(madd(dock.o,dock.Z,280)) : farm?.u || c.u;
     if (air) tgtPF = norm(madd(madd(air.o,air.X,cityShot[6]),air.Z,cityShot[7]));
+    let highway;
+    if (way) {
+      const [seed,type,fraction] = way;
+      const zone = highwayDistricts().find(z => z.cities.some(c => c.seed === seed));
+      const net = highwayPlan(zone), r = net.routes.find(v => type === 'bridge' ? v.span : v.type === type);
+      const pts = type === 'bridge' ? r.span : r.pts;
+      const d = pts.slice(1).map(([x,z],i) => Math.hypot(x-pts[i][0],z-pts[i][1]));
+      let dist = fraction*d.reduce((a,b) => a+b), i = 0;
+      while (dist > d[i]) dist -= d[i++];
+      const a = pts[i], b = pts[i+1];
+      tgtPF = net.ground(a.map((v,j) => v+(b[j]-v)*dist/d[i]));
+      const spanH = type === 'bridge' ? (terrainH(net.ground(a))+terrainH(net.ground(b)))/2+40 : terrainH(tgtPF)+6;
+      highway = {X:norm(sub(net.ground(b),net.ground(a))), h:spanH, name:r.c.name+' '+type};
+    }
     if (gridShot) {
       const x = cityShot[5], z = cityShot[6], cs = Math.cos(turn), sn = Math.sin(turn);
       tgtPF = norm(add(mul(c.u, TELLUS.R), add(mul(grid.ex, cs*x-sn*z), mul(grid.ez, sn*x+cs*z))));
     }
     const sunCos = cityShot ? cityShot[3] : n === 306 || n === 307 ? -0.5 : n === 311 ? 0.14 : 0.77;
     let bt = simT, be = 9; for (let k = 0; k < 2880; k++) { const tt = simT + k * 10, u = rotY(tgtPF, bodyTheta(TELLUS, tt)), e = Math.abs(dot(u, SUN) - sunCos); if (e < be) { be = e; bt = tt } } simT = bt;
-    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), site = air || farm || dock, side = site ? rotY(mul(site.X,-1),th2) : norm(cross(tw, [0, 1, 0]));
+    const th2 = bodyTheta(TELLUS, simT), tw = rotY(tgtPF, th2), site = highway || air || farm || dock, side = site ? rotY(mul(site.X,-1),th2) : norm(cross(tw, [0, 1, 0]));
     const bearing = turn + (cityShot?.[4] || 0), axis = add(mul(side, Math.cos(bearing)), mul(cross(side, tw), Math.sin(bearing)));
     const u = n === 312 ? rotY(SITES[0].u, th2) : norm(add(tw, mul(axis, off / TELLUS.R)));
-    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + (air ? air.h+cityShot[8] : Math.max(0, terrainH(tgtPF)) + (dock ? 18 : farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0))), P), L = norm(aim);
+    const P = mul(u, TELLUS.R + Math.max(0, terrainH(rotY(u, -th2))) + alt), aim = sub(mul(tw, TELLUS.R + (highway ? highway.h : air ? air.h+cityShot[8] : Math.max(0, terrainH(tgtPF)) + (dock ? 18 : farm ? 65 : gridShot ? 9 : alt < 5e3 ? 60 : 0))), P), L = norm(aim);
     const back = Math.min(4000, 0.5 * len(aim)); S.r = madd(P, L, back); S.v = mul(norm(cross([0, 1, 0], u)), 0.0001); const f = localFrame(S.r);
     if (site) S.alive = false; // keep the landmark clear
     cam.pitch = Math.asin(clamp(-dot(L, f.up), -1, 1)); cam.yaw = Math.atan2(-dot(L, f.e), dot(L, f.n)); cam.dist = back;
@@ -666,6 +700,7 @@ window.refView = async (n) => {
     if (farm) return farm.name + ' wind farm, ' + alt + ' m up';
     if (dock) return dock.name + ' harbour, ' + alt + ' m up';
     if (air) return air.name + ' airport, ' + alt + ' m up';
+    if (highway) return highway.name + ', ' + alt + ' m up';
     const I = CITY_FX ? cityInst(c) : null;
     return `${c.name} (${(c.pop / 1e3).toFixed(0)}k, ${I ? I.lay + ', era ' + I.era + ', ' + I.n + ' boxes' : 'old boxes'}) from ${(alt / 1e3).toFixed(1)} km up, ${(off / 1e3).toFixed(0)} km out`;
   }

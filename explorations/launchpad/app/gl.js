@@ -5,6 +5,12 @@
 const cv=document.getElementById('gl'),ov=document.getElementById('ov'),octx=ov.getContext('2d');let OV_K=1;   // OV_K: overlay pixels per 3D-view pixel (Q258)
 const gl=cv.getContext('webgl2',{antialias:true,depth:true,stencil:true,powerPreference:'high-performance'});
 if(!gl){document.body.innerHTML='<p style="padding:2em">WebGL2 is required.</p>'}
+// The sky and shaders derived from it share this uniform block on
+// binding zero. WebGL validates it even before the first road upload.
+const highwayBuffer=gl.createBuffer();
+gl.bindBuffer(gl.UNIFORM_BUFFER,highwayBuffer);
+gl.bufferData(gl.UNIFORM_BUFFER,12800,gl.DYNAMIC_DRAW);
+gl.bindBufferBase(gl.UNIFORM_BUFFER,0,highwayBuffer);
 const SUN=norm([1,0.12,0.05]),FAR=1e12,FC=2/Math.log2(FAR+1);
 const QUAD_VS=`#version 300 es
 layout(location=0) in vec2 aV;out vec2 vNdc;void main(){vNdc=aV;gl_Position=vec4(aV,0.,1.);}`;
@@ -631,6 +637,41 @@ uniform vec3 uCiL,uCiX,uCiZ,uCiU;uniform vec4 uCiP,uCiQ;uniform float uCiK,uCiF;
 uniform float uHousing;
 uniform vec4 uWindO,uWindX,uWindZ; // local origin + half count, row + spin, cross row + scale
 uniform float uFringe;
+uniform vec3 uWayBase,uWayX,uWayZ;
+uniform int uWayN;
+layout(std140) uniform Highway {vec4 uPath[800];};
+void highwayGround(vec3 v,float fw,inout vec3 alb,inout float lamps){
+ vec2 p=uPR*vec2(dot(v,uWayX),dot(v,uWayZ))/(uPR+dot(v,cross(uWayZ,uWayX)));
+ float best=1e9,w=0.,al=0.;
+ for(int i=0;i<uWayN;i++){
+  int j=i*10;
+  vec4 bb=uPath[j];
+  if(any(lessThan(p,bb.xy-55.))||any(greaterThan(p,bb.zw+55.)))continue;
+  vec4 a=uPath[j+1];
+  for(int k=2;k<10;k++){
+   vec4 b=uPath[j+k];if(b.w==0.)break;
+   vec2 s=b.xy-a.xy,h=p-a.xy;
+   float t=clamp(dot(h,s)/max(dot(s,s),.001),0.,1.);
+   vec2 r=h-t*s;
+   float d=dot(r,r);
+   if(d<best){best=d;w=b.w;al=mix(a.z,b.z,t);}
+   a=b;
+  }
+ }
+ if(w==0.||best>3025.)return;
+ float d=sqrt(best),fade=1.-sst(32.,67.,fw),road=fln(d,w,fw)*fade;
+ float edge=fln(abs(d-w+1.),.16,fw),dash=step(.61,fract(al/13.));
+ vec3 c=vec3(.076,.081,.086);
+ if(w>=11.){
+   c=mix(c,vec3(.19,.2,.135),fln(d,w-9.8,fw));
+   edge+=fln(abs(d-w+9.75),.13,fw)+fln(abs(d-w+5.4),.14,fw)*dash;
+ }else c=mix(c,vec3(.65,.48,.14),fln(abs(d-.18),.12,fw));
+ c=mix(c,vec3(.71,.7,.62),min(1.,edge)*(1.-sst(.45,2.5,fw)));
+ alb=mix(alb,vec3(.24,.216,.169),fln(d,w+3.,fw)*fade*.78);
+ alb=mix(alb,c,road);
+ float lamp=abs(fract(al/52.)-.5)*52.;
+ lamps+=fade*fln(abs(d-w+1.),3.,fw)*mix(.07,.52*fln(lamp,5.,fw),1.-sst(4.,24.,fw));
+}
 float windLine(vec2 p,vec2 v){return length(p-v*clamp(dot(p,v)/max(.0001,dot(v,v)),0.,1.));}
 void windGround(vec3 p,vec3 sun,float fw,inout vec3 alb,inout float light){
  vec3 X=uWindX.xyz,Z=uWindZ.xyz,Y=cross(Z,X);
@@ -1647,6 +1688,7 @@ void main(){
   float ciS=1.,ciL=0.,ciM=1.;if(uCiP.y>.5&&oc<.5){vec3 pv=loc-uCiL;float e2=max(.73*uCiQ.x,1.03*uCiK);if(dot(pv,pv)<e2*e2){vec3 sp=uProt*uSun,a0=alb;
     alb=cityG(uPR*vec2(dot(pv,uCiX),dot(pv,uCiZ))/(uPR+dot(pv,uCiU)),alb,fw,vec3(dot(sp,uCiX),dot(sp,uCiZ),dot(sp,uCiU)),ciM,ciS,ciL);alb=mix(a0,alb,uCiF);ciM=mix(1.,ciM,uCiF);ciL*=uCiF;street*=ciM;ciS=mix(1.,mix(.2,1.,ciS),uCiF);}}   // a shadow keeps a fifth: the sky's light, which the ground's own ambient term leaves out
   if(uWindO.w>0.&&oc<.5){vec3 v=loc-uWindO.xyz;if(dot(v,v)<1600000.)windGround(v,uProt*uSun,fw,alb,ciS);}
+  if(uWayN>0&&oc<.5&&fw<67.)highwayGround(loc-uWayBase,fw,alb,ciL);
   col=alb*(ndb*st*5.*cloudShadowV(p)*ciS+vec3(.01,.016,.03));
   // Skylight reaches the shaded side of the range even at a low sun.
   col+=alb*vec3(.21,.30,.46)*gRockFill*sst(-.07,.32,ndl);
@@ -5312,6 +5354,339 @@ function drawPadGlow(u,camW){if(padNight<.01)return;const F=padFrame(camW);gl.un
 // towers step back toward the top. Returns boxes {x, z (m east and south of the centre), y (the ground there, from
 // o.gh, which returns null over water), w, d, h, a (turned about the vertical), c (linear rgb), g (0 masonry … 1 glass),
 // top}, tallest first, so a far view draws only the head of the list. Pure: it reads nothing but its arguments and rng.
+// ==== HIGHWAYS BEGIN
+// Keep each connected pair in one tangent frame. Their roads then
+// agree across the point where the closest city's atlas switches.
+const HIGHWAY_PAIRS=[
+  [518402545,629120683], // Toros Heights – Selis
+  [119049122,754563406], // Kari – Vabru
+  [663006309,324087563], // Ortel – Havalville
+  [162977376,876965874], // Lobru Heights – Empask
+  [572258720,622212584], // Fenka – Selhav
+  [390802731,944389162], // Paan – Gorfensk
+  [845197494,923986944]  // Lois – Selmarville
+];
+function highwayDistricts(){
+  const airports=airportSites(),ports=harbourSites(),farms=windSites(),zones=[];
+  for(const c of CITIES){
+    const pair=HIGHWAY_PAIRS.find(p=>p.includes(c.seed));
+    if(pair&&pair[1]===c.seed)continue;
+    const cities=pair?[c,CITIES.find(v=>v.seed===pair[1])].filter(Boolean):[c];
+    const near=list=>list.filter(f=>cities.some(k=>k.seed===f.seed));
+    const air=near(airports),sea=near(ports),town=cities.find(k=>k.town);
+    const site=town&&SITES.find(t=>t.id===town.town&&t.kind==='pad');
+    if(!air.length&&!sea.length&&!site&&cities.length===1)continue;
+    const u=norm(add(c.u,cities.at(-1).u)),X=norm(cross([0,1,0],u)),Z=cross(X,u);
+    zones.push({cities,air,sea,site,u,X,Z,farms:near(farms)});
+  }
+  return zones;
+}
+// Search cross-sections along a corridor. Costs penalise steep grades,
+// sharp changes of bearing and detours. The lateral candidates let a
+// highway follow a valley instead of simply joining two coordinates.
+function highwayTrace(start,end,sample){
+  const dx=end[0]-start[0],dz=end[1]-start[1],D=Math.hypot(dx,dz);
+  if(D<460)return [start,end];
+  const n=Math.ceil(D/(D>35000?1150:310)),step=D/n,off=step*.36;
+  let prev=[{p:start,h:sample(start).h,j:0,turn:0,cost:0}];
+  for(let i=1;i<=n;i++){
+    const row=[],w=Math.min(15,i*2,(n-i)*2);
+    for(let j=-w;j<=w;j++){
+      const p=i===n?end:[start[0]+dx*i/n-dz/D*j*off,start[1]+dz*i/n+dx/D*j*off];
+      const {h,penalty}=sample(p);
+      let cost=Infinity,parent,turn;
+      for(const b of prev){
+        const dj=j-b.j;if(Math.abs(dj)>2)continue;
+        const l=Math.hypot(step,dj*off),grade=(h-b.h)/l;
+        const val=b.cost+l*(1+.8*Math.max(0,Math.abs(grade)-.048)*50+230*grade*grade+.07*(dj-b.turn)**2+.002*j*j+penalty);
+        if(val<cost){cost=val;parent=b;turn=dj}
+      }
+      row.push({p,h,j,cost,parent,turn});
+    }
+    prev=row;
+  }
+  const path=[];
+  for(let b=prev[0];b;b=b.parent)path.push(b.p);
+  return path.reverse();
+}
+function highwaySmooth(path){
+  const pts=[path[0]];
+  for(let i=1;i+1<path.length;i++){
+    const [x,z]=path[i],a=path[i-1],b=path[i+1];
+    const a0=Math.min(.42,330/Math.hypot(x-a[0],z-a[1])),a1=Math.min(.42,330/Math.hypot(x-b[0],z-b[1]));
+    const ax=(a[0]-x)*a0,az=(a[1]-z)*a0,bx=(b[0]-x)*a1,bz=(b[1]-z)*a1;
+    if(Math.abs(ax*bz-az*bx)<.001&&ax*bx+az*bz<=0)continue;
+    for(let j=0;j<=3;j++){
+      const u=(1-j/3)**2,v=(j/3)**2;
+      pts.push([x+u*ax+v*bx,z+u*az+v*bz]);
+    }
+  }
+  pts.push(path.at(-1));return pts;
+}
+function highwayPlan(zone){
+  const {cities,air,sea,site,u,X,Z,farms}=zone,R=TELLUS.R,o=mul(u,R);
+  const project=v=>[dot(v,X)*R/dot(v,u),dot(v,Z)*R/dot(v,u)];
+  const ground=([x,z])=>norm(add(o,add(mul(X,x),mul(Z,z))));
+  const at=(f,x,z)=>project(add(f.o,add(mul(f.X,x),mul(f.Z,z))));
+  const routes=[],obstacles=[];
+  for(const f of air)obstacles.push([project(f.u),f.half+410]);
+  for(const f of farms)obstacles.push([at(f,67,265),1040]);
+  if(site)obstacles.push([project(site.u),1850]);
+  const sample=p=>{
+    const h=terrainH(ground(p));
+    let penalty=h<2?500:0;
+    for(const [[x,z],r] of obstacles)if(Math.hypot(p[0]-x,p[1]-z)<r)penalty+=100;
+    return {h,penalty};
+  };
+  // Snap to a junction in the grid or to a ring in the warped plan.
+  function junction(c,toward){
+    const e=norm(cross(Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],c.u)),s=cross(e,c.u),origin=mul(c.u,R);
+    const v=ground(toward),a=Math.atan2(dot(v,s),dot(v,e)),dist=len(sub(v,c.u))*R;
+    // Use the smallest (early) city footprint and the actual relief.
+    // A point inside the nominal radius can still be open countryside.
+    const gh=(x,z)=>{
+      const h=terrainH(norm(add(origin,add(mul(e,x),mul(s,z)))));
+      return h<1?null:h-(x*x+z*z)/(2*R);
+    };
+    const lay=cityLay(c),plan=cityPlan(c,{lay,era:0,survey:true,gh}),cs=Math.cos(plan.angle),sn=Math.sin(plan.angle);
+    const ox=(c.seed%100)*3.7;
+    function snap(r){
+      if(lay==='grid'){
+        const block=t=>CITY_P*Math.round(t/CITY_P);
+        const x=block(r*Math.cos(a-plan.angle)),z=block(r*Math.sin(a-plan.angle));
+        return [cs*x-sn*z,sn*x+cs*z];
+      }
+      const ring=Math.max(1,Math.round(r/CITY_SP))*CITY_SP;
+      let rm=ring;
+      for(let j=0;j<10;j++)rm=ring-CITY_RA*Math.sin(rm/CITY_RL+plan.phase);
+      const px=rm*Math.cos(a),pz=rm*Math.sin(a);
+      let x=px,z=pz;
+      for(let j=0;j<9;j++){const w=cityWarp(x,z,ox);x=px-w[0];z=pz-w[1]}
+      return [x,z];
+    }
+    for(let r=Math.min(.44*c.rad,.54*dist);;r=Math.max(0,r-130)){
+      const [x,z]=snap(r);
+      if(!r||[[0,0],[90,0],[-90,0],[0,90],[0,-90]].every(([i,j])=>plan.lu(x+i,z+j,.12)[1]<.76))
+        return project(add(origin,add(mul(e,x),mul(s,z))));
+    }
+  }
+  function join(type,c,width,head,tail){
+    const p=head.at(-1),q=tail[0];
+    const path=[...head.slice(0,-1),...highwayTrace(p,q,sample),...tail.slice(1)];
+    routes.push({type,c,width,pts:highwaySmooth(path)});
+  }
+  for(const f of air){
+    const c=cities.find(k=>k.seed===f.seed),A=(x,z)=>at(f,x,z);
+    const goal=junction(c,project(f.u)),v=ground(goal),dir=dot(v,f.X)>0?1:-1;
+    const head=[A(0,315),A(0,570)];
+    if(dot(v,f.Z)*R<1200){
+      const end=dir*(f.half+580);
+      head.push(A(dir*300,780),A(dir*(f.half+100),780),A(end,435));
+      if(dot(v,f.Z)<0)head.push(A(end,-620));
+    }else head.push(A(0,f.half+500));
+    // Isdun Springs crosses the inlet on a surveyed straight span.
+    if(f.seed===934762343){
+      const axis=t=>A(-5100+t*.8,5620-t*.6);
+      const a=axis(1190),b=axis(-1430);
+      routes.push({type:'airport',width:11,c,pts:[...highwaySmooth([A(0,315),A(0,780),A(-640,1640),A(-1940,2520),A(-2840,3925),a]),b,
+        ...highwaySmooth([b,A(-7100,7120),goal]).slice(1)],span:[a,b]});
+    }else if(f.seed===356911972){
+      // Alven's road crosses a steep ravine between two ridge crests.
+      const a=A(9850,-1970),b=A(10825,-2750);
+      routes.push({type:'airport',width:11,c,pts:[...highwaySmooth([...head.slice(0,-1),
+        ...highwayTrace(head.at(-1),A(9730,-1874),sample),a]),b,
+        ...highwaySmooth([b,...highwayTrace(A(10975,-2870),goal,sample)]).slice(1)],span:[a,b]});
+    }else join('airport',c,11,head,[goal]);
+  }
+  for(const f of sea){
+    const c=cities.find(k=>k.seed===f.seed);
+    join('port',c,8,[at(f,0,-14),at(f,0,-115)],[junction(c,project(f.u))]);
+  }
+  if(site){
+    const c=cities.find(k=>k.town===site.id),road=siteRoad(site);
+    if(road?.town){
+      const [x,z]=road.town,frame=siteFrame(site.u);
+      const start=project(add(mul(site.u,R),add(mul(frame.e,x),mul(frame.s,z))));
+      join('pad',c,7,[start],[junction(c,start)]);
+    }
+  }
+  if(cities.length===2){
+    const [a,b]=cities;
+    join('trunk',a,13,[junction(a,project(b.u))],[junction(b,project(a.u))]);
+  }
+  return {routes,project,ground,o,X,Z,u};
+}
+
+// Groups of eight adjacent segments share a bounding box. Leave the
+// elevated spans out of the ground pass so the valley stays untouched.
+function highwayPack(net){
+  const data=new Float32Array(40*80);
+  let n=0;
+  for(const {pts,width,span} of net.routes){
+    let dist=0,j=0,base;
+    for(let i=1;i<pts.length;i++){
+      const [x,z]=pts[i-1],[u,v]=pts[i],l=Math.hypot(u-x,v-z);
+      if(span&&pts[i]===span[1]){dist+=l;j=0;continue}
+      if(!j){
+        base=n++*40;
+        data.set([x,z,x,z,x,z,dist,width],base);
+      }
+      data[base]=Math.min(data[base],u);data[base+1]=Math.min(data[base+1],v);
+      data[base+2]=Math.max(data[base+2],u);data[base+3]=Math.max(data[base+3],v);
+      dist+=l;data.set([u,v,dist,width],base+8+4*j);j=(j+1)%8;
+    }
+  }
+  return {data,n};
+}
+function reserveRoads(P,net,c,ex,ez){
+  const lines=[],R=TELLUS.R;
+  function local(p){
+    const u=net.ground(p),k=R/dot(u,c.u);
+    return [k*dot(u,ex),k*dot(u,ez)];
+  }
+  for(const r of net.routes){
+    const pts=r.pts.map(local),lim=2*c.rad+200;
+    for(let i=1;i<pts.length;i++){
+      const [x,z]=pts[i-1],[u,v]=pts[i];
+      if(Math.min(x,u)>lim||Math.max(x,u)<-lim||Math.min(z,v)>lim||Math.max(z,v)<-lim)continue;
+      lines.push({x,z,dx:u-x,dz:v-z,inv:1/((u-x)**2+(v-z)**2),w:r.width+3});
+    }
+  }
+  const hits=(x,z,r)=>{
+    for(const s of lines){
+      const a=x-s.x,b=z-s.z,t=clamp((a*s.dx+b*s.dz)*s.inv,0,1);
+      if((a-s.dx*t)**2+(b-s.dz*t)**2<(s.w+r)**2)return true;
+    }
+    return false;
+  };
+  // Retire the whole stack if its widest floor overlaps pavement.
+  const gone=new Set();
+  for(const b of P.B)if(hits(b.x,b.z,.5*Math.hypot(b.w,b.d)))gone.add(b.x+','+b.z);
+  if(gone.size)P.B=P.B.filter(b=>!gone.has(b.x+','+b.z));
+  const rows=P.rows;
+  let n=0;
+  for(let i=0;i<rows.length;i+=4)if(!hits(rows[i],rows[i+1],42)){
+    for(let k=0;k<4;k++)rows[n++]=rows[i+k];
+  }
+  rows.length=n;
+}
+// ==== HIGHWAYS END
+let HIGHWAY_FX=true,highwayZones,highwayUpload;
+function roadsFor(c){
+  if(!HIGHWAY_FX)return null;
+  const zone=(highwayZones??=highwayDistricts()).find(z=>z.cities.includes(c));
+  if(!zone)return null;
+  const key=zone.cities.map(cityLay).join()+'/'+(zone.site?padSchoolOf(zone.site):'');
+  if(zone.key!==key){zone.net=highwayPlan(zone);zone.key=zone.net.key=key}
+  return zone.net;
+}
+function highwayNear(camW){
+  if(!HIGHWAY_FX||len(camW)>TELLUS.R+80000)return null;
+  const cpf=toPF(TELLUS,camW,simT);
+  let best=125000,city;
+  for(const z of highwayZones??=highwayDistricts()){
+    const d=len(sub(cpf,mul(z.u,TELLUS.R)));
+    if(d<best){best=d;city=z.cities[0]}
+  }
+  return city?roadsFor(city):null;
+}
+function uploadHighways(u,net,camW){
+  if(!net){gl.uniform1i(u.uWayN,0);return}
+  if(highwayUpload?.net!==net){
+    const {data,n}=highwayPack(net);
+    gl.bindBuffer(gl.UNIFORM_BUFFER,highwayBuffer);
+    gl.bufferSubData(gl.UNIFORM_BUFFER,0,data);
+    highwayUpload={net,n};
+  }
+  const cpf=toPF(TELLUS,camW,simT);
+  gl.uniform1i(u.uWayN,highwayUpload.n);
+  gl.uniform3fv(u.uWayBase,net.o.map((x,i)=>x-Math.round(cpf[i]/1000)*1000));
+  gl.uniform3fv(u.uWayX,net.X);gl.uniform3fv(u.uWayZ,net.Z);
+}
+// ==== ROAD BRIDGES BEGIN
+function highwayBridge(net,route){
+  const [a,b]=route.span.map(net.ground),R=TELLUS.R,up=norm(add(a,b)),X=norm(sub(b,a)),Z=cross(X,up);
+  const o=mul(up,R),D=R*len(sub(b,a)),h0=terrainH(a),h1=terrainH(b),inlet=h0<100;
+  const body=[],lights=[],stone=[.64,.65,.63],steel=[.18,.32,.37],tar=[.26,.28,.3],ivory=[.92,.9,.81],red=[.84,.22,.09];
+  const x=t=>(t-.5)*D;
+  const y=t=>h0+(h1-h0)*t-x(t)**2/(2*R)+(inlet?24:16)*Math.sin(Math.PI*t);
+  // Each strip follows the same vertical curve, including the fascia,
+  // rails and lane paint. Short triangles survive near-plane clipping.
+  function strip(s,t,z,h,v,k,c){
+    const p=[x(s),y(s)+h,z],q=[x(s),y(s)+k,v],r=[x(t),y(t)+k,v],w=[x(t),y(t)+h,z];
+    const n=norm(cross(sub(q,p),sub(r,p)));
+    for(const p0 of [p,q,r,p,r,w])pv(body,p0,n,c);
+  }
+  const N=Math.ceil(D/15);
+  for(let i=0;i<N;i++){
+    const s=i/N,t=(i+1)/N;
+    strip(s,t,-12,0,12,0,tar);
+    strip(s,t,10,-4,-10,-4,steel);
+    strip(s,t,-1,.12,1,.12,stone);
+    for(const side of [-1,1]){
+      const z=side*12;
+      strip(s,t,z,0,side*10,-4,steel);
+      strip(s,t,z,1.1,z,0,stone);
+      strip(s,t,side*11.35,1.1,z,1.1,ivory);
+      strip(s,t,side*11.35,0,side*11.35,1.1,stone);
+      for(const l of [1.45,10])strip(s,t,side*l,.08,side*l+.21,.08,ivory);
+      strip(s,s+.44/N,side*5.6,.08,side*5.6+.26,.08,ivory);
+    }
+  }
+  const amber=[1,.58,.18];
+  for(let i=1;i<N;i+=3)for(const z of [-11.6,11.6]){
+    const t=i/N;
+    box(lights,[x(t),y(t)+1.35,z],.94,.38,.43,amber);
+  }
+  function pier(t,wide){
+    const top=y(t)-3,base=terrainH(norm(add(o,mul(X,x(t)))))-x(t)**2/(2*R)-18;
+    const cx=x(t);
+    box(body,[cx,top-2,0],wide?9:4,2,11,stone);
+    for(const side of [-1,1]){
+      const z=side*(wide?13:6);
+      box(body,[cx,(base+top)/2,z],wide?8:3,(top-base)/2,wide?5:2.6,stone);
+      if(!inlet)for(let y0=top-40;y0>base;y0-=47)box(body,[cx,y0,z/2],2.7,1.6,3.1,stone);
+    }
+  }
+  if(inlet){
+    // Two A frames leave a clear navigation channel between the fans.
+    for(const t of [.48,.68]){
+      pier(t,true);
+      const cx=x(t),h=y(t);
+      box(body,[cx,h-3,0],8,3,18,stone);
+      for(const side of [-1,1]){
+        const leg=f=>[cx,h+119*f,side*(16-13*f)];
+        tube(body,leg(-.045),leg(.94),4.1,ivory,8);
+        tube(lights,leg(.02),leg(.94),4.19,[.056,.098,.135],8);
+        tube(body,leg(.94),leg(1),4.15,red,8,true);
+        box(lights,leg(1),1.3,1,1.3,[1,.05,.01]);
+        for(const dir of [-1,1])for(let j=0;j<10;j++){
+          const u=t+dir*(.018+.0085*j);
+          tube(body,leg(.51+.045*j),[x(u),y(u),side*11.85],.37,ivory,5);
+        }
+      }
+      box(body,[cx,h+54,0],3,2.5,10,ivory);
+    }
+    for(let i=1;i<32;i++)if(i<12||i>25)pier(i/32,false);
+  }else for(let i=1;i<12;i++)pier(i/12,false);
+  return {o,X,up,Z,body:makeMesh(body),lights:makeMesh(lights)};
+}
+// ==== ROAD BRIDGES END
+let bridgeGL;
+function drawBridge(net,camW,draw,nightCities){
+  const route=net.routes.find(r=>r.span);
+  if(!route)return;
+  if(bridgeGL?.route!==route){
+    bridgeGL?.body.free();bridgeGL?.lights.free();
+    bridgeGL={route,...highwayBridge(net,route)};
+  }
+  const {o,X,up,Z,body,lights}=bridgeGL,p=fromPF(TELLUS,o,simT),th=bodyTheta(TELLUS,simT);
+  const M=mat4(rotY(X,th),rotY(up,th),rotY(Z,th),sub(p,camW));
+  draw(body,M,p);
+  const night=1-sstep(-.1,.08,dot(rotY(up,th),SUN));
+  if(night>0)nightCities.push([lights,M,night*6]);
+}
+
 // ==== AIRPORTS BEGIN
 // Offsets in the anchor city's tangent frame. The last two numbers
 // clear the surveyed terrain, including the coarser relief at distance.
@@ -5386,6 +5761,14 @@ function airportMesh(f,close){
   rect(0,-68,2*L+104,296,3.68,grass);
   rect(0,209,2*verge,258,3.68,grass);
   if(close)for(let z=-200;z<70;z+=27)rect(0,z,2*L+100,13,3.71,grass.map(v=>v*.96));
+  // The landside access descends from the level apron to the terrain.
+  rect(0,322,22,33,4.08,tar);
+  for(let z=338;z<518;z+=30){
+    const y=4.08-(z-338)*.08,h=y-2.4;
+    quad([-11,y,z],[-11,h,z+30],[11,h,z+30],[11,y,z],tar);
+    quad([-1,y+.08,z],[-1,h+.08,z+30],[1,h+.08,z+30],[1,y+.08,z],concrete);
+    for(const x of [-11,11])quad([x,y,z],[x,h,z+30],[x*2,h-12,z+30],[x*2,y-12,z],grass);
+  }
   const deck=a.length/VX;
   rect(0,189,2*edge,246,4,concrete);
   const deckN=a.length/VX-deck;
@@ -6037,7 +6420,7 @@ function cityPlan(c,o){
     if(t<.4)return['inner',t];
     if(t>.8&&fb(x/420+31,z/420)<.3+.5*(t-.8)/.2)return['out',t];   // the edge frays in patches
     return['sub',t]};
-  if(o.survey){if(lay!=='grid')R();return{lu,angle:R()*(lay==='grid'?1.5708:6.2832)}}
+  if(o.survey){const phase=lay==='grid'?0:R()*6.2832;return{lu,phase,angle:R()*(lay==='grid'?1.5708:6.2832)}}
   let cells,par;
   const cell=(i,j,k,t,rad,x,z)=>{
     if(o.fringe){
@@ -6343,12 +6726,15 @@ function cityTex(P,N){const d=new Uint8Array(N*N*4),s=N/P.E,h=N/2,C=P.cells,cl=v
 // Small towns use the same atlas on both presets. Only rebuild on a quality
 // change if the requested resolution differs from the cached one.
 function cityTexSize(E){return E<=12000||typeof quality!=='undefined'&&quality==='low'?1024:2048}
-function cityInst(c){const era=cityEra(),lay=cityLay(c),fringe=typeof FRINGE_FX!=='undefined'&&FRINGE_FX,key=lay+era+(fringe?'f':''),old=CITY_I.get(c);
+function cityInst(c){const era=cityEra(),lay=cityLay(c),fringe=typeof FRINGE_FX!=='undefined'&&FRINGE_FX,
+  roads=typeof roadsFor==='function'?roadsFor(c):null,key=lay+era+(fringe?'f':'')+(roads?'r'+roads.key:''),old=CITY_I.get(c);
   if(old&&old.key===key&&old.N===cityTexSize(old.E))return old;
   if(old){old.free();CITY_I.delete(c)}cityProg();
   const ex=norm(cross(Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],c.u)),ez=cross(ex,c.u),R0=mul(c.u,TELLUS.R);
   const gh=(x,z)=>{const h=terrainH(norm(add(R0,add(mul(ex,x),mul(ez,z)))));return h<1?null:h-(x*x+z*z)/(2*TELLUS.R)};
-  const P=cityPlan(c,{lay,era,gh,fringe}),B=P.B,n=B.length,d=new Float32Array(n*12),tops=new Float32Array(n),Rs=rng(c.seed+3);
+  const P=cityPlan(c,{lay,era,gh,fringe});
+  if(roads)reserveRoads(P,roads,c,ex,ez);
+  const B=P.B,n=B.length,d=new Float32Array(n*12),tops=new Float32Array(n),Rs=rng(c.seed+3);
   // (a box stands where its ground is seen: the ground's point is further out by its height over the planet's radius)
   B.forEach((b,i)=>{const sink=Math.min(8,1.5+.06*Math.max(b.w,b.d))*(b.top>b.h+.01?0:1),k=1+b.y/TELLUS.R;d.set([b.x*k,b.y-sink,b.z*k,b.a,b.w,b.h+sink,b.d,Math.floor(b.top-b.h-sink+16)+Rs()*.98+.01,b.c[0],b.c[1],b.c[2],b.home?-1:b.g],i*12);tops[i]=b.top});
   const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,CITY_BOX);

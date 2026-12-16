@@ -1,5 +1,5 @@
 # Launchpad notes — Look & sound
-**Version**: 1.0.25 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
+**Version**: 1.0.26 · **Author**: Caio Camargo + Claude · **Created**: 2026-10-11 (split from NOTES.md v1.21.52, W37) · **Updated**: 2026-12-15
 **Purpose**: The build log for hardware looks, schools in the game, plumes, re-entry and air effects, lighting, the sky, sound, the crew's look.
 **Status**: live log, oldest first; new sections go at the bottom. Index of every section: [`../NOTES.md`](../NOTES.md).
 
@@ -4032,3 +4032,43 @@ warm timings do not measure that delay.
   visible and 10.37–10.81 ms hidden. On Low at 755 × 421 the
   ranges were 6.13–6.71 ms and 6.17–6.54 ms. These samples
   exclude the initial mesh build.
+
+## v1.421 — Tellus highways and bridges (2026-12-15, look & sound)
+
+- Ten airports and eight harbours have access roads. Fifteen existing
+  pad roads now continue from the roadside village to a street in
+  town. Seven pairs of cities have divided highways. HIGHWAY_FX
+  controls the network on both presets. These are visual landmarks
+  with no changes to collision, missions or photo scoring.
+- The route planner samples lateral alternatives along each link.
+  It favours gentle grades, straighter runs and dry land. The last
+  point is a grid junction or a ring in the warped street plan.
+  At Paan, relying on the nominal radius left the road in a field.
+  Sample land use on the early city footprint with terrain heights
+  to keep the junction in town as the city grows.
+  Building stacks and tree rows make room for the painted corridors.
+  The asphalt, shoulders, markings and light pools follow the same
+  ray-cast terrain as streets.
+- A district shares one tangent plane across the two cities. Cache
+  its plan by layout and pad school. Upload up to 80 groups of eight
+  segments for the nearest district in a 12,800-byte uniform block.
+  Each group has a bounding box. The sky pass skips the roads on
+  the map, at the desk and above 80 km.
+- Two stretches leave the ground. Isdun Springs has a 2.62 km
+  cable-stayed inlet crossing. Alven has a 1.25 km viaduct above
+  a ravine. The elevated stretches have separate meshes and lights.
+  Neither leaves a second road on the valley floor.
+- Views 445–460 and TESTING 456 cover the two crossings, terminal
+  ramps, city approaches and open country. In aerofx-93 the 40
+  links total about 1,059 km. Centreline samples at intervals up
+  to 40 m clear the water, launch complexes, runways and turbines
+  outside the bridge spans. The largest district uses 32 groups.
+  Some roads still follow steep slopes in rolling terrain.
+- Bind the uniform block before any sky-related pass. Waiting until
+  the first road upload caused a WebGL error and a dark shoreline
+  on startup. All 16 views passed on High and Low after that fix.
+  Two warm samples of view 445 on the RTX 5050 Laptop gave
+  7.49–7.63 ms per frame on High (1258 × 702) with the network
+  visible and 7.15–7.53 ms hidden. On Low (755 × 421) the ranges
+  were 6.16–6.55 ms and 6.63–6.78 ms. These are short samples
+  after the route plan, meshes and city atlas are cached.

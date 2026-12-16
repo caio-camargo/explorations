@@ -2660,3 +2660,91 @@
   check('Parked jets have wing clearance, tiled aprons cover the shadow mask and distant meshes shed detail',
     parked===40&&geometry&&maxN<50000,parked+' aircraft, '+maxN+' vertices in the largest close body');
 }
+
+// aerofx-93. Survey the rendered routes on the real planet, including
+// both banks of each elevated span and each terminal's access road.
+{
+  const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+  const {highwayDistricts,highwayPlan,highwayPack,highwayBridge,reserveRoads,siteRoad,cityPlan,cityLay}=new Function('api',`
+    const {CITIES,TELLUS,terrainH,siteFrame,norm,sub,add,mul,dot,len,cross,SITES,rng}=api;
+    const schoolOf=i=>i%6,padSchoolOf=t=>schoolOf(t.power??0),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+    const makeMesh=a=>new Float32Array(a);
+    ${slice('const VX=16,PK0=', '// (Q565) a box of solar cells')}
+    ${slice('function tube(out,A,B,r,col,seg=', '// an open lattice tower')}
+    ${slice('// ==== AIRPORTS BEGIN','// ==== AIRPORTS END')}
+    ${slice('// ==== HARBOURS BEGIN','// ==== HARBOURS END')}
+    ${slice('// ==== WIND SITES BEGIN','// ==== WIND SITES END')}
+    ${slice('const SITE_PLAN=', '// the fence round the site')}
+    ${slice('// ==== CITY PLAN BEGIN','// the era a city is drawn')}
+    ${slice('// ==== HIGHWAYS BEGIN','// ==== HIGHWAYS END')}
+    ${slice('// ==== ROAD BRIDGES BEGIN','// ==== ROAD BRIDGES END')}
+    return {highwayDistricts,highwayPlan,highwayPack,highwayBridge,reserveRoads,siteRoad,cityPlan,cityLay}
+  `)(api);
+  const R=TELLUS.R,counts={airport:0,port:0,pad:0,trunk:0};
+  let km=0,maxGroups=0,dry=true,clear=true,joins=true,spanCount=0,spans=true,packs=true;
+  function atStreet(c,u){
+    const e=norm(cross(Math.abs(c.u[1])<.9?[0,1,0]:[1,0,0],c.u)),s=cross(e,c.u);
+    const x=dot(u,e)*R/dot(u,c.u),z=dot(u,s)*R/dot(u,c.u);
+    const gh=(i,j)=>{
+      const h=api.terrainH(norm(add(mul(c.u,R),add(mul(e,i),mul(s,j)))));
+      return h<1?null:h-(i*i+j*j)/(2*R);
+    };
+    // Paan's nominal radius includes a hillside with no streets.
+    const plan=cityPlan(c,{lay:cityLay(c),era:0,survey:true,gh});
+    return plan.lu(x,z,.12)[0]!=='out';
+  }
+  for(const zone of highwayDistricts()){
+    const net=highwayPlan(zone),pack=highwayPack(net);
+    maxGroups=Math.max(maxGroups,pack.n);
+    let segments=0;
+    for(const r of net.routes){
+      const {pts,span,type}=r;
+      counts[type]++;
+      segments+=pts.length-1-(span?1:0);
+      const end=type==='trunk'?zone.cities[1]:r.c;
+      joins&&=atStreet(end,net.ground(pts.at(-1)));
+      const start=net.ground(pts[0]);
+      if(type==='pad'){
+        const [x,z]=siteRoad(zone.site).town,f=api.siteFrame(zone.site.u);
+        joins&&=len(sub(start,norm(add(mul(zone.site.u,R),add(mul(f.e,x),mul(f.s,z))))))*R<.1;
+      }else if(type==='trunk')joins&&=atStreet(r.c,start);
+      else{
+        const f=(type==='airport'?zone.air:zone.sea).find(k=>k.seed===r.c.seed);
+        joins&&=len(sub(start,norm(add(f.o,mul(f.Z,type==='airport'?315:-14)))))*R<.1;
+      }
+      for(let i=1;i<pts.length;i++){
+        const [x,z]=pts[i-1],dx=pts[i][0]-x,dz=pts[i][1]-z;
+        const D=Math.hypot(dx,dz),n=Math.ceil(D/40);
+        km+=D/1000;
+        if(span&&span[1]===pts[i]){
+          spanCount++;
+          const b=highwayBridge(net,r);
+          spans&&=pts[i-1]===span[0]&&span.every(p=>api.terrainH(net.ground(p))>0)
+            &&[b.body,b.lights].every(a=>a.length>0&&a.length%48===0&&a.every(Number.isFinite));
+          continue;
+        }
+        for(let j=0;j<=n;j++){
+          const v=net.ground([x+dx*j/n,z+dz*j/n]);
+          dry&&=api.terrainH(v)>0;
+          if(zone.site)clear&&=len(sub(v,zone.site.u))*R>1800;
+          for(const f of zone.farms)clear&&=len(sub(v,f.u))*R>1100;
+          for(const f of zone.air)clear&&=Math.abs(dot(v,f.X))*R>f.half+115||Math.abs(dot(v,f.Z)*R+68)>191;
+        }
+      }
+    }
+    let packed=0;
+    for(let j=0;j<pack.n*40;j+=40)for(let k=8;k<40;k+=4)if(pack.data[j+k+3])packed++;
+    packs&&=segments===packed&&pack.data.byteLength===12800&&pack.data.every(Number.isFinite);
+  }
+  check('Roads meet terminal entrances, existing pad roads and city streets',
+    joins&&counts.airport===10&&counts.port===8&&counts.pad===15&&counts.trunk===7,JSON.stringify(counts));
+  check('Ground routes stay dry and avoid runways, launch complexes and turbines',dry&&clear,
+    Math.round(km)+' km including spans, dry '+dry+', clear '+clear);
+  check('Both bridge meshes have dry abutments and finite decks and lights',spanCount===2&&spans);
+  check('All ground segments fit the highway block exactly once',packs&&maxGroups<=80,maxGroups+' groups');
+  // A narrow upper floor and a row of trees must disappear with the
+  // overlapping ground floor. Farther lots keep their original order.
+  const c={u:[0,1,0],rad:500},P={B:[{x:0,z:16,w:2,d:2},{x:0,z:16,w:18,d:18},{x:0,z:100,w:15,d:15}],rows:[0,10,1,0,0,120,1,0]};
+  reserveRoads(P,{routes:[{pts:[[-80,0],[80,0]],width:8}],ground:([x,z])=>norm([x,R,z])},c,[1,0,0],[0,0,1]);
+  check('A road clears complete building stacks and tree rows',P.B.length===1&&P.B[0].z===100&&P.rows.join()==='0,120,1,0');
+}

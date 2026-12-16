@@ -38,6 +38,26 @@
 
 <!-- New entries go here, above the line below -->
 
+## Session 2026-12-15 — Launchpad · Highways and bridges
+**Source**: Codex · **Status**: Complete locally on `canopy`
+
+- v1.421 in `explorations/launchpad/`. Added 40 routes, the Isdun
+  Springs inlet bridge and Alven viaduct in `app/gl.js` and
+  `app/render.js`. Updated `sim/core.js`, `views.js` 445–460,
+  `tests/look.mjs` aerofx-93, `TESTING.md` 456, `ROADMAP.md`,
+  `NOTES.md` and `notes/look.md`. Visuals only.
+- Paan's airport road originally ended on an empty hillside. The
+  junction survey now checks early city land use with terrain heights.
+  Moved the uniform buffer binding before the first sky draw.
+- Smoke and targeted tests, lint, numbers, headers, links and index
+  passed. The full docs check still lists ten stale queue dependencies.
+  Local gallery at `C:/Users/caioa/dev/launchpad/output/graphics-highways/compare.html`.
+- Next look at how transport landmarks read in aerial photography.
+  Some hills still give short steep grades. No changes to missions
+  or parts.
+
+---
+
 ## Session 2026-12-15 — Launchpad · Airports
 **Source**: Codex · **Status**: Complete locally on `canopy`
 

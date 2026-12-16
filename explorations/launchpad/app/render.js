@@ -107,6 +107,7 @@ function render(){spoolFrame();
   // ---- sky / planets: one full-screen ray-cast (not in the desk room)
   // (Q394) the city whose ground the sky pass draws: the nearest within CITY_FAR, its plan and texture built before the pass
   const wind=!desk&&view!=='map'&&windNear(camW);
+  const links=!desk&&view!=='map'&&highwayNear(camW);
   let CIT=null;const cityFr=(render.cityFr=(render.cityFr||0)+1);if(!desk&&CITY_FX&&len(camW)<TELLUS.R+CITY_ALT){let bd=CITY_FAR;for(const c of CITIES){const d=len(sub(fromPF(TELLUS,mul(c.u,TELLUS.R),simT),camW))-c.rad;if(d<bd){bd=d;CIT=c}}
     if(CIT)try{CIT=cityInst(CIT);CIT.used=cityFr}catch(e){CITY_FX=false;CIT=null;console.error('city: '+e.message)}}
   if(!desk){selNear(camW);selCacheTick(camW)}   // (G3.5) Selene's near-field cache, baked before the passes that read it
@@ -169,6 +170,7 @@ function render(){spoolFrame();
   gl.uniform1f(PSKY.u.uPolar,POLAR_FX?1:0);
   gl.uniform1f(PSKY.u.uReefs,REEF_FX?1:0);
   gl.uniform1f(PSKY.u.uVolcano,VOLCANO_FX?1:0);
+  uploadHighways(PSKY.u,links,camW);
   gl.uniform1f(PSKY.u.uFringe,FRINGE_FX?1:0);
   if(wind){
     gl.uniform4f(PSKY.u.uWindO,...wind.local,wind.f.half);
@@ -201,6 +203,7 @@ function render(){spoolFrame();
   profMark('rig');if(!DF){gl.uniform1f(m.uPadM,1);drawPadRig(drawMesh,camW);gl.uniform1f(m.uPadM,0);drawPadCrew(drawMesh,camW);}   // (Q242) not on the desk: the crew wait at the arm in the Rollout   // the pad's moving parts, at the current site (visuals session)
   profMark('cities');const nightCities=[];
   if(!DF&&view!=='map'){
+    if(links)drawBridge(links,camW,drawMesh,nightCities);
     drawHarbour(camW,drawMesh,nightCities);
     drawAirport(camW,drawMesh,nightCities);
   }
