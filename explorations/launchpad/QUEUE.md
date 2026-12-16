@@ -1,5 +1,5 @@
 # Launchpad — work queue
-**Version**: 0.1.298 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
+**Version**: 0.1.299 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-10-08 · **Updated**: 2026-12-16 · **Status**: live
 **Purpose**: Pick a scoped task, see who shares the files and agree on how to check the result. The [roadmap](ROADMAP.md) holds the milestones, [decisions](DECISIONS.md) hold design choices and the [backlog](BACKLOG.md) holds ideas outside scope.
 
 <a id="station-rendezvous-assignments"></a>
@@ -20,7 +20,7 @@
 | Graphics · Q663 | Compare silhouettes in `output/q663-silhouettes/` at 250 and 210 px. | Distinguish similar cylinders and side mounts. Check long specs, locked and NEW labels, wrapping and scrolling. |
 | Orbital · Q659 | Main paid the selected 350 km job while Now still requested 200 km. Fix the guidance on `q659-selected-orbit`. Reserve v1.434, TESTING 477 and flow-74. | Compare the selected 200 or 350 km target with the cockpit and payment in both orders. Check the Weather polar requirement. Keep incidental credit intact. |
 
-**Sound review · Q675** · Compare the current rocket with the local `q675-engine-rumble` mix on laptop speakers. Use the same flight and match playback levels. Keep this comparison independent of the Assembly build.
+**Sound review · Q675** · Compare A (original), B (rumble) and C (blend on `q675-engine-rumble`) on headphones and laptop speakers. Use the same flight and match playback levels. Keep this comparison independent of the Assembly build.
 
 **Review order** · Flow and Guided use the frozen build at 0d8e8da7. Flow alone edits Assembly. Review Q663 artwork separately. Hold Q659 integration until after Q343. Keep browser runs sequential and preserve the release baseline.
 
@@ -77,6 +77,8 @@
 ## Flags (read before merging)
 
 **Preserve** · Log new events with `logEv`, pay through `debPaid`, keep a loss cause and add a look task with a new part. Use the threaded preview server. [Technical flags and prior handoffs](archive/queue-2026-12.md#previous-operating-notes) · [November archive](archive/queue-2026-11.md).
+
+**0.1.299 · 2026-12-16** — Added the local blend to Q675. A and B remain available for comparison.
 
 **0.1.298 · 2026-12-16** — Revisited PLAYTEST 146 on laptop speakers. Reserved Q675, v1.435, TESTING 478 and sound-4 for a local audio comparison.
 
@@ -375,7 +377,7 @@ Collisions between beats: `render()`'s pass order, shared shader helpers, bloom,
 
 | # | Item | M or owner | Size | Load | State |
 |---|---|---|---|---|---|
-| Q675 | **Deep engine rumble on laptop speakers** (PLAYTEST #146). Compare Passenger Orbiter, Sounding and Heavy at liftoff, then listen through peak dynamic pressure and cutoff. Check for audible pulses without stutter, clipping or lost wind. Keep throttle response and quiet coasting. | M1 | S | 🖥 | 615a3a68 local · sound-4 · awaiting laptop listening |
+| Q675 | **Deep engine rumble on laptop speakers** (PLAYTEST #146). Compare Passenger Orbiter, Sounding and Heavy at liftoff, then listen through peak dynamic pressure and cutoff. Check for audible pulses without stutter, clipping or lost wind. Keep throttle response and quiet coasting. | M1 | S | 🖥 | B 615a3a68 · C on local q675-engine-rumble · sound-4 · awaiting listening |
 
 ### Design desk
 | # | Item | M or owner | Size | Load | State |

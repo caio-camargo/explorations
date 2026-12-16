@@ -9745,3 +9745,8 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 
 - [Q675](explorations/launchpad/QUEUE.md#beat--sound) tracks the renewed report under PLAYTEST 146. Local branch `q675-engine-rumble` 615a3a68 adds overlapping low pulses and audible harmonics, limits peaks on Heavy and clears the last burn on return to Rollout.
 - The local comparison uses the same flight states at matched levels for three launches and a fast climb. Switching, pause, seek and loop passed in Chrome. Keep the issue open for listening on laptop speakers. Only coordination documents went to main.
+
+## 2026-12-16 · Launchpad · Engine blend
+
+- Q675 mix C on `q675-engine-rumble` keeps the roll of B, restores some continuous roar and varies the crackle in clusters. The comparison player keeps all three versions synchronized for each of four flights. In a fixed 52-second burn, the correlation of crackle energy three seconds apart fell from 0.855 in B to 0.008 in C.
+- Keep the sound on the local branch for listening under TESTING 478. No gameplay changes went to main.
