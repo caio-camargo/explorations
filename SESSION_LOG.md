@@ -9700,3 +9700,9 @@ commercial giant, is unblocked. Economy's other ready items: Q181 (overflight; r
 - Traced the Pages failure to a null WebGL2 context. The settings error was the last of eight. Added a startup check and retry, reduced repeated terrain shader work and provided a simpler shading path for a reload after an interrupted start or `?tester&safe`. See [the platform notes](explorations/launchpad/notes/platform.md).
 - Checked the regular and tester titles, disabled WebGL, retry, and views 146, 371 and 445. The 426-section smoke test, graphics tests, numbering and document checks passed locally.
 - Based on 342151f2. No traffic work included. On the next canopy integration, keep the ferry wake inside the full-detail sea block before the closing preprocessor directive. Keep TESTING 464 for traffic, 465 for startup and 466 as the next free row. Retain the higher game version when joining the two.
+
+## 2026-12-16 · Launchpad · Codex orchestrator · First hour and Assembly
+
+- [QUEUE](explorations/launchpad/QUEUE.md) leads with Q47, Q658, Q660 and R8. Compare the released first hour with the local study. Sequence the shared editor work Q238 → Q237 → Q343, with Q661 after Q658. Recheck the combined route before expanding scope.
+- Moved 125 closed or consolidated numbered rows and 93 earlier proposals into the [December archive](explorations/launchpad/archive/queue-2026-12.md). Kept 88 ideas dormant in [BACKLOG](explorations/launchpad/BACKLOG.md). Preserve the separate flow, traffic and yard reservations.
+- Logged PLAYTEST #190 and Q669. The local Assembly comparison keeps light terrain and offers higher resolution and MSAA. The comparison and its test profiles are outside the repository. No game code changed in this handoff.

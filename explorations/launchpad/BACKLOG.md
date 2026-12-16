@@ -1,5 +1,5 @@
 # BACKLOG — ideas kept out of the queue
-**Version**: 0.1.2 · **Author**: Caio Camargo + Claude · **Created**: 2026-11-11 · **Updated**: 2026-11-11
+**Version**: 0.1.3 · **Author**: Caio Camargo + Claude + Codex · **Created**: 2026-11-11 · **Updated**: 2026-12-16
 **Status**: live list (DECISIONS D31)
 **Purpose**: A home for ideas that are worth keeping and are not work. It keeps the queue to what is being built, so
 a stray idea costs one line here and no scope.
@@ -24,6 +24,18 @@ Rows marked **Caio** are his own ideas; the rest came from sessions ("Not yet" l
 Coverage was checked by key word against QUEUE, ROADMAP, DECISIONS and the archive on the date added: an idea filed
 under other words may already be covered.
 
+## December 16 review
+
+**88 ideas remain parked in six areas.** This review promoted none. See the [current queue](QUEUE.md#this-batch--the-first-hour-and-assembly) for the first hour and Assembly.
+
+| If the problem is… | Work already in scope | Keep here |
+|---|---|---|
+| Building the first vehicle | Q238 part discovery, Q237 checks, Q658 and Q343 staging | New tank shapes, new mount angles and additional actions |
+| Learning the game | Q47 fresh-career observations, Q660 reviewable unlocks | Training as career progression |
+| Rough edges or city shimmer | PLAYTEST #190 and Q669 in the local Assembly study | Extra scenery and effects |
+
+[Previous wording](archive/queue-2026-12.md#backlog-wording) records where earlier ideas overlap more recent work.
+
 ## Vehicles and parts
 
 | Idea | What the player would get | Written up in | Added |
@@ -32,7 +44,7 @@ under other words may already be covered.
 | **Spaceplanes** | A plane that reaches orbit; needs a balance pass, since a single stage to orbit is easy at 3.4 km/s (about 4 to 6 items after aeroplanes, an estimate) | notes/vehicle.md § "Scope: winged flight", tier 3; D30 | 2026-11-11, **Caio** |
 | Reusable boosters and a tower catch | A first stage that flies back and lands or is caught by the pad's tower; an upper stage with a shield and fins | notes/foundations.md § "Ideas from KSP's most popular mods" (~380); TECH_SCOUTING § Getting to orbit | 2026-11-11, sweep |
 | Parametric tanks | Set a tank's length, diameter and wall yourself | notes/foundations.md, same section (~382) | 2026-11-11, sweep |
-| Parts that tilt or flip | A port facing down a stack, tilted bodies | notes/foundations.md § "Open threads" 4; notes/space.md (~303, 590) | 2026-11-11, sweep |
+| Tilt or flip arbitrary parts in Assembly | A downward port or a tilted body on a stack. Q619 already allows tilt on the satellite bench. | notes/foundations.md § "Open threads" 4; notes/space.md (~303, 590) | 2026-11-11, sweep |
 | Hydrolox engines | An engine family on hydrogen, with its nearly invisible blue flame | notes/look.md (~244, 1439) | 2026-11-11, sweep |
 | Other kinds of engine in space | Beyond solid and liquid (Q642): what each looks and sounds like in vacuum, and whether it is a part: ion and Hall thrusters (a faint blue beam), nuclear thermal (a clear hydrogen jet, a glowing core), cold gas, hypergolic and hydrogen engines told apart from kerosene | Caio 2026-11-27: "there may be more than one kind in space… keep other space-only kinds in the backlog" | 2026-11-27, Caio |
 | A rotating detonation engine | A development project on an engine: more efficiency, rough running until learned | TECH_SCOUTING § Propulsion | 2026-11-11, sweep |
@@ -41,7 +53,7 @@ under other words may already be covered.
 | A sky crane, or a bay mount, for large rovers | A way to land a big rover | notes/space.md § "R2 built" (~805) | 2026-11-11, sweep |
 | Rockets that visibly bend | The mesh flexes with the computed bending moment | notes/foundations.md § "Open threads" 5 | 2026-11-11, sweep |
 | Flat spin and yo-yo despin | A spun stage loses energy and tumbles; weights on wires stop a payload's spin | notes/vehicle.md (~682, 716); PROBES § 6.2 ("left out for now (Caio)") | 2026-11-11, sweep |
-| More action groups | Lights and an abort group | notes/vehicle.md § v1.231 (~1863); PLAYTEST #80 | 2026-11-11, **Caio** |
+| Lights and abort actions | Dedicated controls for lights and abort. Q472 covers other part actions. | notes/vehicle.md § v1.231 (~1863); PLAYTEST #80 | 2026-11-11, **Caio** |
 | Solids: dual thrust, wasted-energy steering | A boost then sustain grain; a solid that steers by wasting energy | notes/vehicle.md § "Plan: solid motors" (~2253, 2298) | 2026-11-11, sweep |
 | A manual landing hold | A pilot mode that holds retrograde and a set sink rate (size M) | notes/vehicle.md § "The pilot's SAS modes by rank" (~832) | 2026-11-11, sweep |
 | Buying better avionics early | A facility, import or purchase gives the next avionics before its era | notes/vehicle.md § v1.46 (~621) | 2026-11-11, sweep |
@@ -85,8 +97,8 @@ under other words may already be covered.
 | More rover instruments | A sample arm and sample return, a drill, ground radar and magnetometer traverses; science on Nyx | notes/space.md § "Rovers: plan" R4 (~717, 1094) | 2026-11-11, scope set with **Caio** |
 | Rover routes by imaging | How well the site was imaged from orbit limits the route you can plan | notes/space.md (~795) | 2026-11-11, sweep |
 | Righting a tipped rover | An arm or a crew sets it upright | notes/space.md § "Rovers: plan" (~701) | 2026-11-11, sweep |
-| The EVA yard as training | The test ground becomes the program's astronaut training | EVA (~127) | 2026-11-11, sweep |
-| A rover's cold night costs battery | Each night a rover spends unheated wears its battery (a third a night in W44's withdrawn default), so a heater or an RTG matters | notes/space.md § "Plan: the slow world" (SW1, struck); DECISIONS D33 | 2026-11-11, **Caio** (backlogged) |
+| The EVA yard as training | Make practice count toward astronaut training in a career. The separate yard trainer is for practice. | EVA (~127) | 2026-11-11, sweep |
+| A rover’s cold night costs battery | Wear down an unheated rover’s battery each night so a heater or RTG matters. D33 keeps the idea parked. | notes/space.md § "Plan: the slow world" (SW1, struck); DECISIONS D33 | 2026-11-11, **Caio** (backlogged) |
 
 ## The program, money and the world
 
@@ -123,7 +135,6 @@ under other words may already be covered.
 | Planning tools earned from the logbook | A transfer planner that needs a measured Selene transfer first; planning that ages with the era | notes/flow.md § "The logbook" (~10, 74) | 2026-11-11, **Caio** (discovered numbers) |
 | Lost limits in the logbook | What broke, and at how much, kept as a known fact | notes/flow.md, same (~75) | 2026-11-11, sweep |
 | Watching a supply run | Days of flight on screen; a "watch every dispatch" setting | notes/flow.md § v1.140, Not yet (~907) | 2026-11-11, sweep |
-| The Rollout as a clipboard | The checks as a paper checklist | notes/flow.md § "Plan: real screens" (~500) | 2026-11-11, sweep |
 | Replay extras | Share a recording as a link, a free camera in the viewer, "take over from here" | notes/platform.md (~570) | 2026-11-11, sweep |
 | Key remapping | Your own keys | KSPISMS (~27) | 2026-11-11, sweep |
 | A desktop app | A native build (Rust, wgpu); the long-term plan, never scheduled or recorded as a decision | notes/platform.md § "Platform direction" (**Caio**, 2026-10-08); ROADMAP § Graphics budget | 2026-11-11, **Caio** |
@@ -135,19 +146,25 @@ under other words may already be covered.
 | Weather you can see | Rain, anvil clouds, lightning from orbit at night, humidity that varies | notes/look.md (~406, 605); BEAUTY § 4 B6.4 | 2026-11-11, sweep |
 | A wetter, deeper pad | Deluge water and steam at liftoff; a flame trench cut into the ground | notes/look.md (~214, 449) | 2026-11-11, sweep |
 | Stages that break up on re-entry | A falling stage burns into pieces | notes/look.md § "Spent stages re-entering" (~1117) | 2026-11-11, sweep |
-| Better explosions | A fireball that hugs the ground; fragments trailing smoke | notes/look.md (~659) | 2026-11-11, sweep |
-| Names and paint on the rocket | Lettering down the stage, joke names, customer logos, flags; a paint scheme per design or era | notes/look.md (~82, 1000); mockups/README § schools | 2026-11-11, sweep |
+| Ground fire and smoke trails | Fire spreading along the ground and smoke trailing fragments. Check the remaining gaps after Q657. | notes/look.md (~659) | 2026-11-11, sweep |
+| Custom names and paint | Choose stage names, customer logos, flags or paint per craft or era. Q637 already adds program lettering. | notes/look.md (~82, 1000); mockups/README § schools | 2026-11-11, sweep |
 | Crew in ink | Outlines and flat light bands, as the picked mock-up drew them; role stripes on suits | notes/look.md (~1147, 1192); mockups/README § crew | 2026-11-11, sweep |
 | Portraits that react | A grin, grit under g, alarm, wonder at a first sight | mockups/README § heads (~280) | 2026-11-11, sweep |
 | More sights in the sky | Dark pillars, a supernova remnant, a planetary nebula, a globular cluster | mockups/README § sky (~685) | 2026-11-11, sweep |
-| Richer sound | A voice per engine by size, sound placed in space, plasma crackle; mission control's voice | notes/foundations.md § "Open threads" 7; notes/economy.md § v1.89 (~2696); POWERS (~254) | 2026-11-11, sweep |
-| The face engine | Recruits' faces generated, edited, bred (parked by D26; on trial again, see REVIEW-2026-11-11 § "Design questions") | FACES.md | 2026-11-11, sweep |
+| Spatial sound and mission control | Place sounds in space and add plasma crackle and mission control’s voice. Compare any additional engine voices by size with Q514 and Q641–646. | notes/foundations.md § "Open threads" 7; notes/economy.md § v1.89 (~2696); POWERS (~254) | 2026-11-11, sweep |
+| Adopt the face engine | Generate and edit recruit portraits in the game. D40 approves a separate trial. Judge that before deciding on adoption. | FACES.md | 2026-11-11, sweep |
 
 ## Decided, but nothing carries it (for the orchestrator: file it, give it a milestone, or ask Caio)
 
 | Decided | Where | What is missing |
 |---|---|---|
 | — (drained 2026-11-11 by the orchestrator: where each went is in the version history, 0.1.2) | | |
+
+## Superseded
+
+| Idea | What replaced it | Source |
+|---|---|---|
+| Rollout as a paper checklist | The GO, HOLD and NO-GO lamps shipped in Q477, v1.400. | [Flow study](notes/flow.md), 2026-11-11 · [decisions D51 and D55](DECISIONS.md) |
 
 ## Promoted
 
@@ -167,3 +184,4 @@ under other words may already be covered.
   RCS by era and fine control → **M3**; a film grade per era → **Q595**; a sea-specific complex → **M4**; the hall's
   bays → **W54** (measure the hall first; Caio leans against); a cruise pays and passive flybys → **M5**; "let it go" → **Q596**; guest astronauts and bought
   seats → **M3**; the late game → **D32**, milestones M6–M9 in ROADMAP (**W52**, provisional).
+- **0.1.3 (2026-12-16)** — Rechecked the November additions, separated eight ideas from work already covered, and retired the clipboard proposal. No promotions.
